@@ -13,9 +13,9 @@ Note these roles are not tentative
 
 ## Project Description
 
-**Placeholder Name** is a curated platform designed to spotlight independent game developers by providing players with instant access to playable demos across mobile and desktop devices. Unlike Steam's massive catalog that can bury indie titles, IndieLaunch focuses exclusively on showcasing emerging indie games through a streamlined, demo-first experience. 
+**Placeholder Name** is a curated platform designed to spotlight independent game developers by providing players with instant access to playable demos across mobile and desktop devices. Unlike Steam's massive catalog that can bury indie titles, we focus exclusively on showcasing emerging indie games through a streamlined, demo-first experience. 
 
-The platform empowers developers to build their audience before launch while giving players a low-commitment way to discover hidden gems. With features like developer profiles, community feedback tools, and cross-platform demo streaming, IndieLaunch bridges the gap between indie creators and their target audience, fostering a vibrant ecosystem where quality indie games gain the visibility they deserve without competing against AAA titles for attention.
+The platform empowers developers to build their audience before launch while giving players a low-commitment way to discover hidden gems. With features like developer profiles, community feedback tools, and cross-platform demo streaming, PlaceHolder bridges the gap between indie creators and their target audience, fostering a vibrant ecosystem where quality indie games gain the visibility they deserve without competing against AAA titles for attention.
 
 **Key Differentiators:**
 - Demo-focused discovery (play before you wishlist)
