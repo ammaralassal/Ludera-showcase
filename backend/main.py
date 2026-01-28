@@ -18,7 +18,6 @@ app.add_middleware(
 
 @app.get("/")
 async def root():
-    
     return {"message": "Test"}
 
 @app.get("/health")
