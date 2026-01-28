@@ -36,7 +36,7 @@ The platform empowers developers to build their audience before launch while giv
 
 ---
 
-**_Start Project_**
+**Start Project**
 Make sure you're in `backend`
 python3 -m venv venv
 source venv/bin/activate
