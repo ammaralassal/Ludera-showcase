@@ -39,7 +39,7 @@ The platform empowers developers to build their audience before launch while giv
 **Start Project**
 
 Make sure you're in `backend`
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt (or whichever python package manager)
-uvicorn main:app --reload
+- python3 -m venv venv
+- source venv/bin/activate
+- pip install -r requirements.txt (or whichever python package manager)
+- uvicorn main:app --reload
