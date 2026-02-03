@@ -1,0 +1,20 @@
+[project]
+name = "capstone-backend"
+version = "0.1.0"
+description = "Capstone project backend API"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.6",
+    "uvicorn[standard]>=0.34.0",
+    "pydantic>=2.10.5",
+    "python-multipart>=0.0.20",
+    "sqlalchemy>=2.0.46",
+    "psycopg2-binary>=2.9.9",
+    "python-dotenv>=1.2.1",
+]
+
+[project.scripts]
+dev = "uvicorn main:app --reload"
+
+[tool.uv]
+dev-dependencies = []

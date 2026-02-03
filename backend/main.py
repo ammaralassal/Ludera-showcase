@@ -1,16 +1,49 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from sqlalchemy.orm import Session
 
 from db.database import SessionLocal, engine
-from models import user  # import models to register (any model for testing)
 from db.base import Base
+
+# Import all models to register them with Base
+from models import user, game, role, follows, user_roles, users_game_list
+
+
+def seed_roles(db: Session):
+    """Seed default roles if they don't exist."""
+    default_roles = [
+        {"role_id": 1, "role_name": "Player", "description": "Regular player account"},
+        {"role_id": 2, "role_name": "Developer", "description": "Game developer account"},
+        {"role_id": 3, "role_name": "Admin", "description": "Administrator account"},
+    ]
+    for role_data in default_roles:
+        existing = db.query(role.Role).filter_by(role_id=role_data["role_id"]).first()
+        if not existing:
+            db.add(role.Role(**role_data))
+    db.commit()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: create tables and seed data
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_roles(db)
+    finally:
+        db.close()
+    yield
+    # Shutdown: nothing to do
+
 
 app = FastAPI(
     title="PlaceHolderName API",
     description="API",
-    version="0.0.1"
+    version="0.0.1",
+    lifespan=lifespan
 )
 
 # CORS
