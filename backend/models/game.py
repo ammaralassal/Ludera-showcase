@@ -1,0 +1,18 @@
+import uuid
+from sqlalchemy import Column, String, Text, TIMESTAMP, ForeignKey
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.sql import func
+
+from db.base import Base
+
+class Game(Base):
+    __tablename__ = "games"
+
+    game_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    developer_id = Column(UUID(as_uuid=True), ForeignKey("users.user_id"), nullable=False)
+    title = Column(String(100), nullable=False)
+    description = Column(Text)
+    platform = Column(String(30), nullable=False)
+    demo_url = Column(Text, nullable=False)
+    status = Column(String(20), nullable=False)
+    created_at = Column(TIMESTAMP, server_default=func.now())
