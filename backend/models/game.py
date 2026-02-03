@@ -13,6 +13,6 @@ class Game(Base):
     title = Column(String(100), nullable=False)
     description = Column(Text)
     platform = Column(String(30), nullable=False)
-    demo_url = Column(Text, nullable=False)
+    demo_url = Column(Text)
     status = Column(String(20), nullable=False)
     created_at = Column(TIMESTAMP, server_default=func.now())
