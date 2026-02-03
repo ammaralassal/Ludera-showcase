@@ -70,7 +70,16 @@ This starts:
    - **Password**: `capstone`
    - **Database**: `capstone`
 
-### 2. Start the Backend
+### 2. Configure Environment
+
+```bash
+cd backend
+cp .env.example .env
+```
+
+Edit `.env` if needed (defaults work for local Docker setup).
+
+### 3. Start the Backend
 
 ```bash
 cd backend
@@ -101,7 +110,7 @@ lsof -ti:8000 | xargs kill -9
 | Sync dependencies | `uv sync` |
 | Run a command | `uv run <command>` |
 
-### 3. Start the Frontend
+### 4. Start the Frontend
 
 ```bash
 cd frontend
@@ -114,3 +123,19 @@ npm run dev:electron
 - **Database**: `docker compose ps` shows containers running
 - **Backend**: http://localhost:8000/health/db returns `{"db_status": "connected"}`
 - **Frontend**: Electron window opens with the app
+
+---
+
+## Switching to Neon (Production Database)
+
+The backend can easily migrate from local Docker PostgreSQL to [Neon](https://neon.tech) (serverless PostgreSQL).
+
+1. Sign up at [neon.tech](https://neon.tech) and create a project
+2. Copy the connection string from the Neon dashboard
+3. Update `backend/.env`:
+   ```
+   DATABASE_URL=postgresql://username:password@ep-xyz.us-east-1.aws.neon.tech/dbname?sslmode=require
+   ```
+4. Restart the backend - tables will be created automatically
+
+No code changes required.
