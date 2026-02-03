@@ -36,10 +36,81 @@ The platform empowers developers to build their audience before launch while giv
 
 ---
 
-**Start Project**
+## Getting Started
 
-Make sure you're in `backend`
-- python3 -m venv venv
-- source venv/bin/activate
-- pip install -r requirements.txt (or whichever python package manager)
-- uvicorn main:app --reload
+### Prerequisites
+
+- [Docker](https://docs.docker.com/get-docker/) (for database)
+- [UV](https://docs.astral.sh/uv/) (for Python package management)
+- [Node.js](https://nodejs.org/) (for frontend)
+
+Install UV:
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+### 1. Start the Database
+
+From the project root:
+```bash
+docker compose up -d
+```
+
+This starts:
+- **PostgreSQL** on `localhost:5432`
+- **pgAdmin** on `localhost:5050`
+
+#### Accessing pgAdmin
+1. Open http://localhost:5050
+2. Login: `admin@admin.com` / `admin`
+3. Add a new server connection:
+   - **Host**: `postgres`
+   - **Port**: `5432`
+   - **Username**: `capstone`
+   - **Password**: `capstone`
+   - **Database**: `capstone`
+
+### 2. Start the Backend
+
+```bash
+cd backend
+uv sync          # Creates venv and installs dependencies
+uv run uvicorn main:app --reload
+```
+
+The API runs at http://localhost:8000
+
+**On first startup, the backend will automatically:**
+- Create all database tables (users, roles, games, user_roles, etc.)
+- Seed the `roles` table with default roles: Player, Developer, Admin
+
+#### Troubleshooting
+
+If you see `Address already in use` error, kill the existing process:
+```bash
+lsof -ti:8000 | xargs kill -9
+```
+
+#### UV Quick Reference
+
+| Task | Command |
+|------|---------|
+| Add a package | `uv add package-name` |
+| Remove a package | `uv remove package-name` |
+| Update lockfile | `uv lock` |
+| Sync dependencies | `uv sync` |
+| Run a command | `uv run <command>` |
+
+### 3. Start the Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev:electron
+```
+
+### Verify Everything Works
+
+- **Database**: `docker compose ps` shows containers running
+- **Backend**: http://localhost:8000/health/db returns `{"db_status": "connected"}`
+- **Frontend**: Electron window opens with the app
