@@ -1,3 +1,7 @@
 {
-  "/page": "app/page.js"
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/dev/[username]/page": "app/dev/[username]/page.js",
+  "/page": "app/page.js",
+  "/feed/page": "app/feed/page.js",
+  "/dev/create/page": "app/dev/create/page.js"
 }
