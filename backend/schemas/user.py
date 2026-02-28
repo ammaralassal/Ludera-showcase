@@ -6,6 +6,7 @@ class UserCreate(BaseModel):
     username: str
     email: EmailStr
     password: str   # raw password (hash will be added later)
+    is_developer: bool = False  # If true, assigns Developer role
 
 class UserResponse(BaseModel):
     user_id: UUID

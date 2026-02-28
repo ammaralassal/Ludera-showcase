@@ -9,7 +9,10 @@ from db.database import SessionLocal, engine
 from db.base import Base
 
 # Import all models to register them with Base
-from models import user, game, role, follows, user_roles, users_game_list
+from models import user, game, role, follows, user_roles, users_game_list, developer_profile
+
+# Import routers
+from routers import profiles, users
 
 
 def seed_roles(db: Session):
@@ -81,3 +84,8 @@ def db_health(db: Session = Depends(get_db)):
         return {"db_status": "connected", "users_count": count}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
+
+
+# Include routers
+app.include_router(profiles.router)
+app.include_router(users.router)
