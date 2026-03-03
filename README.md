@@ -134,8 +134,26 @@ lsof -ti:8000 | xargs kill -9
 
 ```bash
 cd frontend
-npm install
-npm run dev:electron
+pnpm install
+pnpm run dev:electron
+```
+
+This starts Next.js on `localhost:3000` and opens an Electron window that loads the app.
+
+#### Available Scripts
+
+| Script | Command | Description |
+|--------|---------|-------------|
+| Dev (Electron) | `pnpm run dev:electron` | Runs Next.js + Electron together |
+| Dev (Browser) | `pnpm run dev` | Runs Next.js only (open http://localhost:3000) |
+| Build | `pnpm run build` | Builds Next.js for production |
+| Lint | `pnpm run lint` | Runs ESLint |
+
+#### Troubleshooting
+
+If port 3000 is already in use:
+```bash
+lsof -ti:3000 | xargs kill -9
 ```
 
 ### Verify Everything Works

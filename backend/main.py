@@ -14,11 +14,11 @@ from db.database import SessionLocal, engine
 from db.base import Base
 
 # Import all models to register them with Base (order matters for FK resolution)
-from models import user, game, role, follows, user_roles, users_game_list, video_clip  # noqa: F401
+from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile  # noqa: F401
 
 # Routers
 from routers import videos as videos_router
-
+from routers import profiles, users
 
 def seed_roles(db: Session):
     """Seed default roles if they don't exist."""
@@ -102,3 +102,7 @@ async def env_check():
         "AWS_ENDPOINT_URL": os.getenv("AWS_ENDPOINT_URL", "NOT_SET"),
         "S3_BUCKET_NAME": os.getenv("S3_BUCKET_NAME", "NOT_SET"),
     }
+
+# Include routers
+app.include_router(profiles.router)
+app.include_router(users.router)

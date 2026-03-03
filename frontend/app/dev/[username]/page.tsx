@@ -1,0 +1,150 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+interface Profile {
+  profile_id: string;
+  user_id: string;
+  studio_name: string;
+  bio: string | null;
+  steam_url: string | null;
+  itch_url: string | null;
+  twitter_url: string | null;
+  avatar_url: string | null;
+  banner_url: string | null;
+  created_at: string;
+}
+
+export default function ProfilePage() {
+  const params = useParams();
+  const username = params.username as string;
+
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchProfile() {
+      try {
+        const res = await fetch(`${API_URL}/profiles/${username}`);
+        if (!res.ok) {
+          throw new Error("Profile not found");
+        }
+        const data = await res.json();
+        setProfile(data);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load profile");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchProfile();
+  }, [username]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-[var(--text-muted)]">Loading...</p>
+      </div>
+    );
+  }
+
+  if (error || !profile) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <p className="text-[var(--text-muted)]">{error || "Profile not found"}</p>
+        <Link href="/feed" className="btn btn-primary">
+          Back to Feed
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen">
+      {/* Banner */}
+      <div
+        className="h-48 bg-cover bg-center"
+        style={{
+          backgroundColor: "var(--bg-secondary)",
+          backgroundImage: profile.banner_url
+            ? `url(${profile.banner_url})`
+            : undefined,
+        }}
+      />
+
+      {/* Profile Info */}
+      <div className="max-w-3xl mx-auto px-6 -mt-16">
+        {/* Avatar */}
+        <div
+          className="w-32 h-32 rounded-full border-4 border-[var(--bg-primary)] bg-cover bg-center"
+          style={{
+            backgroundColor: "var(--bg-elevated)",
+            backgroundImage: profile.avatar_url
+              ? `url(${profile.avatar_url})`
+              : undefined,
+          }}
+        />
+
+        <div className="mt-4">
+          <h1>{profile.studio_name}</h1>
+
+          {profile.bio && (
+            <p className="mt-4 text-[var(--text-muted)] max-w-xl">
+              {profile.bio}
+            </p>
+          )}
+
+          {/* Social Links */}
+          <div className="flex gap-4 mt-6">
+            {profile.steam_url && (
+              <a
+                href={profile.steam_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary text-sm"
+              >
+                Steam
+              </a>
+            )}
+            {profile.itch_url && (
+              <a
+                href={profile.itch_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary text-sm"
+              >
+                Itch.io
+              </a>
+            )}
+            {profile.twitter_url && (
+              <a
+                href={profile.twitter_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-secondary text-sm"
+              >
+                Twitter
+              </a>
+            )}
+          </div>
+        </div>
+
+        {/* Games Section Placeholder */}
+        <div className="mt-12">
+          <h2 className="mb-6">Games</h2>
+          <div className="card">
+            <p className="text-[var(--text-muted)] text-center py-8">
+              No games uploaded yet
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
