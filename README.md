@@ -49,7 +49,7 @@ Install UV:
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-### 1. Start the Database
+### 1. Start Local Services
 
 From the project root:
 ```bash
@@ -59,6 +59,7 @@ docker compose up -d
 This starts:
 - **PostgreSQL** on `localhost:5432`
 - **pgAdmin** on `localhost:5050`
+- **MinIO** (local S3) on `localhost:9000` (API) and `localhost:9001` (Console)
 
 #### Accessing pgAdmin
 1. Open http://localhost:5050
@@ -79,7 +80,25 @@ cp .env.example .env
 
 Edit `.env` if needed (defaults work for local Docker setup).
 
-### 3. Start the Backend
+### 3. Setup MinIO (Local S3 Storage)
+
+MinIO provides S3-compatible object storage for local development. Create the required bucket:
+
+```bash
+cd backend
+uv run python setup_minio.py
+```
+
+This will:
+- Create the `gameplay-clips` bucket in MinIO
+- Output credentials and console URL
+
+You can also access the MinIO web console:
+- URL: <http://localhost:9001>
+- Username: `minioadmin`
+- Password: `minioadmin`
+
+### 4. Start the Backend
 
 ```bash
 cd backend
@@ -87,10 +106,11 @@ uv sync          # Creates venv and installs dependencies
 uv run uvicorn main:app --reload
 ```
 
-The API runs at http://localhost:8000
+The API runs at <http://localhost:8000>
 
 **On first startup, the backend will automatically:**
-- Create all database tables (users, roles, games, user_roles, etc.)
+
+- Create all database tables (users, roles, games, user_roles, video_clips, etc.)
 - Seed the `roles` table with default roles: Player, Developer, Admin
 
 #### Troubleshooting
@@ -139,7 +159,8 @@ lsof -ti:3000 | xargs kill -9
 ### Verify Everything Works
 
 - **Database**: `docker compose ps` shows containers running
-- **Backend**: http://localhost:8000/health/db returns `{"db_status": "connected"}`
+- **Backend**: <http://localhost:8000/health/db> returns `{"db_status": "connected"}`
+- **MinIO**: <http://localhost:9001> shows the MinIO console
 - **Frontend**: Electron window opens with the app
 
 ---

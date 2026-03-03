@@ -11,6 +11,10 @@ dependencies = [
     "sqlalchemy>=2.0.46",
     "psycopg2-binary>=2.9.9",
     "python-dotenv>=1.2.1",
+    # AWS S3 integration
+    "boto3>=1.35.0",
+    # Video duration probing (wraps system ffprobe)
+    "ffmpeg-python>=0.2.0",
 ]
 
 [project.scripts]

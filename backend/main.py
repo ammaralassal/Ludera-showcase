@@ -1,5 +1,10 @@
 from contextlib import asynccontextmanager
 
+from dotenv import load_dotenv
+
+# Load environment variables before anything else
+load_dotenv()
+
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -8,12 +13,12 @@ from sqlalchemy.orm import Session
 from db.database import SessionLocal, engine
 from db.base import Base
 
-# Import all models to register them with Base
-from models import user, game, role, follows, user_roles, users_game_list, developer_profile
+# Import all models to register them with Base (order matters for FK resolution)
+from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile  # noqa: F401
 
-# Import routers
+# Routers
+from routers import videos as videos_router
 from routers import profiles, users
-
 
 def seed_roles(db: Session):
     """Seed default roles if they don't exist."""
@@ -66,6 +71,9 @@ def get_db():
     finally:
         db.close()
 
+app.include_router(videos_router.router)
+
+
 @app.get("/")
 async def root():
     return {"message": "Test"}
@@ -85,6 +93,15 @@ def db_health(db: Session = Depends(get_db)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
+@app.get("/health/env")
+async def env_check():
+    """Check if environment variables are loaded."""
+    import os
+    return {
+        "AWS_ACCESS_KEY_ID": os.getenv("AWS_ACCESS_KEY_ID", "NOT_SET"),
+        "AWS_ENDPOINT_URL": os.getenv("AWS_ENDPOINT_URL", "NOT_SET"),
+        "S3_BUCKET_NAME": os.getenv("S3_BUCKET_NAME", "NOT_SET"),
+    }
 
 # Include routers
 app.include_router(profiles.router)
