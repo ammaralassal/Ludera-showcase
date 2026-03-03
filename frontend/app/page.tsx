@@ -17,6 +17,9 @@ export default function Home() {
           <Link href="/dev/create" className="btn btn-secondary">
             Create Developer Profile
           </Link>
+          <Link href="/game/test" className="btn btn-secondary">
+            View Game Page (Test)
+          </Link>
         </div>
       </main>
     </div>
