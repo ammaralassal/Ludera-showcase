@@ -67,6 +67,16 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen">
+      <Link 
+        href="/"
+        className="fixed top-6 left-6 z-50 btn btn-secondary btn-sm flex items-center gap-2 !rounded-full"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <line x1="19" y1="12" x2="5" y2="12" />
+          <polyline points="12 19 5 12 12 5" />
+        </svg>
+        Back to Home
+      </Link>
       {/* Banner */}
       <div
         className="h-48 bg-cover bg-center"
