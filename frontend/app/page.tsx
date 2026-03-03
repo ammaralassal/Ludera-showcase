@@ -14,6 +14,9 @@ export default function Home() {
           <Link href="/feed" className="btn btn-primary">
             Browse Games
           </Link>
+          <Link href="/library" className="btn btn-secondary">
+            Explore Library
+          </Link>
           <Link href="/dev/create" className="btn btn-secondary">
             Create Developer Profile
           </Link>

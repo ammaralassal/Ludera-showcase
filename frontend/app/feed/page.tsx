@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import VideoCard from "../components/video-card";
 import GameDetailsModal from "../components/game-details-modal";
+import Link from "next/link";
 
 // Sample videos (Google's public test videos)
 const MOCK_VIDEOS = [
@@ -143,30 +144,43 @@ export default function FeedPage() {
   return (
     <div className="h-screen bg-[var(--bg-primary)] flex items-center justify-center">
       {/* View mode toggle */}
-      <button
-        onClick={toggleViewMode}
-        className="fixed top-6 left-6 z-50 px-4 py-2 rounded-full bg-[var(--accent-primary)] text-sm text-white hover:bg-[var(--accent-primary-hover)] transition-colors flex items-center gap-2"
-        aria-label={`Switch to ${viewMode === "desktop" ? "phone" : "desktop"} view`}
-      >
-        {viewMode === "desktop" ? (
-          <>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
-              <line x1="12" y1="18" x2="12" y2="18" />
-            </svg>
-            Phone View
-          </>
-        ) : (
-          <>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-              <line x1="8" y1="21" x2="16" y2="21" />
-              <line x1="12" y1="17" x2="12" y2="21" />
-            </svg>
-            Desktop View
-          </>
-        )}
-      </button>
+      <>
+        <Link 
+          href="/"
+          className="fixed top-6 left-6 z-50 btn btn-secondary btn-sm flex items-center gap-2 !rounded-full"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+          Back to Home
+        </Link>
+
+        <button
+          onClick={toggleViewMode}
+          className="fixed top-20 left-6 z-50 px-4 py-2 rounded-full bg-[var(--accent-primary)] text-sm text-white hover:bg-[var(--accent-primary-hover)] transition-colors flex items-center gap-2"
+          aria-label={`Switch to ${viewMode === "desktop" ? "phone" : "desktop"} view`}
+        >
+          {viewMode === "desktop" ? (
+            <>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                <line x1="12" y1="18" x2="12" y2="18" />
+              </svg>
+              Phone View
+            </>
+          ) : (
+            <>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+                <line x1="12" y1="17" x2="12" y2="21" />
+              </svg>
+              Desktop View
+            </>
+          )}
+        </button>
+      </>
 
       {/* Phone view layout with side panel */}
       {viewMode === "phone" ? (
