@@ -4,10 +4,10 @@ from datetime import datetime
 
 class GameCreate(BaseModel):
     title: str
-    description: str | None
+    description: str | None = None
     platform: str
-    demo_url: str
-    status: str
+    demo_url: str | None = None
+    status: str = "in_development"
 
 class GameResponse(BaseModel):
     game_id: UUID
@@ -15,7 +15,7 @@ class GameResponse(BaseModel):
     title: str
     description: str | None
     platform: str
-    demo_url: str
+    demo_url: str | None
     status: str
     created_at: datetime
 

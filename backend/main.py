@@ -12,13 +12,16 @@ from sqlalchemy.orm import Session
 
 from db.database import SessionLocal, engine
 from db.base import Base
+from db.deps import get_db
 
 # Import all models to register them with Base (order matters for FK resolution)
 from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile  # noqa: F401
 
 # Routers
 from routers import videos as videos_router
-from routers import profiles, users
+from routers import profiles, users, games, homepage
+
+from seed import seed_homepage_data
 
 def seed_roles(db: Session):
     """Seed default roles if they don't exist."""
@@ -41,6 +44,7 @@ async def lifespan(app: FastAPI):
     db = SessionLocal()
     try:
         seed_roles(db)
+        seed_homepage_data(db)
     finally:
         db.close()
     yield
@@ -62,14 +66,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# DB session dependency
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
 app.include_router(videos_router.router)
 
@@ -93,16 +89,8 @@ def db_health(db: Session = Depends(get_db)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
-@app.get("/health/env")
-async def env_check():
-    """Check if environment variables are loaded."""
-    import os
-    return {
-        "AWS_ACCESS_KEY_ID": os.getenv("AWS_ACCESS_KEY_ID", "NOT_SET"),
-        "AWS_ENDPOINT_URL": os.getenv("AWS_ENDPOINT_URL", "NOT_SET"),
-        "S3_BUCKET_NAME": os.getenv("S3_BUCKET_NAME", "NOT_SET"),
-    }
-
 # Include routers
 app.include_router(profiles.router)
 app.include_router(users.router)
+app.include_router(games.router)
+app.include_router(homepage.router)

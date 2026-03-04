@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -12,6 +12,19 @@ export default function CreateProfilePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
+
+  // If already registered, skip to the appropriate next step
+  useEffect(() => {
+    const devId = localStorage.getItem("developer_id");
+    if (devId) {
+      const gameId = localStorage.getItem("game_id");
+      if (gameId) {
+        router.replace("/developer/clips");
+      } else {
+        router.replace("/developer/games/create");
+      }
+    }
+  }, [router]);
 
   // Step 1: Account data
   const [accountData, setAccountData] = useState({
@@ -64,6 +77,8 @@ export default function CreateProfilePage() {
 
       const user = await res.json();
       setUserId(user.user_id);
+      localStorage.setItem("developer_id", user.user_id);
+      localStorage.setItem("developer_username", accountData.username);
       setStep(2);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -99,7 +114,7 @@ export default function CreateProfilePage() {
         throw new Error(data.detail || "Failed to create profile");
       }
 
-      router.push(`/dev/${accountData.username}`);
+      router.push("/developer/games/create");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {

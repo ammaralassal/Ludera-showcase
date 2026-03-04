@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 
 from db.deps import get_db
 from models.user_roles import UserRole
-from models.video_clip import VideoClip
+from models.video_clip import VideoClip, CLIP_STATUS_UPLOADING, CLIP_STATUS_ACTIVE, CLIP_STATUS_DELETED
 from models.game import Game
 from schemas.video_clip import VideoClipListResponse, VideoClipResponse
 from services import s3 as s3_service
@@ -93,6 +93,33 @@ def require_developer(
 
 
 # ---------------------------------------------------------------------------
+# Helper: fetch a clip owned by the developer (or 404)
+# ---------------------------------------------------------------------------
+
+def _get_owned_clip(
+    db: Session,
+    clip_id: UUID,
+    developer_id: UUID,
+    *,
+    exclude_deleted: bool = False,
+) -> VideoClip:
+    query = db.query(VideoClip).filter(
+        VideoClip.clip_id == clip_id,
+        VideoClip.developer_id == developer_id,
+    )
+    if exclude_deleted:
+        query = query.filter(VideoClip.status != CLIP_STATUS_DELETED)
+
+    clip = query.first()
+    if clip is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Clip {clip_id} not found.",
+        )
+    return clip
+
+
+# ---------------------------------------------------------------------------
 # Helper: build response DTO from ORM row
 # ---------------------------------------------------------------------------
 
@@ -123,6 +150,38 @@ def _clip_response(clip: VideoClip, fresh_url: bool = False) -> VideoClipRespons
         duration_seconds=clip.duration_seconds,
         status=clip.status,
         uploaded_at=clip.uploaded_at,
+    )
+
+
+# ---------------------------------------------------------------------------
+# GET /videos/feed  (public, no auth)
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/feed",
+    response_model=VideoClipListResponse,
+    summary="Public video feed",
+    description="Returns all active clips for the public feed. No auth required.",
+)
+def public_feed(
+    limit: int = 20,
+    offset: int = 0,
+    game_id: UUID | None = None,
+    db: Session = Depends(get_db),
+) -> VideoClipListResponse:
+    """Public feed of all active clips, newest first."""
+    query = (
+        db.query(VideoClip)
+        .filter(VideoClip.status == CLIP_STATUS_ACTIVE)
+    )
+    if game_id is not None:
+        query = query.filter(VideoClip.game_id == game_id)
+    query = query.order_by(VideoClip.uploaded_at.desc())
+    total = query.count()
+    clips = query.offset(offset).limit(limit).all()
+    return VideoClipListResponse(
+        items=[_clip_response(c) for c in clips],
+        total=total,
     )
 
 
@@ -186,7 +245,7 @@ async def upload_clip(
         playback_url="pending",      # filled in after S3 upload
         file_size_bytes=file_size,
         duration_seconds=duration,
-        status="uploading",
+        status=CLIP_STATUS_UPLOADING,
     )
     db.add(clip)
     db.flush()          # assigns clip.clip_id without committing
@@ -215,7 +274,7 @@ async def upload_clip(
     # ------------------------------------------------------------------
     clip.s3_key = s3_key
     clip.playback_url = playback_url
-    clip.status = "active"
+    clip.status = CLIP_STATUS_ACTIVE
     db.commit()
     db.refresh(clip)
 
@@ -255,7 +314,7 @@ def list_clips(
         db.query(VideoClip)
         .filter(
             VideoClip.developer_id == developer_id,
-            VideoClip.status == "active",
+            VideoClip.status == CLIP_STATUS_ACTIVE,
         )
     )
     if game_id is not None:
@@ -288,21 +347,7 @@ def get_clip(
     db: Session = Depends(get_db),
 ) -> VideoClipResponse:
     """Fetch a single clip by ID (developer must be the owner)."""
-    clip = (
-        db.query(VideoClip)
-        .filter(
-            VideoClip.clip_id == clip_id,
-            VideoClip.developer_id == developer_id,
-            VideoClip.status != "deleted",
-        )
-        .first()
-    )
-    if clip is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Clip {clip_id} not found.",
-        )
-
+    clip = _get_owned_clip(db, clip_id, developer_id, exclude_deleted=True)
     return _clip_response(clip, fresh_url=True)
 
 
@@ -325,28 +370,16 @@ def soft_delete_clip(
     developer_id: UUID = Depends(require_developer),
     db: Session = Depends(get_db),
 ) -> None:
-    """Soft-delete a clip (status → 'deleted').  The S3 object is preserved."""
-    clip = (
-        db.query(VideoClip)
-        .filter(
-            VideoClip.clip_id == clip_id,
-            VideoClip.developer_id == developer_id,
-        )
-        .first()
-    )
-    if clip is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Clip {clip_id} not found.",
-        )
+    """Soft-delete a clip (status -> 'deleted').  The S3 object is preserved."""
+    clip = _get_owned_clip(db, clip_id, developer_id)
 
-    if clip.status == "deleted":
+    if clip.status == CLIP_STATUS_DELETED:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"Clip {clip_id} is already deleted.",
         )
 
-    clip.status = "deleted"
+    clip.status = CLIP_STATUS_DELETED
     db.commit()
     logger.info("Clip %s soft-deleted by developer %s", clip_id, developer_id)
 
@@ -371,19 +404,7 @@ def hard_delete_clip(
     db: Session = Depends(get_db),
 ) -> None:
     """Permanently delete a clip from both the database and S3."""
-    clip = (
-        db.query(VideoClip)
-        .filter(
-            VideoClip.clip_id == clip_id,
-            VideoClip.developer_id == developer_id,
-        )
-        .first()
-    )
-    if clip is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Clip {clip_id} not found.",
-        )
+    clip = _get_owned_clip(db, clip_id, developer_id)
 
     # Delete from S3 first; if this fails we keep the DB row intact.
     try:

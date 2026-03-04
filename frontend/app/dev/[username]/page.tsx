@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { listGames, type Game } from "../../../lib/gamesApi";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -24,6 +25,7 @@ export default function ProfilePage() {
   const username = params.username as string;
 
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -36,6 +38,10 @@ export default function ProfilePage() {
         }
         const data = await res.json();
         setProfile(data);
+        if (data.user_id) {
+          const gamesList = await listGames(data.user_id);
+          setGames(gamesList);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load profile");
       } finally {
@@ -145,14 +151,31 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Games Section Placeholder */}
+        {/* Games Section */}
         <div className="mt-12">
           <h2 className="mb-6">Games</h2>
-          <div className="card">
-            <p className="text-[var(--text-muted)] text-center py-8">
-              No games uploaded yet
-            </p>
-          </div>
+          {games.length === 0 ? (
+            <div className="card">
+              <p className="text-[var(--text-muted)] text-center py-8">
+                No games uploaded yet
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {games.map((game) => (
+                <Link
+                  key={game.game_id}
+                  href={`/game/${game.game_id}`}
+                  className="card block hover:bg-[var(--bg-elevated)] transition-colors"
+                >
+                  <h3>{game.title}</h3>
+                  <p className="text-sm text-[var(--text-muted)] mt-1">
+                    {game.platform} &middot; {game.status}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
