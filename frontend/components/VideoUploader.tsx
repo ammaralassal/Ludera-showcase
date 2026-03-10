@@ -21,7 +21,7 @@
  * • Success state showing the uploaded clip's metadata.
  */
 
-import React, { useCallback, useId, useRef, useState, DragEvent, ChangeEvent } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState, DragEvent, ChangeEvent } from "react";
 import { useVideoUpload } from "../hooks/useVideoUpload";
 import { type VideoClip, formatBytes, formatDuration } from "../lib/videosApi";
 
@@ -95,11 +95,15 @@ export default function VideoUploader({ developerId, gameId, onSuccess }: VideoU
     [submit, developerId, gameId, title]
   );
 
-  // ── Success callback ────────────────────────────────────────────────────────
+  // ── Success callback (fire once on transition to success) ──────────────────
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
 
-  if (status === "success" && result) {
-    onSuccess?.(result);
-  }
+  useEffect(() => {
+    if (status === "success" && result) {
+      onSuccessRef.current?.(result);
+    }
+  }, [status, result]);
 
   // ─── Render ────────────────────────────────────────────────────────────────
 

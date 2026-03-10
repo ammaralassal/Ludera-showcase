@@ -162,14 +162,8 @@ export function useVideoUpload(): UseVideoUploadState & UseVideoUploadActions {
 
   // ── reset ───────────────────────────────────────────────────────────────────
   const reset = useCallback(() => {
-    revokePreview();
-    setStatus("idle");
-    setProgress(null);
-    setResult(null);
-    setError(null);
-    setPreviewUrl(null);
-    setSelectedFile(null);
-  }, [revokePreview]);
+    clearFile();
+  }, [clearFile]);
 
   return {
     status,
@@ -196,28 +190,33 @@ function checkVideoDuration(url: string, maxSeconds: number): Promise<boolean> {
   return new Promise((resolve) => {
     const video = document.createElement("video");
     video.preload = "metadata";
+    let settled = false;
 
     const cleanup = () => {
       video.src = "";
       video.remove();
     };
 
-    video.onloadedmetadata = () => {
-      const ok = isFinite(video.duration) && video.duration <= maxSeconds;
+    const settle = (value: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       cleanup();
-      resolve(ok);
+      resolve(value);
+    };
+
+    video.onloadedmetadata = () => {
+      settle(isFinite(video.duration) && video.duration <= maxSeconds);
     };
 
     video.onerror = () => {
       // If we can't probe, let the server validate instead.
-      cleanup();
-      resolve(true);
+      settle(true);
     };
 
     // Timeout safety net (5 s)
-    setTimeout(() => {
-      cleanup();
-      resolve(true); // pass-through; server will catch it
+    const timer = setTimeout(() => {
+      settle(true); // pass-through; server will catch it
     }, 5000);
 
     video.src = url;

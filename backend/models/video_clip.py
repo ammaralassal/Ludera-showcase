@@ -5,6 +5,11 @@ from sqlalchemy.sql import func
 
 from db.base import Base
 
+# Clip status constants
+CLIP_STATUS_UPLOADING = "uploading"
+CLIP_STATUS_ACTIVE = "active"
+CLIP_STATUS_DELETED = "deleted"
+
 
 class VideoClip(Base):
 

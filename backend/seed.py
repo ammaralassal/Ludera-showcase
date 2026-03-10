@@ -1,0 +1,159 @@
+"""
+Seed data for homepage demo / E2E testing.
+
+Creates developer users, profiles, games, and video clips using
+public test video URLs (no S3 dependency).  Idempotent — skips
+creation if seed users already exist.
+"""
+
+from __future__ import annotations
+
+import uuid
+from sqlalchemy.orm import Session
+
+from models.user import User
+from models.role import Role
+from models.user_roles import UserRole
+from models.developer_profile import DeveloperProfile
+from models.game import Game
+from models.video_clip import VideoClip
+
+DEVELOPER_ROLE_ID = 2
+
+# ── Seed constants ───────────────────────────────────────────────────────────
+
+_SENTINEL_USERNAME = "aurora_studio"  # If this user exists, skip seeding
+
+_USERS = [
+    {"username": "aurora_studio", "email": "aurora@ludera.dev", "password_hash": "seed"},
+    {"username": "pixel_forge", "email": "pixel@ludera.dev", "password_hash": "seed"},
+    {"username": "neon_games", "email": "neon@ludera.dev", "password_hash": "seed"},
+    {"username": "ember_works", "email": "ember@ludera.dev", "password_hash": "seed"},
+]
+
+_PROFILES = [
+    {
+        "studio_name": "Aurora Studio",
+        "bio": "Crafting atmospheric adventure games with hand-painted visuals.",
+        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=Aurora",
+        "banner_url": "https://api.dicebear.com/7.x/shapes/svg?seed=Aurora",
+    },
+    {
+        "studio_name": "Pixel Forge",
+        "bio": "Retro-inspired platformers and action RPGs with tight controls.",
+        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=Pixel",
+        "banner_url": "https://api.dicebear.com/7.x/shapes/svg?seed=Pixel",
+    },
+    {
+        "studio_name": "Neon Games",
+        "bio": "Cyberpunk puzzlers and strategy titles with neon aesthetics.",
+        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=Neon",
+        "banner_url": "https://api.dicebear.com/7.x/shapes/svg?seed=Neon",
+    },
+    {
+        "studio_name": "Ember Works",
+        "bio": "Story-driven horror and simulation experiences.",
+        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=Ember",
+        "banner_url": "https://api.dicebear.com/7.x/shapes/svg?seed=Ember",
+    },
+]
+
+_GAMES = [
+    # dev 0 – aurora_studio
+    {"title": "Starfall Valley", "description": "Explore a mystical valley filled with ancient ruins and celestial puzzles.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/starfall"},
+    {"title": "Tide Keeper", "description": "A coastal survival adventure where you protect a lighthouse from rising seas.", "platform": "PC", "status": "released", "demo_url": "https://ludera.dev/demo/tidekeeper"},
+    # dev 1 – pixel_forge
+    {"title": "Chrono Blade", "description": "Fast-paced action RPG with time-manipulation mechanics.", "platform": "PC", "status": "in_development", "demo_url": "https://ludera.dev/demo/chronoblade"},
+    {"title": "Neon Drift", "description": "Retro racing through procedurally generated cyberpunk cities.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/neondrift"},
+    # dev 2 – neon_games
+    {"title": "Circuit Breaker", "description": "Hack your way through a rogue AI's security grid in this puzzle-strategy hybrid.", "platform": "PC", "status": "released", "demo_url": "https://ludera.dev/demo/circuitbreaker"},
+    {"title": "Glyph Quest", "description": "Decipher ancient glyphs to unlock magical powers in a top-down adventure.", "platform": "Web", "status": "in_development", "demo_url": "https://ludera.dev/demo/glyphquest"},
+    # dev 3 – ember_works
+    {"title": "Hollow Signal", "description": "Investigate strange radio signals in an abandoned space station. Psychological horror.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/hollowsignal"},
+    {"title": "Greenhouse", "description": "Cozy simulation — grow exotic plants and build the ultimate botanical garden.", "platform": "Web", "status": "released", "demo_url": "https://ludera.dev/demo/greenhouse"},
+]
+
+# Public test videos (same ones used elsewhere in the codebase)
+_TEST_VIDEOS = [
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4",
+]
+
+_CLIP_TITLES = [
+    "Starfall Valley — First Look",
+    "Tide Keeper — Lighthouse Defense",
+    "Chrono Blade — Boss Fight",
+    "Neon Drift — City Escape",
+    "Circuit Breaker — Puzzle Showcase",
+    "Glyph Quest — Magic System",
+    "Hollow Signal — Opening Scene",
+    "Greenhouse — Garden Tour",
+    "Starfall Valley — Cave Exploration",
+    "Chrono Blade — Combo System",
+]
+
+
+def seed_homepage_data(db: Session) -> None:
+    """Create seed users, profiles, games, and clips if not already present."""
+    # Idempotency check
+    existing = db.query(User).filter(User.username == _SENTINEL_USERNAME).first()
+    if existing is not None:
+        return
+
+    # 1. Create users
+    user_ids: list[uuid.UUID] = []
+    for udata in _USERS:
+        uid = uuid.uuid4()
+        user_ids.append(uid)
+        db.add(User(user_id=uid, **udata))
+
+    db.flush()
+
+    # 2. Assign Developer role
+    for uid in user_ids:
+        db.add(UserRole(user_id=uid, role_id=DEVELOPER_ROLE_ID))
+
+    db.flush()
+
+    # 3. Create developer profiles
+    for i, pdata in enumerate(_PROFILES):
+        db.add(DeveloperProfile(user_id=user_ids[i], **pdata))
+
+    db.flush()
+
+    # 4. Create games (2 per developer)
+    game_ids: list[uuid.UUID] = []
+    dev_index = [0, 0, 1, 1, 2, 2, 3, 3]
+    for i, gdata in enumerate(_GAMES):
+        gid = uuid.uuid4()
+        game_ids.append(gid)
+        db.add(Game(game_id=gid, developer_id=user_ids[dev_index[i]], **gdata))
+
+    db.flush()
+
+    # 5. Create video clips (10 clips spread across games)
+    clip_game_index = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2]
+    for i in range(10):
+        gi = clip_game_index[i]
+        db.add(
+            VideoClip(
+                game_id=game_ids[gi],
+                developer_id=user_ids[dev_index[gi]],
+                title=_CLIP_TITLES[i],
+                s3_key=f"seed/clip-{i}.mp4",
+                playback_url=_TEST_VIDEOS[i],
+                file_size_bytes=50_000_000,
+                duration_seconds=60,
+                status="active",
+            )
+        )
+
+    db.commit()

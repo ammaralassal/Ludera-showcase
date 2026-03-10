@@ -11,12 +11,8 @@ from uuid import UUID
 
 import boto3
 from botocore.exceptions import ClientError
-from dotenv import load_dotenv
-
-load_dotenv()
 
 logger = logging.getLogger(__name__)
-
 
 
 AWS_REGION: str = os.getenv("AWS_REGION", "us-east-1")
@@ -32,30 +28,22 @@ AWS_ENDPOINT_URL: str = os.getenv("AWS_ENDPOINT_URL", "")
 # If set, playback URLs will use CloudFront instead of S3 presigned URLs.
 CLOUDFRONT_DOMAIN: str = os.getenv("CLOUDFRONT_DOMAIN", "")
 
+# Lazily-initialised singleton client.
+_client: boto3.client | None = None
+
 
 def _get_client() -> "boto3.client":
-    """Return a configured boto3 S3 client.
+    """Return a configured boto3 S3 client (cached singleton).
 
     Credentials are resolved automatically by boto3 via the standard
-    provider chain: environment variables → ~/.aws/credentials → IAM role.
+    provider chain: environment variables -> ~/.aws/credentials -> IAM role.
 
     If AWS_ENDPOINT_URL is set (for MinIO), boto3 will connect to that
     endpoint instead of AWS S3.
     """
-    config = {
-        "region_name": AWS_REGION,
-    }
-    if AWS_ENDPOINT_URL:
-        config["endpoint_url"] = AWS_ENDPOINT_URL
-
-    return boto3.client("s3", **config)
-
-
-def clip_s3_key(clip_id: UUID) -> str:
-    return f"{S3_CLIPS_PREFIX}/{clip_id}/gameplay.mp4"
-
-
-def upload_clip(file_obj: BinaryIO, clip_id: UUID, content_length: int) -> str:
+    global _client
+    if _client is not None:
+        return _client
 
     if not S3_BUCKET_NAME:
         raise RuntimeError(
@@ -63,6 +51,21 @@ def upload_clip(file_obj: BinaryIO, clip_id: UUID, content_length: int) -> str:
             "Configure it before attempting video uploads."
         )
 
+    config: dict = {
+        "region_name": AWS_REGION,
+    }
+    if AWS_ENDPOINT_URL:
+        config["endpoint_url"] = AWS_ENDPOINT_URL
+
+    _client = boto3.client("s3", **config)
+    return _client
+
+
+def clip_s3_key(clip_id: UUID) -> str:
+    return f"{S3_CLIPS_PREFIX}/{clip_id}/gameplay.mp4"
+
+
+def upload_clip(file_obj: BinaryIO, clip_id: UUID, content_length: int) -> str:
     key = clip_s3_key(clip_id)
     client = _get_client()
 
@@ -84,10 +87,6 @@ def upload_clip(file_obj: BinaryIO, clip_id: UUID, content_length: int) -> str:
 
 def generate_playback_url(clip_id: UUID) -> str:
     key = clip_s3_key(clip_id)
-
-    if not S3_BUCKET_NAME:
-        raise RuntimeError("S3_BUCKET_NAME environment variable is not set.")
-
     client = _get_client()
     url: str = client.generate_presigned_url(
         "get_object",
@@ -98,9 +97,6 @@ def generate_playback_url(clip_id: UUID) -> str:
 
 
 def delete_clip(clip_id: UUID) -> None:
-    if not S3_BUCKET_NAME:
-        raise RuntimeError("S3_BUCKET_NAME environment variable is not set.")
-
     key = clip_s3_key(clip_id)
     client = _get_client()
 
@@ -110,7 +106,3 @@ def delete_clip(clip_id: UUID) -> None:
     except ClientError as exc:
         logger.error("Failed to delete S3 object %s: %s", key, exc)
         raise
-
-
-def refresh_playback_url(clip_id: UUID) -> str:
-    return generate_playback_url(clip_id)

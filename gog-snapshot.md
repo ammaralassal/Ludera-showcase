@@ -1,0 +1,2513 @@
+- generic [active] [ref=e1]:
+  - dialog "OUR WEBSITE USES COOKIES AND RELATED TECHNOLOGIES" [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e5]:
+        - img "logo" [ref=e7]
+        - link "Usercentrics Cookiebot - opens in a new window" [ref=e8] [cursor=pointer]:
+          - /url: https://www.cookiebot.com/en/what-is-behind-powered-by-cookiebot/?utm_source=banner_cb&utm_medium=referral&utm_content=v2
+          - img [ref=e9]
+      - tablist [ref=e36]:
+        - tab "Consent" [selected] [ref=e37] [cursor=pointer]
+        - tab "Details" [ref=e38] [cursor=pointer]
+        - tab "About" [ref=e39] [cursor=pointer]
+      - tabpanel "Consent" [ref=e41]:
+        - generic [ref=e43]:
+          - heading "OUR WEBSITE USES COOKIES AND RELATED TECHNOLOGIES" [level=2] [ref=e44]
+          - generic [ref=e45]:
+            - text: We use cookies in order to make our website functional. We can also use cookies and related technologies (both our or our partners) to improve and personalize content, for marketing or statistical and analytical purposes. If you wish to accept all of the above, click “Allow all”. If you do not agree with us using any cookies and related technologies except the strictly necessary, click “Reject all”. Click “Settings” to review and change your preferences.You can manage your choices at any time by clicking the ‘Cookie Declaration’ button in the GOG footer.
+            - text: The controller of your personal data will be GOG and, in some cases, our Trusted Partners. Please see our
+            - link "Privacy Policy" [ref=e46] [cursor=pointer]:
+              - /url: https://support.gog.com/hc/en-us/articles/212632109-Privacy-Policy
+            - text: for more details, including information on your rights.
+      - generic [ref=e50]:
+        - button "Reject all" [ref=e51] [cursor=pointer]
+        - button "Settings" [ref=e52] [cursor=pointer]: Settings
+        - button "Allow all" [ref=e54] [cursor=pointer]
+  - generic [ref=e55]:
+    - navigation [ref=e56]:
+      - generic [ref=e58]:
+        - link [ref=e59] [cursor=pointer]:
+          - /url: /en
+          - img [ref=e60]
+        - generic [ref=e62]:
+          - link "Store" [ref=e64] [cursor=pointer]:
+            - /url: /en/games
+            - text: Store
+            - img [ref=e65]
+          - link "About" [ref=e68] [cursor=pointer]:
+            - /url: /en/about_gog
+            - text: About
+            - img [ref=e69]
+          - link "Community" [ref=e72] [cursor=pointer]:
+            - /url: /forum
+            - text: Community
+            - img [ref=e73]
+          - link "Support" [ref=e76] [cursor=pointer]:
+            - /url: https://support.gog.com/hc/en-us?product=gog
+            - text: Support
+            - img [ref=e77]
+          - generic [ref=e80] [cursor=pointer]:
+            - text: Sign in
+            - img [ref=e81]
+          - text: $
+        - generic [ref=e83]:
+          - generic [ref=e84]:
+            - generic [ref=e85] [cursor=pointer]:
+              - img [ref=e86]
+              - generic [ref=e88]: "0"
+            - text: $
+          - img [ref=e91] [cursor=pointer]
+          - generic: $
+      - generic [ref=e93]: ......
+    - generic [ref=e97]:
+      - 'link "A legend arrives: FINAL FANTASY VII on GOG - background image A legend arrives: FINAL FANTASY VII on GOG - logo image Alongside, discounted FINAL FANTASY classics A legend arrives: FINAL FANTASY VII on GOG Check now" [ref=e100] [cursor=pointer]':
+        - /url: https://www.gog.com/promo/final_fantasy
+        - 'img "A legend arrives: FINAL FANTASY VII on GOG - background image" [ref=e104]'
+        - generic [ref=e106]:
+          - 'img "A legend arrives: FINAL FANTASY VII on GOG - logo image" [ref=e111]'
+          - generic [ref=e112]: Alongside, discounted FINAL FANTASY classics
+          - 'heading "A legend arrives: FINAL FANTASY VII on GOG" [level=2] [ref=e113]'
+          - button "Check now" [ref=e115]
+      - generic [ref=e117]:
+        - heading "Highlights" [level=2] [ref=e119]:
+          - generic [ref=e120]: Highlights
+        - generic [ref=e124]:
+          - generic [ref=e125]:
+            - button "Previous slide" [ref=e126] [cursor=pointer]
+            - button "Next slide" [ref=e127] [cursor=pointer]
+            - generic [ref=e141]:
+              - group "10 / 11" [ref=e142]:
+                - link "The Alters - cover art image The Alters - logo image Now on sale The Alters -30% $33.10 $23.17 Add to cart" [ref=e144] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/the_alters
+                  - img "The Alters - cover art image" [ref=e148]
+                  - generic [ref=e150]:
+                    - img "The Alters - logo image" [ref=e155]
+                    - heading "Now on sale" [level=3] [ref=e157]
+                    - heading "The Alters" [level=2] [ref=e158]
+                    - generic [ref=e159]:
+                      - generic [ref=e160]: "-30%"
+                      - generic [ref=e161]:
+                        - generic [ref=e162]: $33.10
+                        - generic [ref=e163]: $23.17
+                      - generic [ref=e164]:
+                        - button [ref=e166]
+                        - button "Add to cart" [ref=e169]:
+                          - generic [ref=e171]: Add to cart
+              - group "11 / 11" [ref=e172]:
+                - link "Alan Wake - cover art image Alan Wake - logo image Now on sale Alan Wake -90% $12.84 $1.28 Add to cart" [ref=e174] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/alan_wake
+                  - img "Alan Wake - cover art image" [ref=e178]
+                  - generic [ref=e180]:
+                    - img "Alan Wake - logo image" [ref=e185]
+                    - heading "Now on sale" [level=3] [ref=e187]
+                    - heading "Alan Wake" [level=2] [ref=e188]
+                    - generic [ref=e189]:
+                      - generic [ref=e190]: "-90%"
+                      - generic [ref=e191]:
+                        - generic [ref=e192]: $12.84
+                        - generic [ref=e193]: $1.28
+                      - generic [ref=e194]:
+                        - button [ref=e196]
+                        - button "Add to cart" [ref=e199]:
+                          - generic [ref=e201]: Add to cart
+              - group "1 / 11" [ref=e202]:
+                - 'link "Legacy of Kain: Defiance Remastered - cover art image Legacy of Kain: Defiance Remastered - logo image Now available Legacy of Kain: Defiance Remastered $23.89 Add to cart" [ref=e204] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/legacy_of_kain_defiance_remastered
+                  - 'img "Legacy of Kain: Defiance Remastered - cover art image" [ref=e208]'
+                  - generic [ref=e210]:
+                    - 'img "Legacy of Kain: Defiance Remastered - logo image" [ref=e215]'
+                    - heading "Now available" [level=3] [ref=e217]
+                    - 'heading "Legacy of Kain: Defiance Remastered" [level=2] [ref=e218]'
+                    - generic [ref=e219]:
+                      - generic [ref=e221]: $23.89
+                      - generic [ref=e222]:
+                        - button [ref=e224]
+                        - button "Add to cart" [ref=e227]:
+                          - generic [ref=e229]: Add to cart
+              - group "2 / 11" [ref=e230]:
+                - link "Hit a target with Atari games - background image Hit a target with Atari games - logo image Hit a target with Atari games Browse" [ref=e232] [cursor=pointer]:
+                  - /url: http://www.gog.com/promo/20260226_atari_publisher_sale
+                  - img "Hit a target with Atari games - background image" [ref=e236]
+                  - generic [ref=e238]:
+                    - img "Hit a target with Atari games - logo image" [ref=e243]
+                    - generic:
+                      - heading [level=3]
+                    - heading "Hit a target with Atari games" [level=2] [ref=e244]
+                    - button "Browse" [ref=e246]
+              - group "3 / 11" [ref=e247]:
+                - 'link "Reigns: The Witcher - cover art image Reigns: The Witcher - logo image Now available Reigns: The Witcher $5.87 Add to cart" [ref=e249] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/reigns_the_witcher
+                  - 'img "Reigns: The Witcher - cover art image" [ref=e253]'
+                  - generic [ref=e255]:
+                    - 'img "Reigns: The Witcher - logo image" [ref=e260]'
+                    - heading "Now available" [level=3] [ref=e262]
+                    - 'heading "Reigns: The Witcher" [level=2] [ref=e263]'
+                    - generic [ref=e264]:
+                      - generic [ref=e266]: $5.87
+                      - generic [ref=e267]:
+                        - button [ref=e269]
+                        - button "Add to cart" [ref=e272]:
+                          - generic [ref=e274]: Add to cart
+              - group "4 / 11" [ref=e275]:
+                - link "The chilling legacy of survival horror awaits to be yours forever - background image The chilling legacy of survival horror awaits to be yours forever - logo image Resident Evil on GOG The chilling legacy of survival horror awaits to be yours forever Check now" [ref=e277] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/promo/resident_evil
+                  - img "The chilling legacy of survival horror awaits to be yours forever - background image" [ref=e281]
+                  - generic [ref=e283]:
+                    - img "The chilling legacy of survival horror awaits to be yours forever - logo image" [ref=e288]
+                    - heading "Resident Evil on GOG" [level=3] [ref=e290]
+                    - heading "The chilling legacy of survival horror awaits to be yours forever" [level=2] [ref=e291]
+                    - button "Check now" [ref=e293]
+              - group "5 / 11" [ref=e294]:
+                - 'link "Cult of the Lamb: Cultist Edition - cover art image Cult of the Lamb: Cultist Edition - logo image Now on sale Cult of the Lamb: Cultist Edition -50% $24.58 $12.29 Add to cart" [ref=e296] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/cult_of_the_lamb_cultist_edition
+                  - 'img "Cult of the Lamb: Cultist Edition - cover art image" [ref=e300]'
+                  - generic [ref=e302]:
+                    - 'img "Cult of the Lamb: Cultist Edition - logo image" [ref=e307]'
+                    - heading "Now on sale" [level=3] [ref=e309]
+                    - 'heading "Cult of the Lamb: Cultist Edition" [level=2] [ref=e310]'
+                    - generic [ref=e311]:
+                      - generic [ref=e312]: "-50%"
+                      - generic [ref=e313]:
+                        - generic [ref=e314]: $24.58
+                        - generic [ref=e315]: $12.29
+                      - generic [ref=e316]:
+                        - button [ref=e318]
+                        - button "Add to cart" [ref=e321]:
+                          - generic [ref=e323]: Add to cart
+              - group "6 / 11" [ref=e324]:
+                - link "Check out new additions to GOG Preservation Program - background image Check out new additions to GOG Preservation Program - logo image The Wolf Among Us, The Last Express, Lost Eden and more Check out new additions to GOG Preservation Program Check more" [ref=e326] [cursor=pointer]:
+                  - /url: https://www.gog.com/gog-preservation-program
+                  - img "Check out new additions to GOG Preservation Program - background image" [ref=e330]
+                  - generic [ref=e332]:
+                    - img "Check out new additions to GOG Preservation Program - logo image" [ref=e337]
+                    - heading "The Wolf Among Us, The Last Express, Lost Eden and more" [level=3] [ref=e339]
+                    - heading "Check out new additions to GOG Preservation Program" [level=2] [ref=e340]
+                    - button "Check more" [ref=e342]
+              - group "7 / 11" [ref=e343]:
+                - link "Nacon Publisher Sale up to -90% - background image Nacon Publisher Sale up to -90% - logo image Nacon Publisher Sale up to -90% Browse" [ref=e345] [cursor=pointer]:
+                  - /url: http://www.gog.com/promo/20260226_nacon_publisher_sale
+                  - img "Nacon Publisher Sale up to -90% - background image" [ref=e349]
+                  - generic [ref=e351]:
+                    - img "Nacon Publisher Sale up to -90% - logo image" [ref=e356]
+                    - generic:
+                      - heading [level=3]
+                    - heading "Nacon Publisher Sale up to -90%" [level=2] [ref=e357]
+                    - button "Browse" [ref=e359]
+              - group "8 / 11" [ref=e360]:
+                - link "No Man's Sky - cover art image No Man's Sky - logo image Now on sale No Man's Sky -60% $48.93 $19.57 Add to cart" [ref=e362] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/no_mans_sky
+                  - img "No Man's Sky - cover art image" [ref=e366]
+                  - generic [ref=e368]:
+                    - img "No Man's Sky - logo image" [ref=e373]
+                    - heading "Now on sale" [level=3] [ref=e375]
+                    - heading "No Man's Sky" [level=2] [ref=e376]
+                    - generic [ref=e377]:
+                      - generic [ref=e378]: "-60%"
+                      - generic [ref=e379]:
+                        - generic [ref=e380]: $48.93
+                        - generic [ref=e381]: $19.57
+                      - generic [ref=e382]:
+                        - button [ref=e384]
+                        - button "Add to cart" [ref=e387]:
+                          - generic [ref=e389]: Add to cart
+              - group "9 / 11" [ref=e390]:
+                - link "Discover dynamically priced bundles - background image Discover dynamically priced bundles - logo image Complete your collection! Discover dynamically priced bundles Browse" [ref=e392] [cursor=pointer]:
+                  - /url: https://www.gog.com/promo/dynamic_bundles
+                  - img "Discover dynamically priced bundles - background image" [ref=e396]
+                  - generic [ref=e398]:
+                    - img "Discover dynamically priced bundles - logo image" [ref=e403]
+                    - heading "Complete your collection!" [level=3] [ref=e405]
+                    - heading "Discover dynamically priced bundles" [level=2] [ref=e406]
+                    - button "Browse" [ref=e408]
+              - group "10 / 11" [ref=e409]:
+                - link "The Alters - cover art image The Alters - logo image Now on sale The Alters -30% $33.10 $23.17 Add to cart" [ref=e411] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/the_alters
+                  - img "The Alters - cover art image" [ref=e415]
+                  - generic [ref=e417]:
+                    - img "The Alters - logo image" [ref=e422]
+                    - heading "Now on sale" [level=3] [ref=e424]
+                    - heading "The Alters" [level=2] [ref=e425]
+                    - generic [ref=e426]:
+                      - generic [ref=e427]: "-30%"
+                      - generic [ref=e428]:
+                        - generic [ref=e429]: $33.10
+                        - generic [ref=e430]: $23.17
+                      - generic [ref=e431]:
+                        - button [ref=e433]
+                        - button "Add to cart" [ref=e436]:
+                          - generic [ref=e438]: Add to cart
+              - group "11 / 11" [ref=e439]:
+                - link "Alan Wake - cover art image Alan Wake - logo image Now on sale Alan Wake -90% $12.84 $1.28 Add to cart" [ref=e441] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/alan_wake
+                  - img "Alan Wake - cover art image" [ref=e445]
+                  - generic [ref=e447]:
+                    - img "Alan Wake - logo image" [ref=e452]
+                    - heading "Now on sale" [level=3] [ref=e454]
+                    - heading "Alan Wake" [level=2] [ref=e455]
+                    - generic [ref=e456]:
+                      - generic [ref=e457]: "-90%"
+                      - generic [ref=e458]:
+                        - generic [ref=e459]: $12.84
+                        - generic [ref=e460]: $1.28
+                      - generic [ref=e461]:
+                        - button [ref=e463]
+                        - button "Add to cart" [ref=e466]:
+                          - generic [ref=e468]: Add to cart
+              - group "1 / 11" [ref=e469]:
+                - 'link "Legacy of Kain: Defiance Remastered - cover art image Legacy of Kain: Defiance Remastered - logo image Now available Legacy of Kain: Defiance Remastered $23.89 Add to cart" [ref=e471] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/legacy_of_kain_defiance_remastered
+                  - 'img "Legacy of Kain: Defiance Remastered - cover art image" [ref=e475]'
+                  - generic [ref=e477]:
+                    - 'img "Legacy of Kain: Defiance Remastered - logo image" [ref=e482]'
+                    - heading "Now available" [level=3] [ref=e484]
+                    - 'heading "Legacy of Kain: Defiance Remastered" [level=2] [ref=e485]'
+                    - generic [ref=e486]:
+                      - generic [ref=e488]: $23.89
+                      - generic [ref=e489]:
+                        - button [ref=e491]
+                        - button "Add to cart" [ref=e494]:
+                          - generic [ref=e496]: Add to cart
+              - group "2 / 11" [ref=e497]:
+                - link "Hit a target with Atari games - background image Hit a target with Atari games - logo image Hit a target with Atari games Browse" [ref=e499] [cursor=pointer]:
+                  - /url: http://www.gog.com/promo/20260226_atari_publisher_sale
+                  - img "Hit a target with Atari games - background image" [ref=e503]
+                  - generic [ref=e505]:
+                    - img "Hit a target with Atari games - logo image" [ref=e510]
+                    - generic:
+                      - heading [level=3]
+                    - heading "Hit a target with Atari games" [level=2] [ref=e511]
+                    - button "Browse" [ref=e513]
+          - generic:
+            - button "Previous slide" [ref=e514] [cursor=pointer]:
+              - img [ref=e515]
+            - button "Next slide" [ref=e520] [cursor=pointer]:
+              - img [ref=e521]
+      - generic [ref=e533]:
+        - group "1 / 4" [ref=e534]:
+          - link "Terra Nil - cover art image Terra Nil -60% $24.28 $9.71" [ref=e536] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/terra_nil
+            - img "Terra Nil - cover art image" [ref=e538]
+            - generic [ref=e539]:
+              - generic "Terra Nil" [ref=e540]:
+                - generic [ref=e541]: Terra Nil
+              - generic [ref=e544]:
+                - generic [ref=e545]: "-60%"
+                - generic [ref=e546]:
+                  - generic [ref=e547]: $24.28
+                  - generic [ref=e548]: $9.71
+        - group "2 / 4" [ref=e549]:
+          - link "FINAL FANTASY VII - cover art image FINAL FANTASY VII -60% $12.50 $5.00" [ref=e551] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/final_fantasy_vii
+            - img "FINAL FANTASY VII - cover art image" [ref=e553]
+            - generic [ref=e554]:
+              - generic "FINAL FANTASY VII" [ref=e555]:
+                - generic [ref=e556]: FINAL FANTASY VII
+              - generic [ref=e559]:
+                - generic [ref=e560]: "-60%"
+                - generic [ref=e561]:
+                  - generic [ref=e562]: $12.50
+                  - generic [ref=e563]: $5.00
+        - group "3 / 4" [ref=e564]:
+          - link "Age of Wonders 4 - cover art image Age of Wonders 4 -50% $49.30 $24.65" [ref=e566] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/age_of_wonders_4
+            - img "Age of Wonders 4 - cover art image" [ref=e568]
+            - generic [ref=e569]:
+              - generic "Age of Wonders 4" [ref=e570]:
+                - generic [ref=e571]: Age of Wonders 4
+              - generic [ref=e574]:
+                - generic [ref=e575]: "-50%"
+                - generic [ref=e576]:
+                  - generic [ref=e577]: $49.30
+                  - generic [ref=e578]: $24.65
+        - group "4 / 4" [ref=e579]:
+          - link "FlatOut 2 - cover art image FlatOut 2 -80% $9.99 $1.99" [ref=e581] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/flatout_2
+            - img "FlatOut 2 - cover art image" [ref=e583]
+            - generic [ref=e584]:
+              - generic "FlatOut 2" [ref=e585]:
+                - generic [ref=e586]: FlatOut 2
+              - generic [ref=e589]:
+                - generic [ref=e590]: "-80%"
+                - generic [ref=e591]:
+                  - generic [ref=e592]: $9.99
+                  - generic [ref=e593]: $1.99
+      - generic [ref=e597]:
+        - link "Classic Classic" [ref=e599] [cursor=pointer]:
+          - /url: https://www.gog.com/en/games/classic
+          - generic [ref=e600]:
+            - generic:
+              - generic:
+                - img "Classic"
+            - heading "Classic" [level=3] [ref=e601]
+        - link "Strategy Strategy" [ref=e603] [cursor=pointer]:
+          - /url: https://www.gog.com/en/games/strategy
+          - generic [ref=e604]:
+            - generic:
+              - generic:
+                - img "Strategy"
+            - heading "Strategy" [level=3] [ref=e605]
+        - link "Adventure Adventure" [ref=e607] [cursor=pointer]:
+          - /url: https://www.gog.com/en/games/adventure
+          - generic [ref=e608]:
+            - generic:
+              - generic:
+                - img "Adventure"
+            - heading "Adventure" [level=3] [ref=e609]
+        - link "Indie Indie" [ref=e611] [cursor=pointer]:
+          - /url: https://www.gog.com/en/games/indie
+          - generic [ref=e612]:
+            - generic:
+              - generic:
+                - img "Indie"
+            - heading "Indie" [level=3] [ref=e613]
+        - link "Role-playing Role-playing" [ref=e615] [cursor=pointer]:
+          - /url: https://www.gog.com/en/games/role-playing
+          - generic [ref=e616]:
+            - generic:
+              - generic:
+                - img "Role-playing"
+            - heading "Role-playing" [level=3] [ref=e617]
+      - generic [ref=e619]:
+        - img "GOG Patrons Badge" [ref=e624]
+        - generic [ref=e625]:
+          - generic [ref=e626]:
+            - heading "Join gamers keeping classics alive" [level=2] [ref=e627]
+            - paragraph [ref=e628]: GOG Patrons is a community of like-minded gamers who support games restoration and want to actively shape its future.
+          - generic [ref=e630]:
+            - img "CelesteGB" [ref=e632]
+            - img "KidTDragon" [ref=e634]
+            - img "mzuckerm" [ref=e636]
+            - img "ATeciak.338" [ref=e638]
+            - img "Tridon" [ref=e640]
+            - img "PetterAhbeck" [ref=e642]
+            - img "Skebbz.636" [ref=e644]
+            - img "ChargedConcepts" [ref=e646]
+            - img "Kuman" [ref=e648]
+            - img "FajerStorm" [ref=e650]
+            - img "Gunny232" [ref=e652]
+            - img "Boxkrakenhc" [ref=e654]
+            - img "ClintThomas" [ref=e656]
+            - img "Wingers17" [ref=e658]
+            - img "bemwen" [ref=e660]
+            - img "mkenk" [ref=e662]
+            - img "michiel_gamer" [ref=e664]
+            - img "ionlydiditforthe" [ref=e666]
+            - img "SlightDisorders" [ref=e668]
+            - img "nelchael" [ref=e670]
+            - img "Wirble" [ref=e672]
+            - img "Lilim" [ref=e674]
+            - img "Heirgeir" [ref=e676]
+            - img "BassTi" [ref=e678]
+            - img "XChameleon" [ref=e680]
+            - img "DirtyDan4Real" [ref=e682]
+            - img "SimPanssi76" [ref=e684]
+            - img "CrusaderAdam" [ref=e686]
+            - img "Rivenlore" [ref=e688]
+            - img "PurestProdigy" [ref=e690]
+            - img "Davercoll" [ref=e692]
+            - img "Calgroth" [ref=e694]
+            - img "theZenman" [ref=e696]
+            - img "Gradevor" [ref=e698]
+            - img "Steely_Gaze" [ref=e700]
+            - img "NerdyForge" [ref=e702]
+            - img "PugWhisperer" [ref=e704]
+            - img "Xerxes49" [ref=e706]
+            - img "Tsugirai" [ref=e708]
+            - img "Arcticias" [ref=e710]
+            - img "certmcgurt" [ref=e712]
+            - img "jeffbg51" [ref=e714]
+            - img "michals85" [ref=e716]
+            - img "Vorkosington" [ref=e718]
+            - img "Sveclord" [ref=e720]
+            - img "Cael_Dranwylr" [ref=e722]
+            - img "RMull77" [ref=e724]
+            - img "YSMIRSSON" [ref=e726]
+            - img "dNifle" [ref=e728]
+            - img "piday72" [ref=e730]
+            - img "hello238" [ref=e732]
+            - img "Reihar" [ref=e734]
+            - img "ff101" [ref=e736]
+            - img "Shimaaji" [ref=e738]
+            - img "Toomkee" [ref=e740]
+            - img "arlyia" [ref=e742]
+            - img "RaptorMelon" [ref=e744]
+            - img "havekar" [ref=e746]
+            - img "direfuldodger85" [ref=e748]
+            - img "MrNhalg" [ref=e750]
+          - link "Read more" [ref=e751] [cursor=pointer]:
+            - /url: https://www.gog.com/patrons
+      - generic [ref=e754]:
+        - link "GOG is the place to build and play your collection of Good Old Games and modern hits. With our gamer-first approach and respecting your need for ownership , we're here to make games last forever." [ref=e755] [cursor=pointer]:
+          - /url: https://www.gog.com/about_gog
+          - text: GOG is the place to build and play your collection of
+          - generic [ref=e756]: Good Old Games
+          - text: and modern hits. With our
+          - generic [ref=e757]: gamer-first approach
+          - text: and respecting your
+          - generic [ref=e758]: need for ownership
+          - text: ", we're here to make games last forever."
+        - link "Galaxy App logo Check GOG GALAXY" [ref=e759] [cursor=pointer]:
+          - /url: https://www.gog.com/galaxy
+          - img "Galaxy App logo" [ref=e761]
+          - generic [ref=e762]: Check GOG GALAXY
+      - generic [ref=e765]:
+        - heading "Now on sale Featured deals Atari Publisher Sale Nacon Publisher Sale Weekly Deals Hack 'n' Slash Promo Greatest Manager Promo Historical Promo Awesome OSTs Promo GOG Mix Promo More -" [level=2] [ref=e768]:
+          - generic [ref=e769]: Now on sale
+          - generic [ref=e770]:
+            - generic [ref=e771] [cursor=pointer]: Featured deals
+            - generic [ref=e772] [cursor=pointer]: Atari Publisher Sale
+            - generic [ref=e773] [cursor=pointer]: Nacon Publisher Sale
+            - generic [ref=e774] [cursor=pointer]: Weekly Deals
+            - generic: Hack 'n' Slash Promo
+            - generic [ref=e3804] [cursor=pointer]: Greatest Manager Promo
+            - generic: Historical Promo
+            - generic: Awesome OSTs Promo
+            - generic: GOG Mix Promo
+          - generic [ref=e776] [cursor=pointer]:
+            - generic [ref=e778]: More
+            - combobox [ref=e780]:
+              - option "-" [selected]
+              - option "Hack 'n' Slash Promo"
+              - option "Historical Promo"
+              - option "Awesome OSTs Promo"
+              - option "GOG Mix Promo"
+        - generic [ref=e785]:
+          - generic [ref=e788]:
+            - group "1 / 9" [ref=e789]:
+              - generic [ref=e790]:
+                - generic [ref=e792]:
+                  - img "Atari Publisher Sale - background image" [ref=e793]
+                  - link "Atari Publisher Sale Up to -85% 5 d 14h 31m 39s left Browse Deals" [ref=e3813] [cursor=pointer]:
+                    - /url: https://www.gog.com/promo/20260226_atari_publisher_sale
+                    - generic [ref=e796]: Atari Publisher Sale
+                    - generic [ref=e797]:
+                      - generic [ref=e798]: Up to
+                      - generic [ref=e799]: "-85%"
+                    - generic [ref=e800]:
+                      - generic [ref=e801]: 5 d 14h 31m 39s left
+                      - button "Browse Deals" [ref=e802]
+                - generic [ref=e804]:
+                  - img "Nacon Publisher Sale - background image" [ref=e805]
+                  - link "Nacon Publisher Sale Up to -90% 8 d 00h 31m 39s left Browse Deals" [ref=e3814] [cursor=pointer]:
+                    - /url: https://www.gog.com/promo/20260226_nacon_publisher_sale
+                    - generic [ref=e808]: Nacon Publisher Sale
+                    - generic [ref=e809]:
+                      - generic [ref=e810]: Up to
+                      - generic [ref=e811]: "-90%"
+                    - generic [ref=e812]:
+                      - generic [ref=e813]: 8 d 00h 31m 39s left
+                      - button "Browse Deals" [ref=e814]
+                - generic [ref=e816]:
+                  - img "Weekly Deals - background image" [ref=e817]
+                  - link "Weekly Deals Up to -95% 4 d 05h 31m 39s left Browse Deals" [ref=e3815] [cursor=pointer]:
+                    - /url: https://www.gog.com/promo/20260228_weekly_deals_1_march
+                    - generic [ref=e820]: Weekly Deals
+                    - generic [ref=e821]:
+                      - generic [ref=e822]: Up to
+                      - generic [ref=e823]: "-95%"
+                    - generic [ref=e824]:
+                      - generic [ref=e825]: 4 d 05h 31m 39s left
+                      - button "Browse Deals" [ref=e826]
+                - generic [ref=e828]:
+                  - img "Hack 'n' Slash Promo - background image" [ref=e829]
+                  - link "Hack 'n' Slash Promo Up to -90% 4 d 14h 31m 39s left Browse Deals" [ref=e3816] [cursor=pointer]:
+                    - /url: https://www.gog.com/promo/20260228_hack_n_slash_promo
+                    - generic [ref=e832]: Hack 'n' Slash Promo
+                    - generic [ref=e833]:
+                      - generic [ref=e834]: Up to
+                      - generic [ref=e835]: "-90%"
+                    - generic [ref=e836]:
+                      - generic [ref=e837]: 4 d 14h 31m 39s left
+                      - button "Browse Deals" [ref=e838]
+            - group "2 / 9" [ref=e839]:
+              - generic [ref=e840]:
+                - generic [ref=e842]:
+                  - img "Greatest Manager Promo - background image" [ref=e843]
+                  - link "Greatest Manager Promo Up to -90% 4 d 14h 31m 39s left Browse Deals" [ref=e3817] [cursor=pointer]:
+                    - /url: https://www.gog.com/promo/20260228_greatest_manager_promo
+                    - generic [ref=e846]: Greatest Manager Promo
+                    - generic [ref=e847]:
+                      - generic [ref=e848]: Up to
+                      - generic [ref=e849]: "-90%"
+                    - generic [ref=e850]:
+                      - generic [ref=e851]: 4 d 14h 31m 39s left
+                      - button "Browse Deals" [ref=e852]
+                - generic [ref=e854]:
+                  - img "Historical Promo - background image" [ref=e855]
+                  - link "Historical Promo Up to -90% 4 d 14h 31m 39s left Browse Deals" [ref=e3818] [cursor=pointer]:
+                    - /url: https://www.gog.com/promo/20260228_historical_promo
+                    - generic [ref=e858]: Historical Promo
+                    - generic [ref=e859]:
+                      - generic [ref=e860]: Up to
+                      - generic [ref=e861]: "-90%"
+                    - generic [ref=e862]:
+                      - generic [ref=e863]: 4 d 14h 31m 39s left
+                      - button "Browse Deals" [ref=e864]
+                - generic [ref=e866]:
+                  - img "Awesome OSTs Promo - background image" [ref=e867]
+                  - link "Awesome OSTs Promo Up to -97% 7 d 14h 31m 39s left Browse Deals" [ref=e3819] [cursor=pointer]:
+                    - /url: https://www.gog.com/promo/20260303_awesome_osts_promo
+                    - generic [ref=e870]: Awesome OSTs Promo
+                    - generic [ref=e871]:
+                      - generic [ref=e872]: Up to
+                      - generic [ref=e873]: "-97%"
+                    - generic [ref=e874]:
+                      - generic [ref=e875]: 7 d 14h 31m 39s left
+                      - button "Browse Deals" [ref=e876]
+                - generic [ref=e878]:
+                  - img "GOG Mix Promo - background image" [ref=e879]
+                  - link "GOG Mix Promo Up to -95% 7 d 14h 31m 39s left Browse Deals" [ref=e3820] [cursor=pointer]:
+                    - /url: https://www.gog.com/promo/20260303_gog_mix_promo
+                    - generic [ref=e882]: GOG Mix Promo
+                    - generic [ref=e883]:
+                      - generic [ref=e884]: Up to
+                      - generic [ref=e885]: "-95%"
+                    - generic [ref=e886]:
+                      - generic [ref=e887]: 7 d 14h 31m 39s left
+                      - button "Browse Deals" [ref=e888]
+            - group "3 / 9" [ref=e889]:
+              - generic [ref=e890]:
+                - link "Encode Encore! - cover art image Encode Encore! -20% $12.50 $10.00" [ref=e892] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/encode_encore
+                  - img "Encode Encore! - cover art image" [ref=e896]
+                  - generic [ref=e897]:
+                    - generic "Encode Encore!" [ref=e898]:
+                      - generic [ref=e899]: Encode Encore!
+                    - generic [ref=e902]:
+                      - generic [ref=e903]: "-20%"
+                      - generic [ref=e904]:
+                        - generic [ref=e905]: $12.50
+                        - generic [ref=e906]: $10.00
+                - link "Marshmallow All the Way Home - cover art image Marshmallow All the Way Home -20% $28.69 $22.95" [ref=e908] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/marshmallow_all_the_way_home
+                  - img "Marshmallow All the Way Home - cover art image" [ref=e912]
+                  - generic [ref=e913]:
+                    - generic "Marshmallow All the Way Home" [ref=e914]:
+                      - generic [ref=e915]: Marshmallow All the Way Home
+                    - generic [ref=e918]:
+                      - generic [ref=e919]: "-20%"
+                      - generic [ref=e920]:
+                        - generic [ref=e921]: $28.69
+                        - generic [ref=e922]: $22.95
+                - link "RAIDBORN - cover art image EARLY ACCESS RAIDBORN -24% $23.90 $18.16" [ref=e924] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/raidborn
+                  - generic [ref=e925]:
+                    - img "RAIDBORN - cover art image" [ref=e928]
+                    - generic [ref=e932]: EARLY ACCESS
+                  - generic [ref=e933]:
+                    - generic "RAIDBORN" [ref=e934]:
+                      - generic [ref=e935]: RAIDBORN
+                    - generic [ref=e938]:
+                      - generic [ref=e939]: "-24%"
+                      - generic [ref=e940]:
+                        - generic [ref=e941]: $23.90
+                        - generic [ref=e942]: $18.16
+                - link "The Black Within - cover art image The Black Within -90% $5.87 $0.58" [ref=e944] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/the_black_within
+                  - img "The Black Within - cover art image" [ref=e948]
+                  - generic [ref=e949]:
+                    - generic "The Black Within" [ref=e950]:
+                      - generic [ref=e951]: The Black Within
+                    - generic [ref=e954]:
+                      - generic [ref=e955]: "-90%"
+                      - generic [ref=e956]:
+                        - generic [ref=e957]: $5.87
+                        - generic [ref=e958]: $0.58
+                - 'link "Legends of Amberland III: The Crimson Tower - cover art image Legends of Amberland III: The Crimson Tower -10% $19.13 $17.21" [ref=e960] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/legends_of_amberland_iii_the_crimson_tower
+                  - 'img "Legends of Amberland III: The Crimson Tower - cover art image" [ref=e964]'
+                  - generic [ref=e965]:
+                    - 'generic "Legends of Amberland III: The Crimson Tower" [ref=e966]':
+                      - generic [ref=e967]: "Legends of Amberland III: The Crimson Tower"
+                    - generic [ref=e970]:
+                      - generic [ref=e971]: "-10%"
+                      - generic [ref=e972]:
+                        - generic [ref=e973]: $19.13
+                        - generic [ref=e974]: $17.21
+                - 'link "Laysara: Summit Kingdom - cover art image Laysara: Summit Kingdom -50% $23.90 $11.95" [ref=e976] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/laysara_summit_kingdom
+                  - 'img "Laysara: Summit Kingdom - cover art image" [ref=e980]'
+                  - generic [ref=e981]:
+                    - 'generic "Laysara: Summit Kingdom" [ref=e982]':
+                      - generic [ref=e983]: "Laysara: Summit Kingdom"
+                    - generic [ref=e986]:
+                      - generic [ref=e987]: "-50%"
+                      - generic [ref=e988]:
+                        - generic [ref=e989]: $23.90
+                        - generic [ref=e990]: $11.95
+                - 'link "Laysara: Summit Kingdom Soundtrack - cover art image DLC Laysara: Summit Kingdom Soundtrack -50% $4.77 $2.38" [ref=e992] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/laysara_summit_kingdom_soundtrack
+                  - 'img "Laysara: Summit Kingdom Soundtrack - cover art image" [ref=e996]'
+                  - generic [ref=e997]:
+                    - 'generic "Laysara: Summit Kingdom Soundtrack" [ref=e998]':
+                      - generic [ref=e999]:
+                        - generic [ref=e1000]: DLC
+                        - text: "Laysara: Summit Kingdom Soundtrack"
+                    - generic [ref=e1003]:
+                      - generic [ref=e1004]: "-50%"
+                      - generic [ref=e1005]:
+                        - generic [ref=e1006]: $4.77
+                        - generic [ref=e1007]: $2.38
+                - link "Heavy Hearts - cover art image Heavy Hearts -15% $15.43 $13.11" [ref=e1009] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/heavy_hearts
+                  - img "Heavy Hearts - cover art image" [ref=e1013]
+                  - generic [ref=e1014]:
+                    - generic "Heavy Hearts" [ref=e1015]:
+                      - generic [ref=e1016]: Heavy Hearts
+                    - generic [ref=e1019]:
+                      - generic [ref=e1020]: "-15%"
+                      - generic [ref=e1021]:
+                        - generic [ref=e1022]: $15.43
+                        - generic [ref=e1023]: $13.11
+            - group "4 / 9" [ref=e1024]:
+              - generic [ref=e1025]:
+                - link "Craft The World - Magic Mirror - cover art image DLC Craft The World - Magic Mirror -25% $2.87 $2.15" [ref=e1027] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/craft_the_world_magic_mirror
+                  - img "Craft The World - Magic Mirror - cover art image" [ref=e1031]
+                  - generic [ref=e1032]:
+                    - generic "Craft The World - Magic Mirror" [ref=e1033]:
+                      - generic [ref=e1034]:
+                        - generic [ref=e1035]: DLC
+                        - text: Craft The World - Magic Mirror
+                    - generic [ref=e1038]:
+                      - generic [ref=e1039]: "-25%"
+                      - generic [ref=e1040]:
+                        - generic [ref=e1041]: $2.87
+                        - generic [ref=e1042]: $2.15
+                - link "Craft The World - Wonderwood - cover art image DLC Craft The World - Wonderwood -25% $8.68 $6.51" [ref=e1044] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/craft_the_world_wonderwood
+                  - img "Craft The World - Wonderwood - cover art image" [ref=e1048]
+                  - generic [ref=e1049]:
+                    - generic "Craft The World - Wonderwood" [ref=e1050]:
+                      - generic [ref=e1051]:
+                        - generic [ref=e1052]: DLC
+                        - text: Craft The World - Wonderwood
+                    - generic [ref=e1055]:
+                      - generic [ref=e1056]: "-25%"
+                      - generic [ref=e1057]:
+                        - generic [ref=e1058]: $8.68
+                        - generic [ref=e1059]: $6.51
+                - link "Vampire Therapist - Couples Therapy - cover art image DLC Vampire Therapist - Couples Therapy -35% $2.87 $1.86" [ref=e1061] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/vampire_therapist_couples_therapy
+                  - img "Vampire Therapist - Couples Therapy - cover art image" [ref=e1065]
+                  - generic [ref=e1066]:
+                    - generic "Vampire Therapist - Couples Therapy" [ref=e1067]:
+                      - generic [ref=e1068]:
+                        - generic [ref=e1069]: DLC
+                        - text: Vampire Therapist - Couples Therapy
+                    - generic [ref=e1072]:
+                      - generic [ref=e1073]: "-35%"
+                      - generic [ref=e1074]:
+                        - generic [ref=e1075]: $2.87
+                        - generic [ref=e1076]: $1.86
+                - link "Vampire Therapist - Digital Art Book - cover art image DLC Vampire Therapist - Digital Art Book -35% $2.87 $1.86" [ref=e1078] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/vampire_therapist_digital_art_book
+                  - img "Vampire Therapist - Digital Art Book - cover art image" [ref=e1082]
+                  - generic [ref=e1083]:
+                    - generic "Vampire Therapist - Digital Art Book" [ref=e1084]:
+                      - generic [ref=e1085]:
+                        - generic [ref=e1086]: DLC
+                        - text: Vampire Therapist - Digital Art Book
+                    - generic [ref=e1089]:
+                      - generic [ref=e1090]: "-35%"
+                      - generic [ref=e1091]:
+                        - generic [ref=e1092]: $2.87
+                        - generic [ref=e1093]: $1.86
+                - 'link "Vampire Therapist: Complete Edition - cover art image Vampire Therapist: Complete Edition -35% $18.02 $11.71" [ref=e1095] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/vampire_therapist_complete_edition
+                  - 'img "Vampire Therapist: Complete Edition - cover art image" [ref=e1099]'
+                  - generic [ref=e1100]:
+                    - 'generic "Vampire Therapist: Complete Edition" [ref=e1101]':
+                      - generic [ref=e1102]: "Vampire Therapist: Complete Edition"
+                    - generic [ref=e1105]:
+                      - generic [ref=e1106]: "-35%"
+                      - generic [ref=e1107]:
+                        - generic [ref=e1108]: $18.02
+                        - generic [ref=e1109]: $11.71
+                - link "Vampire Therapist - cover art image Vampire Therapist -50% $14.35 $7.17" [ref=e1111] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/vampire_therapist
+                  - img "Vampire Therapist - cover art image" [ref=e1115]
+                  - generic [ref=e1116]:
+                    - generic "Vampire Therapist" [ref=e1117]:
+                      - generic [ref=e1118]: Vampire Therapist
+                    - generic [ref=e1121]:
+                      - generic [ref=e1122]: "-50%"
+                      - generic [ref=e1123]:
+                        - generic [ref=e1124]: $14.35
+                        - generic [ref=e1125]: $7.17
+                - 'link "Atari 50: The Anniversary Celebration - cover art image Atari 50: The Anniversary Celebration -55% $33.47 $15.06" [ref=e1127] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/atari_50_the_anniversary_celebration
+                  - 'img "Atari 50: The Anniversary Celebration - cover art image" [ref=e1131]'
+                  - generic [ref=e1132]:
+                    - 'generic "Atari 50: The Anniversary Celebration" [ref=e1133]':
+                      - generic [ref=e1134]: "Atari 50: The Anniversary Celebration"
+                    - generic [ref=e1137]:
+                      - generic [ref=e1138]: "-55%"
+                      - generic [ref=e1139]:
+                        - generic [ref=e1140]: $33.47
+                        - generic [ref=e1141]: $15.06
+                - 'link "Call of Cthulhu: Prisoner of Ice - cover art image GOOD OLD GAME Call of Cthulhu: Prisoner of Ice -50% $5.99 $2.99" [ref=e1143] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/call_of_cthulhu_prisoner_of_ice
+                  - generic [ref=e1144]:
+                    - 'img "Call of Cthulhu: Prisoner of Ice - cover art image" [ref=e1147]'
+                    - generic [ref=e1151]: GOOD OLD GAME
+                  - generic [ref=e1152]:
+                    - 'generic "Call of Cthulhu: Prisoner of Ice" [ref=e1153]':
+                      - generic [ref=e1154]: "Call of Cthulhu: Prisoner of Ice"
+                    - generic [ref=e1157]:
+                      - generic [ref=e1158]: "-50%"
+                      - generic [ref=e1159]:
+                        - generic [ref=e1160]: $5.99
+                        - generic [ref=e1161]: $2.99
+            - group "5 / 9" [ref=e1162]:
+              - generic [ref=e1163]:
+                - link "Cold Fear - cover art image GOOD OLD GAME Cold Fear -30% $14.35 $10.04" [ref=e1165] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/cold_fear
+                  - generic [ref=e1166]:
+                    - img "Cold Fear - cover art image" [ref=e1169]
+                    - generic [ref=e1173]: GOOD OLD GAME
+                  - generic [ref=e1174]:
+                    - generic "Cold Fear" [ref=e1175]:
+                      - generic [ref=e1176]: Cold Fear
+                    - generic [ref=e1179]:
+                      - generic [ref=e1180]: "-30%"
+                      - generic [ref=e1181]:
+                        - generic [ref=e1182]: $14.35
+                        - generic [ref=e1183]: $10.04
+                - link "I Am Alive - cover art image GOOD OLD GAME I Am Alive -30% $14.35 $10.04" [ref=e1185] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/i_am_alive
+                  - generic [ref=e1186]:
+                    - img "I Am Alive - cover art image" [ref=e1189]
+                    - generic [ref=e1193]: GOOD OLD GAME
+                  - generic [ref=e1194]:
+                    - generic "I Am Alive" [ref=e1195]:
+                      - generic [ref=e1196]: I Am Alive
+                    - generic [ref=e1199]:
+                      - generic [ref=e1200]: "-30%"
+                      - generic [ref=e1201]:
+                        - generic [ref=e1202]: $14.35
+                        - generic [ref=e1203]: $10.04
+                - 'link "RollerCoaster Tycoon® 2: Triple Thrill Pack - cover art image GOOD OLD GAME RollerCoaster Tycoon® 2: Triple Thrill Pack -50% $8.08 $4.04" [ref=e1205] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/rollercoaster_tycoon_2
+                  - generic [ref=e1206]:
+                    - 'img "RollerCoaster Tycoon® 2: Triple Thrill Pack - cover art image" [ref=e1209]'
+                    - generic [ref=e1213]: GOOD OLD GAME
+                  - generic [ref=e1214]:
+                    - 'generic "RollerCoaster Tycoon® 2: Triple Thrill Pack" [ref=e1215]':
+                      - generic [ref=e1216]: "RollerCoaster Tycoon® 2: Triple Thrill Pack"
+                    - generic [ref=e1219]:
+                      - generic [ref=e1220]: "-50%"
+                      - generic [ref=e1221]:
+                        - generic [ref=e1222]: $8.08
+                        - generic [ref=e1223]: $4.04
+                - link "LOVEJUICED! -Hi Neighbor, meet Gamer.- - cover art image LOVEJUICED! -Hi Neighbor, meet Gamer.- -20% $23.90 $19.12" [ref=e1225] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/lovejuiced_hi_neighbor_meet_gamer
+                  - img "LOVEJUICED! -Hi Neighbor, meet Gamer.- - cover art image" [ref=e1229]
+                  - generic [ref=e1230]:
+                    - generic "LOVEJUICED! -Hi Neighbor, meet Gamer.-" [ref=e1231]:
+                      - generic [ref=e1232]: LOVEJUICED! -Hi Neighbor, meet Gamer.-
+                    - generic [ref=e1235]:
+                      - generic [ref=e1236]: "-20%"
+                      - generic [ref=e1237]:
+                        - generic [ref=e1238]: $23.90
+                        - generic [ref=e1239]: $19.12
+                - link "Bunny’s Rent-a-Mom Agency - cover art image Bunny’s Rent-a-Mom Agency -20% $23.90 $19.12" [ref=e1241] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/bunnys_rentamom_agency
+                  - img "Bunny’s Rent-a-Mom Agency - cover art image" [ref=e1245]
+                  - generic [ref=e1246]:
+                    - generic "Bunny’s Rent-a-Mom Agency" [ref=e1247]:
+                      - generic [ref=e1248]: Bunny’s Rent-a-Mom Agency
+                    - generic [ref=e1251]:
+                      - generic [ref=e1252]: "-20%"
+                      - generic [ref=e1253]:
+                        - generic [ref=e1254]: $23.90
+                        - generic [ref=e1255]: $19.12
+                - link "Don't FOOL ME, Beauties! - cover art image Don't FOOL ME, Beauties! -50% $9.56 $4.78" [ref=e1257] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/dont_fool_me_beauties
+                  - img "Don't FOOL ME, Beauties! - cover art image" [ref=e1261]
+                  - generic [ref=e1262]:
+                    - generic "Don't FOOL ME, Beauties!" [ref=e1263]:
+                      - generic [ref=e1264]: Don't FOOL ME, Beauties!
+                    - generic [ref=e1267]:
+                      - generic [ref=e1268]: "-50%"
+                      - generic [ref=e1269]:
+                        - generic [ref=e1270]: $9.56
+                        - generic [ref=e1271]: $4.78
+                - link "Nested Lands - cover art image EARLY ACCESS Nested Lands -10% $14.70 $13.23" [ref=e1273] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/nested_lands
+                  - generic [ref=e1274]:
+                    - img "Nested Lands - cover art image" [ref=e1277]
+                    - generic [ref=e1281]: EARLY ACCESS
+                  - generic [ref=e1282]:
+                    - generic "Nested Lands" [ref=e1283]:
+                      - generic [ref=e1284]: Nested Lands
+                    - generic [ref=e1287]:
+                      - generic [ref=e1288]: "-10%"
+                      - generic [ref=e1289]:
+                        - generic [ref=e1290]: $14.70
+                        - generic [ref=e1291]: $13.23
+                - link "Brotato - cover art image Brotato -20% $4.77 $3.81" [ref=e1293] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/brotato
+                  - img "Brotato - cover art image" [ref=e1297]
+                  - generic [ref=e1298]:
+                    - generic "Brotato" [ref=e1299]:
+                      - generic [ref=e1300]: Brotato
+                    - generic [ref=e1303]:
+                      - generic [ref=e1304]: "-20%"
+                      - generic [ref=e1305]:
+                        - generic [ref=e1306]: $4.77
+                        - generic [ref=e1307]: $3.81
+            - group "6 / 9" [ref=e1308]:
+              - generic [ref=e1309]:
+                - 'link "Brotato: Abyssal Terrors - cover art image DLC Brotato: Abyssal Terrors -10% $2.92 $2.62" [ref=e1311] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/brotato_abyssal_terrors
+                  - 'img "Brotato: Abyssal Terrors - cover art image" [ref=e1315]'
+                  - generic [ref=e1316]:
+                    - 'generic "Brotato: Abyssal Terrors" [ref=e1317]':
+                      - generic [ref=e1318]:
+                        - generic [ref=e1319]: DLC
+                        - text: "Brotato: Abyssal Terrors"
+                    - generic [ref=e1322]:
+                      - generic [ref=e1323]: "-10%"
+                      - generic [ref=e1324]:
+                        - generic [ref=e1325]: $2.92
+                        - generic [ref=e1326]: $2.62
+                - link "Brotato Soundtrack - cover art image DLC Brotato Soundtrack -10% $4.77 $4.29" [ref=e1328] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/brotato_soundtrack
+                  - img "Brotato Soundtrack - cover art image" [ref=e1332]
+                  - generic [ref=e1333]:
+                    - generic "Brotato Soundtrack" [ref=e1334]:
+                      - generic [ref=e1335]:
+                        - generic [ref=e1336]: DLC
+                        - text: Brotato Soundtrack
+                    - generic [ref=e1339]:
+                      - generic [ref=e1340]: "-10%"
+                      - generic [ref=e1341]:
+                        - generic [ref=e1342]: $4.77
+                        - generic [ref=e1343]: $4.29
+                - link "Megaquarium - cover art image Megaquarium -70% $23.90 $7.17" [ref=e1345] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/megaquarium
+                  - img "Megaquarium - cover art image" [ref=e1349]
+                  - generic [ref=e1350]:
+                    - generic "Megaquarium" [ref=e1351]:
+                      - generic [ref=e1352]: Megaquarium
+                    - generic [ref=e1355]:
+                      - generic [ref=e1356]: "-70%"
+                      - generic [ref=e1357]:
+                        - generic [ref=e1358]: $23.90
+                        - generic [ref=e1359]: $7.17
+                - 'link "Megaquarium: Freshwater Frenzy - Deluxe Expansion - cover art image DLC Megaquarium: Freshwater Frenzy - Deluxe Expansion -30% $12.50 $8.75" [ref=e1361] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/megaquarium_freshwater_frenzy_deluxe_expansion
+                  - 'img "Megaquarium: Freshwater Frenzy - Deluxe Expansion - cover art image" [ref=e1365]'
+                  - generic [ref=e1366]:
+                    - 'generic "Megaquarium: Freshwater Frenzy - Deluxe Expansion" [ref=e1367]':
+                      - generic [ref=e1368]:
+                        - generic [ref=e1369]: DLC
+                        - text: "Megaquarium: Freshwater Frenzy - Deluxe Expansion"
+                    - generic [ref=e1372]:
+                      - generic [ref=e1373]: "-30%"
+                      - generic [ref=e1374]:
+                        - generic [ref=e1375]: $12.50
+                        - generic [ref=e1376]: $8.75
+                - 'link "Megaquarium: Architect''s Collection - cover art image DLC Megaquarium: Architect''s Collection -30% $8.68 $6.07" [ref=e1378] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/megaquarium_architects_collection
+                  - 'img "Megaquarium: Architect''s Collection - cover art image" [ref=e1382]'
+                  - generic [ref=e1383]:
+                    - 'generic "Megaquarium: Architect''s Collection" [ref=e1384]':
+                      - generic [ref=e1385]:
+                        - generic [ref=e1386]: DLC
+                        - text: "Megaquarium: Architect's Collection"
+                    - generic [ref=e1389]:
+                      - generic [ref=e1390]: "-30%"
+                      - generic [ref=e1391]:
+                        - generic [ref=e1392]: $8.68
+                        - generic [ref=e1393]: $6.07
+                - 'link "Megaquarium: Deep Freeze - Deluxe Expansion - cover art image DLC Megaquarium: Deep Freeze - Deluxe Expansion -30% $14.70 $10.29" [ref=e1395] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/megaquarium_deep_freeze_deluxe_expansion
+                  - 'img "Megaquarium: Deep Freeze - Deluxe Expansion - cover art image" [ref=e1399]'
+                  - generic [ref=e1400]:
+                    - 'generic "Megaquarium: Deep Freeze - Deluxe Expansion" [ref=e1401]':
+                      - generic [ref=e1402]:
+                        - generic [ref=e1403]: DLC
+                        - text: "Megaquarium: Deep Freeze - Deluxe Expansion"
+                    - generic [ref=e1406]:
+                      - generic [ref=e1407]: "-30%"
+                      - generic [ref=e1408]:
+                        - generic [ref=e1409]: $14.70
+                        - generic [ref=e1410]: $10.29
+                - link "FINAL FANTASY VIII - REMASTERED - cover art image GOOD OLD GAME FINAL FANTASY VIII - REMASTERED -60% $18.39 $7.35" [ref=e1412] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/final_fantasy_viii_remastered
+                  - generic [ref=e1413]:
+                    - img "FINAL FANTASY VIII - REMASTERED - cover art image" [ref=e1416]
+                    - generic [ref=e1420]: GOOD OLD GAME
+                  - generic [ref=e1421]:
+                    - generic "FINAL FANTASY VIII - REMASTERED" [ref=e1422]:
+                      - generic [ref=e1423]: FINAL FANTASY VIII - REMASTERED
+                    - generic [ref=e1426]:
+                      - generic [ref=e1427]: "-60%"
+                      - generic [ref=e1428]:
+                        - generic [ref=e1429]: $18.39
+                        - generic [ref=e1430]: $7.35
+                - link "FINAL FANTASY IX - cover art image GOOD OLD GAME FINAL FANTASY IX -60% $17.66 $7.06" [ref=e1432] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/final_fantasy_ix
+                  - generic [ref=e1433]:
+                    - img "FINAL FANTASY IX - cover art image" [ref=e1436]
+                    - generic [ref=e1440]: GOOD OLD GAME
+                  - generic [ref=e1441]:
+                    - generic "FINAL FANTASY IX" [ref=e1442]:
+                      - generic [ref=e1443]: FINAL FANTASY IX
+                    - generic [ref=e1446]:
+                      - generic [ref=e1447]: "-60%"
+                      - generic [ref=e1448]:
+                        - generic [ref=e1449]: $17.66
+                        - generic [ref=e1450]: $7.06
+            - group "7 / 9" [ref=e1451]:
+              - generic [ref=e1452]:
+                - link "Final Fantasy III (3D Remake) - cover art image GOOD OLD GAME Final Fantasy III (3D Remake) -60% $13.24 $5.29" [ref=e1454] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/final_fantasy_iii_3d_remake
+                  - generic [ref=e1455]:
+                    - img "Final Fantasy III (3D Remake) - cover art image" [ref=e1458]
+                    - generic [ref=e1462]: GOOD OLD GAME
+                  - generic [ref=e1463]:
+                    - generic "Final Fantasy III (3D Remake)" [ref=e1464]:
+                      - generic [ref=e1465]: Final Fantasy III (3D Remake)
+                    - generic [ref=e1468]:
+                      - generic [ref=e1469]: "-60%"
+                      - generic [ref=e1470]:
+                        - generic [ref=e1471]: $13.24
+                        - generic [ref=e1472]: $5.29
+                - link "Final Fantasy IV (3D Remake) - cover art image GOOD OLD GAME Final Fantasy IV (3D Remake) -60% $13.24 $5.29" [ref=e1474] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/final_fantasy_iv_3d_remake
+                  - generic [ref=e1475]:
+                    - img "Final Fantasy IV (3D Remake) - cover art image" [ref=e1478]
+                    - generic [ref=e1482]: GOOD OLD GAME
+                  - generic [ref=e1483]:
+                    - generic "Final Fantasy IV (3D Remake)" [ref=e1484]:
+                      - generic [ref=e1485]: Final Fantasy IV (3D Remake)
+                    - generic [ref=e1488]:
+                      - generic [ref=e1489]: "-60%"
+                      - generic [ref=e1490]:
+                        - generic [ref=e1491]: $13.24
+                        - generic [ref=e1492]: $5.29
+                - link "FINAL FANTASY VII - cover art image FINAL FANTASY VII -60% $12.50 $5.00" [ref=e1494] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/final_fantasy_vii
+                  - img "FINAL FANTASY VII - cover art image" [ref=e1498]
+                  - generic [ref=e1499]:
+                    - generic "FINAL FANTASY VII" [ref=e1500]:
+                      - generic [ref=e1501]: FINAL FANTASY VII
+                    - generic [ref=e1504]:
+                      - generic [ref=e1505]: "-60%"
+                      - generic [ref=e1506]:
+                        - generic [ref=e1507]: $12.50
+                        - generic [ref=e1508]: $5.00
+                - 'link "Duke Grabowski: Mighty Swashbuckler - cover art image Duke Grabowski: Mighty Swashbuckler -33% $9.56 $6.40" [ref=e1510] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/duke_grabowski_mighty_swashbuckler
+                  - 'img "Duke Grabowski: Mighty Swashbuckler - cover art image" [ref=e1514]'
+                  - generic [ref=e1515]:
+                    - 'generic "Duke Grabowski: Mighty Swashbuckler" [ref=e1516]':
+                      - generic [ref=e1517]: "Duke Grabowski: Mighty Swashbuckler"
+                    - generic [ref=e1520]:
+                      - generic [ref=e1521]: "-33%"
+                      - generic [ref=e1522]:
+                        - generic [ref=e1523]: $9.56
+                        - generic [ref=e1524]: $6.40
+                - link "Cateia Adventure Bundle - cover art image Cateia Adventure Bundle -33% $36.79 $24.64" [ref=e1526] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/cateia_adventure_bundle
+                  - img "Cateia Adventure Bundle - cover art image" [ref=e1530]
+                  - generic [ref=e1531]:
+                    - generic "Cateia Adventure Bundle" [ref=e1532]:
+                      - generic [ref=e1533]: Cateia Adventure Bundle
+                    - generic [ref=e1536]:
+                      - generic [ref=e1537]: "-33%"
+                      - generic [ref=e1538]:
+                        - generic [ref=e1539]: $36.79
+                        - generic [ref=e1540]: $24.64
+                - link "Demonschool - cover art image Demonschool -10% $24.28 $21.85" [ref=e1542] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/demonschool
+                  - img "Demonschool - cover art image" [ref=e1546]
+                  - generic [ref=e1547]:
+                    - generic "Demonschool" [ref=e1548]:
+                      - generic [ref=e1549]: Demonschool
+                    - generic [ref=e1552]:
+                      - generic [ref=e1553]: "-10%"
+                      - generic [ref=e1554]:
+                        - generic [ref=e1555]: $24.28
+                        - generic [ref=e1556]: $21.85
+                - link "LOVE ETERNAL - cover art image LOVE ETERNAL -15% $9.56 $8.12" [ref=e1558] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/love_eternal
+                  - img "LOVE ETERNAL - cover art image" [ref=e1562]
+                  - generic [ref=e1563]:
+                    - generic "LOVE ETERNAL" [ref=e1564]:
+                      - generic [ref=e1565]: LOVE ETERNAL
+                    - generic [ref=e1568]:
+                      - generic [ref=e1569]: "-15%"
+                      - generic [ref=e1570]:
+                        - generic [ref=e1571]: $9.56
+                        - generic [ref=e1572]: $8.12
+                - link "The Art of Demonschool - cover art image DLC The Art of Demonschool -10% $6.99 $6.29" [ref=e1574] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/the_art_of_demonschool
+                  - img "The Art of Demonschool - cover art image" [ref=e1578]
+                  - generic [ref=e1579]:
+                    - generic "The Art of Demonschool" [ref=e1580]:
+                      - generic [ref=e1581]:
+                        - generic [ref=e1582]: DLC
+                        - text: The Art of Demonschool
+                    - generic [ref=e1585]:
+                      - generic [ref=e1586]: "-10%"
+                      - generic [ref=e1587]:
+                        - generic [ref=e1588]: $6.99
+                        - generic [ref=e1589]: $6.29
+            - group "8 / 9" [ref=e1590]:
+              - generic [ref=e1591]:
+                - link "Demonschool Original Soundtrack - cover art image DLC Demonschool Original Soundtrack -10% $9.56 $8.60" [ref=e1593] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/demonschool_original_soundtrack
+                  - img "Demonschool Original Soundtrack - cover art image" [ref=e1597]
+                  - generic [ref=e1598]:
+                    - generic "Demonschool Original Soundtrack" [ref=e1599]:
+                      - generic [ref=e1600]:
+                        - generic [ref=e1601]: DLC
+                        - text: Demonschool Original Soundtrack
+                    - generic [ref=e1604]:
+                      - generic [ref=e1605]: "-10%"
+                      - generic [ref=e1606]:
+                        - generic [ref=e1607]: $9.56
+                        - generic [ref=e1608]: $8.60
+                - link "Demonschool - Deluxe Edition - cover art image Demonschool - Deluxe Edition -10% $33.85 $30.46" [ref=e1610] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/demonschool_deluxe_edition
+                  - img "Demonschool - Deluxe Edition - cover art image" [ref=e1614]
+                  - generic [ref=e1615]:
+                    - generic "Demonschool - Deluxe Edition" [ref=e1616]:
+                      - generic [ref=e1617]: Demonschool - Deluxe Edition
+                    - generic [ref=e1620]:
+                      - generic [ref=e1621]: "-10%"
+                      - generic [ref=e1622]:
+                        - generic [ref=e1623]: $33.85
+                        - generic [ref=e1624]: $30.46
+                - link "Echoes of the Plum Grove - cover art image Echoes of the Plum Grove -45% $19.13 $10.52" [ref=e1626] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/echoes_of_plum_grove
+                  - img "Echoes of the Plum Grove - cover art image" [ref=e1630]
+                  - generic [ref=e1631]:
+                    - generic "Echoes of the Plum Grove" [ref=e1632]:
+                      - generic [ref=e1633]: Echoes of the Plum Grove
+                    - generic [ref=e1636]:
+                      - generic [ref=e1637]: "-45%"
+                      - generic [ref=e1638]:
+                        - generic [ref=e1639]: $19.13
+                        - generic [ref=e1640]: $10.52
+                - link "Echoes of the Plum Grove Soundtrack - cover art image DLC Echoes of the Plum Grove Soundtrack -25% $6.62 $4.96" [ref=e1642] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/echoes_of_the_plum_grove_soundtrack
+                  - img "Echoes of the Plum Grove Soundtrack - cover art image" [ref=e1646]
+                  - generic [ref=e1647]:
+                    - generic "Echoes of the Plum Grove Soundtrack" [ref=e1648]:
+                      - generic [ref=e1649]:
+                        - generic [ref=e1650]: DLC
+                        - text: Echoes of the Plum Grove Soundtrack
+                    - generic [ref=e1653]:
+                      - generic [ref=e1654]: "-25%"
+                      - generic [ref=e1655]:
+                        - generic [ref=e1656]: $6.62
+                        - generic [ref=e1657]: $4.96
+                - link "Echoes of the Plum Grove - The Art of Echoes of the Plum Grove - cover art image DLC Echoes of the Plum Grove - The Art of Echoes of the Plum Grove -25% $2.87 $2.15" [ref=e1659] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/echoes_of_the_plum_grove_the_art_of_echoes_of_the_plum_grove
+                  - img "Echoes of the Plum Grove - The Art of Echoes of the Plum Grove - cover art image" [ref=e1663]
+                  - generic [ref=e1664]:
+                    - generic "Echoes of the Plum Grove - The Art of Echoes of the Plum Grove" [ref=e1665]:
+                      - generic [ref=e1666]:
+                        - generic [ref=e1667]: DLC
+                        - text: Echoes of the Plum Grove - The Art of Echoes of the Plum Grove
+                    - generic [ref=e1670]:
+                      - generic [ref=e1671]: "-25%"
+                      - generic [ref=e1672]:
+                        - generic [ref=e1673]: $2.87
+                        - generic [ref=e1674]: $2.15
+                - link "Echoes of the Plum Grove Deluxe Edition - cover art image Echoes of the Plum Grove Deluxe Edition -38% $25.75 $15.96" [ref=e1676] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/echoes_of_the_plum_grove_deluxe_edition
+                  - img "Echoes of the Plum Grove Deluxe Edition - cover art image" [ref=e1680]
+                  - generic [ref=e1681]:
+                    - generic "Echoes of the Plum Grove Deluxe Edition" [ref=e1682]:
+                      - generic [ref=e1683]: Echoes of the Plum Grove Deluxe Edition
+                    - generic [ref=e1686]:
+                      - generic [ref=e1687]: "-38%"
+                      - generic [ref=e1688]:
+                        - generic [ref=e1689]: $25.75
+                        - generic [ref=e1690]: $15.96
+                - 'link "Bee Simulator: The Hive - Artbook - cover art image DLC Bee Simulator: The Hive - Artbook $4.04" [ref=e1692] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/bee_simulator_the_hive_artbook
+                  - 'img "Bee Simulator: The Hive - Artbook - cover art image" [ref=e1696]'
+                  - generic [ref=e1697]:
+                    - 'generic "Bee Simulator: The Hive - Artbook" [ref=e1698]':
+                      - generic [ref=e1699]:
+                        - generic [ref=e1700]: DLC
+                        - text: "Bee Simulator: The Hive - Artbook"
+                    - generic [ref=e1705]: $4.04
+                - 'link "Bee Simulator: The Hive - cover art image Bee Simulator: The Hive $24.94" [ref=e1707] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/bee_simulator_the_hive
+                  - 'img "Bee Simulator: The Hive - cover art image" [ref=e1711]'
+                  - generic [ref=e1712]:
+                    - 'generic "Bee Simulator: The Hive" [ref=e1713]':
+                      - generic [ref=e1714]: "Bee Simulator: The Hive"
+                    - generic [ref=e1719]: $24.94
+            - group "9 / 9" [ref=e1720]:
+              - link "Not enough? We have more discounted games! -70% -60% -55% -90% -70% -60% -55% -90% Browse all discounts" [ref=e1724] [cursor=pointer]:
+                - /url: https://www.gog.com/en/games/discounted
+                - generic [ref=e1725]:
+                  - generic [ref=e1726]: Not enough?
+                  - generic [ref=e1727]: We have more discounted games!
+                - generic [ref=e1728]:
+                  - generic [ref=e1729]:
+                    - generic [ref=e1731]: "-70%"
+                    - generic [ref=e1733]: "-60%"
+                    - generic [ref=e1735]: "-55%"
+                  - generic [ref=e1737]: "-90%"
+                  - generic [ref=e1738]:
+                    - generic [ref=e1740]: "-70%"
+                    - generic [ref=e1742]: "-60%"
+                    - generic [ref=e1744]: "-55%"
+                  - generic [ref=e1746]: "-90%"
+                - button "Browse all discounts" [ref=e1748]:
+                  - generic [ref=e1749]: Browse all discounts
+          - generic [ref=e1751]:
+            - button "Previous slide" [ref=e1752] [cursor=pointer]
+            - generic [ref=e1754]:
+              - button "Go to slide 1" [ref=e1755] [cursor=pointer]
+              - button "Go to slide 2" [ref=e1756] [cursor=pointer]
+              - button "Go to slide 3" [ref=e1757] [cursor=pointer]
+              - button "Go to slide 4" [ref=e1758] [cursor=pointer]
+              - button "Go to slide 5" [ref=e1759] [cursor=pointer]
+              - button "Go to slide 6" [ref=e1760] [cursor=pointer]
+              - button "Go to slide 7" [ref=e1761] [cursor=pointer]
+              - button "Go to slide 8" [ref=e1762] [cursor=pointer]
+              - button "Go to slide 9" [ref=e1763] [cursor=pointer]
+            - button "Next slide" [ref=e1764] [cursor=pointer]
+      - generic [ref=e1767]:
+        - heading "GOG Preservation Program See more" [level=2] [ref=e1769]:
+          - generic [ref=e1770]: GOG Preservation Program
+          - link "See more" [ref=e1771] [cursor=pointer]:
+            - /url: https://www.gog.com/gog-preservation-program
+        - generic [ref=e1777]:
+          - generic [ref=e1780]:
+            - group "1 / 4" [ref=e1781]:
+              - generic [ref=e1783]:
+                - link "Alpha Protocol - cover art image GOOD OLD GAME Alpha Protocol $19.84" [ref=e1785] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/alpha_protocol
+                  - generic [ref=e1786]:
+                    - img "Alpha Protocol - cover art image" [ref=e1787]
+                    - generic [ref=e1791]: GOOD OLD GAME
+                  - generic [ref=e1792]:
+                    - generic "Alpha Protocol" [ref=e1793]:
+                      - generic [ref=e1794]: Alpha Protocol
+                    - generic [ref=e1799]: $19.84
+                - link "Breath of Fire IV - cover art image GOOD OLD GAME Breath of Fire IV $11.01" [ref=e1801] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/breath_of_fire_iv
+                  - generic [ref=e1802]:
+                    - img "Breath of Fire IV - cover art image" [ref=e1803]
+                    - generic [ref=e1807]: GOOD OLD GAME
+                  - generic [ref=e1808]:
+                    - generic "Breath of Fire IV" [ref=e1809]:
+                      - generic [ref=e1810]: Breath of Fire IV
+                    - generic [ref=e1815]: $11.01
+                - link "Cold Fear - cover art image GOOD OLD GAME Cold Fear -30% $14.35 $10.04" [ref=e1817] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/cold_fear
+                  - generic [ref=e1818]:
+                    - img "Cold Fear - cover art image" [ref=e1819]
+                    - generic [ref=e1823]: GOOD OLD GAME
+                  - generic [ref=e1824]:
+                    - generic "Cold Fear" [ref=e1825]:
+                      - generic [ref=e1826]: Cold Fear
+                    - generic [ref=e1829]:
+                      - generic [ref=e1830]: "-30%"
+                      - generic [ref=e1831]:
+                        - generic [ref=e1832]: $14.35
+                        - generic [ref=e1833]: $10.04
+                - link "Diablo + Hellfire - cover art image GOOD OLD GAME Diablo + Hellfire $9.99" [ref=e1835] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/diablo
+                  - generic [ref=e1836]:
+                    - img "Diablo + Hellfire - cover art image" [ref=e1837]
+                    - generic [ref=e1841]: GOOD OLD GAME
+                  - generic [ref=e1842]:
+                    - generic "Diablo + Hellfire" [ref=e1843]:
+                      - generic [ref=e1844]: Diablo + Hellfire
+                    - generic [ref=e1849]: $9.99
+            - group "2 / 4" [ref=e1850]:
+              - generic [ref=e1852]:
+                - link "Dino Crisis - cover art image GOOD OLD GAME Dino Crisis $11.01" [ref=e1854] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/dino_crisis
+                  - generic [ref=e1855]:
+                    - img "Dino Crisis - cover art image" [ref=e1856]
+                    - generic [ref=e1860]: GOOD OLD GAME
+                  - generic [ref=e1861]:
+                    - generic "Dino Crisis" [ref=e1862]:
+                      - generic [ref=e1863]: Dino Crisis
+                    - generic [ref=e1868]: $11.01
+                - 'link "Dragon Age™: Origins - Ultimate Edition - cover art image GOOD OLD GAME Dragon Age™: Origins - Ultimate Edition $19.99" [ref=e1870] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/dragon_age_origins
+                  - generic [ref=e1871]:
+                    - 'img "Dragon Age™: Origins - Ultimate Edition - cover art image" [ref=e1872]'
+                    - generic [ref=e1876]: GOOD OLD GAME
+                  - generic [ref=e1877]:
+                    - 'generic "Dragon Age™: Origins - Ultimate Edition" [ref=e1878]':
+                      - generic [ref=e1879]: "Dragon Age™: Origins - Ultimate Edition"
+                    - generic [ref=e1884]: $19.99
+                - link "Fallout - cover art image GOOD OLD GAME Fallout $8.08" [ref=e1886] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/fallout
+                  - generic [ref=e1887]:
+                    - img "Fallout - cover art image" [ref=e1888]
+                    - generic [ref=e1892]: GOOD OLD GAME
+                  - generic [ref=e1893]:
+                    - generic "Fallout" [ref=e1894]:
+                      - generic [ref=e1895]: Fallout
+                    - generic [ref=e1900]: $8.08
+                - 'link "Fallout: New Vegas Ultimate Edition - cover art image GOOD OLD GAME Fallout: New Vegas Ultimate Edition $16.19" [ref=e1902] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/fallout_new_vegas_ultimate_edition
+                  - generic [ref=e1903]:
+                    - 'img "Fallout: New Vegas Ultimate Edition - cover art image" [ref=e1904]'
+                    - generic [ref=e1908]: GOOD OLD GAME
+                  - generic [ref=e1909]:
+                    - 'generic "Fallout: New Vegas Ultimate Edition" [ref=e1910]':
+                      - generic [ref=e1911]: "Fallout: New Vegas Ultimate Edition"
+                    - generic [ref=e1916]: $16.19
+            - group "3 / 4" [ref=e1917]:
+              - generic [ref=e1919]:
+                - 'link "Heroes of Might and Magic® 3: Complete - cover art image GOOD OLD GAME Heroes of Might and Magic® 3: Complete $9.99" [ref=e1921] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/heroes_of_might_and_magic_3_complete_edition
+                  - generic [ref=e1922]:
+                    - 'img "Heroes of Might and Magic® 3: Complete - cover art image" [ref=e1923]'
+                    - generic [ref=e1927]: GOOD OLD GAME
+                  - generic [ref=e1928]:
+                    - 'generic "Heroes of Might and Magic® 3: Complete" [ref=e1929]':
+                      - generic [ref=e1930]: "Heroes of Might and Magic® 3: Complete"
+                    - generic [ref=e1935]: $9.99
+                - link "Resident Evil 3 - cover art image GOOD OLD GAME Resident Evil 3 $11.01" [ref=e1937] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/resident_evil_3
+                  - generic [ref=e1938]:
+                    - img "Resident Evil 3 - cover art image" [ref=e1939]
+                    - generic [ref=e1943]: GOOD OLD GAME
+                  - generic [ref=e1944]:
+                    - generic "Resident Evil 3" [ref=e1945]:
+                      - generic [ref=e1946]: Resident Evil 3
+                    - generic [ref=e1951]: $11.01
+                - 'link "Shadow of the Tomb Raider: Definitive Edition - cover art image GOOD OLD GAME Shadow of the Tomb Raider: Definitive Edition $37.89" [ref=e1953] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/shadow_of_the_tomb_raider_definitive_edition
+                  - generic [ref=e1954]:
+                    - 'img "Shadow of the Tomb Raider: Definitive Edition - cover art image" [ref=e1955]'
+                    - generic [ref=e1959]: GOOD OLD GAME
+                  - generic [ref=e1960]:
+                    - 'generic "Shadow of the Tomb Raider: Definitive Edition" [ref=e1961]':
+                      - generic [ref=e1962]: "Shadow of the Tomb Raider: Definitive Edition"
+                    - generic [ref=e1967]: $37.89
+                - 'link "Silent Hill 4: The Room - cover art image GOOD OLD GAME Silent Hill 4: The Room $8.45" [ref=e1969] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/silent_hill_4_the_room
+                  - generic [ref=e1970]:
+                    - 'img "Silent Hill 4: The Room - cover art image" [ref=e1971]'
+                    - generic [ref=e1975]: GOOD OLD GAME
+                  - generic [ref=e1976]:
+                    - 'generic "Silent Hill 4: The Room" [ref=e1977]':
+                      - generic [ref=e1978]: "Silent Hill 4: The Room"
+                    - generic [ref=e1983]: $8.45
+            - group "4 / 4" [ref=e1984]:
+              - generic [ref=e1986]:
+                - link "SPORE™ Collection - cover art image GOOD OLD GAME SPORE™ Collection $29.99" [ref=e1988] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/spore_collection
+                  - generic [ref=e1989]:
+                    - img "SPORE™ Collection - cover art image" [ref=e1990]
+                    - generic [ref=e1994]: GOOD OLD GAME
+                  - generic [ref=e1995]:
+                    - generic "SPORE™ Collection" [ref=e1996]:
+                      - generic [ref=e1997]: SPORE™ Collection
+                    - generic [ref=e2002]: $29.99
+                - 'link "The Elder Scrolls III: Morrowind GOTY Edition - cover art image GOOD OLD GAME The Elder Scrolls III: Morrowind GOTY Edition $14.70" [ref=e2004] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/the_elder_scrolls_iii_morrowind_goty_edition
+                  - generic [ref=e2005]:
+                    - 'img "The Elder Scrolls III: Morrowind GOTY Edition - cover art image" [ref=e2006]'
+                    - generic [ref=e2010]: GOOD OLD GAME
+                  - generic [ref=e2011]:
+                    - 'generic "The Elder Scrolls III: Morrowind GOTY Edition" [ref=e2012]':
+                      - generic [ref=e2013]: "The Elder Scrolls III: Morrowind GOTY Edition"
+                    - generic [ref=e2018]: $14.70
+                - 'link "Total War: MEDIEVAL II – Definitive Edition - cover art image GOOD OLD GAME Total War: MEDIEVAL II – Definitive Edition $24.99" [ref=e2020] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/total_war_medieval_ii_definitive_edition
+                  - generic [ref=e2021]:
+                    - 'img "Total War: MEDIEVAL II – Definitive Edition - cover art image" [ref=e2022]'
+                    - generic [ref=e2026]: GOOD OLD GAME
+                  - generic [ref=e2027]:
+                    - 'generic "Total War: MEDIEVAL II – Definitive Edition" [ref=e2028]':
+                      - generic [ref=e2029]: "Total War: MEDIEVAL II – Definitive Edition"
+                    - generic [ref=e2034]: $24.99
+                - 'link "Vampire®: The Masquerade - Bloodlines™ - cover art image GOOD OLD GAME Vampire®: The Masquerade - Bloodlines™ $19.99" [ref=e2036] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/game/vampire_the_masquerade_bloodlines
+                  - generic [ref=e2037]:
+                    - 'img "Vampire®: The Masquerade - Bloodlines™ - cover art image" [ref=e2038]'
+                    - generic [ref=e2042]: GOOD OLD GAME
+                  - generic [ref=e2043]:
+                    - 'generic "Vampire®: The Masquerade - Bloodlines™" [ref=e2044]':
+                      - generic [ref=e2045]: "Vampire®: The Masquerade - Bloodlines™"
+                    - generic [ref=e2050]: $19.99
+          - generic [ref=e2051]:
+            - button "Previous slide" [ref=e2052] [cursor=pointer]
+            - generic [ref=e2054]:
+              - button "Go to slide 1" [ref=e2055] [cursor=pointer]
+              - button "Go to slide 2" [ref=e2056] [cursor=pointer]
+              - button "Go to slide 3" [ref=e2057] [cursor=pointer]
+              - button "Go to slide 4" [ref=e2058] [cursor=pointer]
+            - button "Next slide" [ref=e2059] [cursor=pointer]
+      - generic [ref=e2062]:
+        - heading "Check out new additions to GOG Preservation Program" [level=2] [ref=e2064]:
+          - generic [ref=e2065]: Check out new additions to GOG Preservation Program
+        - generic [ref=e2069]:
+          - generic [ref=e2072]:
+            - group "1 / 10" [ref=e2073]:
+              - link "Space Quest 1+2+3 - cover art image GOOD OLD GAME Space Quest 1+2+3 $9.99" [ref=e2075] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/space_quest_1_2_3
+                - generic [ref=e2076]:
+                  - img "Space Quest 1+2+3 - cover art image" [ref=e2077]
+                  - generic [ref=e2081]: GOOD OLD GAME
+                - generic [ref=e2082]:
+                  - generic "Space Quest 1+2+3" [ref=e2083]:
+                    - generic [ref=e2084]: Space Quest 1+2+3
+                  - generic [ref=e2089]: $9.99
+            - group "2 / 10" [ref=e2090]:
+              - link "Police Quest Collection - cover art image GOOD OLD GAME Police Quest Collection $9.99" [ref=e2092] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/police_quest_collection
+                - generic [ref=e2093]:
+                  - img "Police Quest Collection - cover art image" [ref=e2094]
+                  - generic [ref=e2098]: GOOD OLD GAME
+                - generic [ref=e2099]:
+                  - generic "Police Quest Collection" [ref=e2100]:
+                    - generic [ref=e2101]: Police Quest Collection
+                  - generic [ref=e2106]: $9.99
+            - group "3 / 10" [ref=e2107]:
+              - link "The Last Express - cover art image GOOD OLD GAME The Last Express -80% $5.99 $1.19" [ref=e2109] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/last_express_the
+                - generic [ref=e2110]:
+                  - img "The Last Express - cover art image" [ref=e2111]
+                  - generic [ref=e2115]: GOOD OLD GAME
+                - generic [ref=e2116]:
+                  - generic "The Last Express" [ref=e2117]:
+                    - generic [ref=e2118]: The Last Express
+                  - generic [ref=e2121]:
+                    - generic [ref=e2122]: "-80%"
+                    - generic [ref=e2123]:
+                      - generic [ref=e2124]: $5.99
+                      - generic [ref=e2125]: $1.19
+            - group "4 / 10" [ref=e2126]:
+              - link "The Wolf Among Us - cover art image GOOD OLD GAME The Wolf Among Us $14.70" [ref=e2128] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/wolf_among_us_the
+                - generic [ref=e2129]:
+                  - img "The Wolf Among Us - cover art image" [ref=e2130]
+                  - generic [ref=e2134]: GOOD OLD GAME
+                - generic [ref=e2135]:
+                  - generic "The Wolf Among Us" [ref=e2136]:
+                    - generic [ref=e2137]: The Wolf Among Us
+                  - generic [ref=e2142]: $14.70
+            - group "5 / 10" [ref=e2143]:
+              - link "Litil Divil - cover art image GOOD OLD GAME Litil Divil $2.50" [ref=e2145] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/litil_divil
+                - generic [ref=e2146]:
+                  - img "Litil Divil - cover art image" [ref=e2147]
+                  - generic [ref=e2151]: GOOD OLD GAME
+                - generic [ref=e2152]:
+                  - generic "Litil Divil" [ref=e2153]:
+                    - generic [ref=e2154]: Litil Divil
+                  - generic [ref=e2159]: $2.50
+            - group "6 / 10" [ref=e2160]:
+              - link "The Dame Was Loaded - cover art image GOOD OLD GAME The Dame Was Loaded $5.87" [ref=e2162] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/the_dame_was_loaded
+                - generic [ref=e2163]:
+                  - img "The Dame Was Loaded - cover art image" [ref=e2164]
+                  - generic [ref=e2168]: GOOD OLD GAME
+                - generic [ref=e2169]:
+                  - generic "The Dame Was Loaded" [ref=e2170]:
+                    - generic [ref=e2171]: The Dame Was Loaded
+                  - generic [ref=e2176]: $5.87
+            - group "7 / 10" [ref=e2177]:
+              - link "Eric the Unready - cover art image GOOD OLD GAME Eric the Unready $5.87" [ref=e2179] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/eric_the_unready
+                - generic [ref=e2180]:
+                  - img "Eric the Unready - cover art image" [ref=e2181]
+                  - generic [ref=e2185]: GOOD OLD GAME
+                - generic [ref=e2186]:
+                  - generic "Eric the Unready" [ref=e2187]:
+                    - generic [ref=e2188]: Eric the Unready
+                  - generic [ref=e2193]: $5.87
+            - group "8 / 10" [ref=e2194]:
+              - 'link "Kingdom: The Far Reaches - cover art image GOOD OLD GAME Kingdom: The Far Reaches $8.08" [ref=e2196] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/kingdom_the_far_reaches
+                - generic [ref=e2197]:
+                  - 'img "Kingdom: The Far Reaches - cover art image" [ref=e2198]'
+                  - generic [ref=e2202]: GOOD OLD GAME
+                - generic [ref=e2203]:
+                  - 'generic "Kingdom: The Far Reaches" [ref=e2204]':
+                    - generic [ref=e2205]: "Kingdom: The Far Reaches"
+                  - generic [ref=e2210]: $8.08
+            - group "9 / 10" [ref=e2211]:
+              - link "Lost Eden - cover art image GOOD OLD GAME Lost Eden $9.99" [ref=e2213] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/lost_eden
+                - generic [ref=e2214]:
+                  - img "Lost Eden - cover art image" [ref=e2215]
+                  - generic [ref=e2219]: GOOD OLD GAME
+                - generic [ref=e2220]:
+                  - generic "Lost Eden" [ref=e2221]:
+                    - generic [ref=e2222]: Lost Eden
+                  - generic [ref=e2227]: $9.99
+            - group "10 / 10" [ref=e2228]:
+              - link "The Last Express Gold Edition - cover art image GOOD OLD GAME The Last Express Gold Edition $5.74" [ref=e2230] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/the_last_express_gold_edition
+                - generic [ref=e2231]:
+                  - img "The Last Express Gold Edition - cover art image" [ref=e2232]
+                  - generic [ref=e2236]: GOOD OLD GAME
+                - generic [ref=e2237]:
+                  - generic "The Last Express Gold Edition" [ref=e2238]:
+                    - generic [ref=e2239]: The Last Express Gold Edition
+                  - generic [ref=e2244]: $5.74
+          - generic [ref=e2245]:
+            - button "Previous slide" [ref=e2246] [cursor=pointer]
+            - generic [ref=e2248]:
+              - button "Go to slide 1" [ref=e2249] [cursor=pointer]
+              - button "Go to slide 2" [ref=e2250] [cursor=pointer]
+              - button "Go to slide 3" [ref=e2251] [cursor=pointer]
+            - button "Next slide" [ref=e2252] [cursor=pointer]
+      - generic [ref=e2255]:
+        - img "GOG Preservation Program" [ref=e2257]
+        - link "Learn more" [ref=e2258] [cursor=pointer]:
+          - /url: https://www.gog.com/gog-preservation-program
+        - link [ref=e2259] [cursor=pointer]:
+          - /url: https://www.gog.com/gog-preservation-program
+      - generic [ref=e2261]:
+        - heading "GOG Mods See more" [level=2] [ref=e2263]:
+          - generic [ref=e2264]: GOG Mods
+          - link "See more" [ref=e2265] [cursor=pointer]:
+            - /url: https://www.gog.com/mods
+        - generic [ref=e2271]:
+          - generic [ref=e2274]:
+            - group "1 / 2" [ref=e2275]:
+              - generic [ref=e2276]:
+                - generic [ref=e2277]:
+                  - link "S.T.A.L.K.E.R. G.A.M.M.A. - cover art image MOD S.T.A.L.K.E.R. G.A.M.M.A. Free" [ref=e2279] [cursor=pointer]:
+                    - /url: https://www.gog.com/en/game/stalker_gamma
+                    - img "S.T.A.L.K.E.R. G.A.M.M.A. - cover art image" [ref=e2281]
+                    - generic [ref=e2282]:
+                      - generic "S.T.A.L.K.E.R. G.A.M.M.A." [ref=e2283]:
+                        - generic [ref=e2284]:
+                          - generic [ref=e2285]: MOD
+                          - text: S.T.A.L.K.E.R. G.A.M.M.A.
+                      - generic [ref=e2289]: Free
+                  - link "S.T.A.L.K.E.R. Anomaly - cover art image MOD S.T.A.L.K.E.R. Anomaly Free" [ref=e2291] [cursor=pointer]:
+                    - /url: https://www.gog.com/en/game/stalker_anomaly
+                    - img "S.T.A.L.K.E.R. Anomaly - cover art image" [ref=e2293]
+                    - generic [ref=e2294]:
+                      - generic "S.T.A.L.K.E.R. Anomaly" [ref=e2295]:
+                        - generic [ref=e2296]:
+                          - generic [ref=e2297]: MOD
+                          - text: S.T.A.L.K.E.R. Anomaly
+                      - generic [ref=e2301]: Free
+                  - link "Diablo 1 HD Mod (Belzebub) - cover art image MOD Diablo 1 HD Mod (Belzebub) Free" [ref=e2303] [cursor=pointer]:
+                    - /url: https://www.gog.com/en/game/diablo_1_hd_mod_belzebub
+                    - img "Diablo 1 HD Mod (Belzebub) - cover art image" [ref=e2305]
+                    - generic [ref=e2306]:
+                      - generic "Diablo 1 HD Mod (Belzebub)" [ref=e2307]:
+                        - generic [ref=e2308]:
+                          - generic [ref=e2309]: MOD
+                          - text: Diablo 1 HD Mod (Belzebub)
+                      - generic [ref=e2313]: Free
+                - generic [ref=e2314]:
+                  - 'link "SWAT: Elite Force - cover art image MOD SWAT: Elite Force Free" [ref=e2316] [cursor=pointer]':
+                    - /url: https://www.gog.com/en/game/swat_elite_force
+                    - 'img "SWAT: Elite Force - cover art image" [ref=e2318]'
+                    - generic [ref=e2319]:
+                      - 'generic "SWAT: Elite Force" [ref=e2320]':
+                        - generic [ref=e2321]:
+                          - generic [ref=e2322]: MOD
+                          - text: "SWAT: Elite Force"
+                      - generic [ref=e2326]: Free
+                  - 'link "The Elder Scrolls: Skyblivion - cover art image SOON MOD The Elder Scrolls: Skyblivion Coming soon" [ref=e2328] [cursor=pointer]':
+                    - /url: https://www.gog.com/en/game/the_elder_scrolls_skyblivion
+                    - generic [ref=e2329]:
+                      - 'img "The Elder Scrolls: Skyblivion - cover art image" [ref=e2330]'
+                      - generic [ref=e2334]: SOON
+                    - generic [ref=e2335]:
+                      - 'generic "The Elder Scrolls: Skyblivion" [ref=e2336]':
+                        - generic [ref=e2337]:
+                          - generic [ref=e2338]: MOD
+                          - text: "The Elder Scrolls: Skyblivion"
+                      - generic [ref=e2342]: Coming soon
+                  - link "Ashes 2063 - cover art image MOD Ashes 2063 Free" [ref=e2344] [cursor=pointer]:
+                    - /url: https://www.gog.com/en/game/ashes_2063
+                    - img "Ashes 2063 - cover art image" [ref=e2346]
+                    - generic [ref=e2347]:
+                      - generic "Ashes 2063" [ref=e2348]:
+                        - generic [ref=e2349]:
+                          - generic [ref=e2350]: MOD
+                          - text: Ashes 2063
+                      - generic [ref=e2354]: Free
+                  - link "GMDX - cover art image MOD GMDX Free" [ref=e2356] [cursor=pointer]:
+                    - /url: https://www.gog.com/en/game/gmdx
+                    - img "GMDX - cover art image" [ref=e2358]
+                    - generic [ref=e2359]:
+                      - generic "GMDX" [ref=e2360]:
+                        - generic [ref=e2361]:
+                          - generic [ref=e2362]: MOD
+                          - text: GMDX
+                      - generic [ref=e2366]: Free
+            - group "2 / 2" [ref=e2367]:
+              - generic [ref=e2368]:
+                - generic [ref=e2369]:
+                  - link "KeeperFX - cover art image MOD KeeperFX Free" [ref=e2371] [cursor=pointer]:
+                    - /url: https://www.gog.com/en/game/keeperfx
+                    - img "KeeperFX - cover art image" [ref=e2373]
+                    - generic [ref=e2374]:
+                      - generic "KeeperFX" [ref=e2375]:
+                        - generic [ref=e2376]:
+                          - generic [ref=e2377]: MOD
+                          - text: KeeperFX
+                      - generic [ref=e2381]: Free
+                  - link "RealRTCW - cover art image MOD RealRTCW Free" [ref=e2383] [cursor=pointer]:
+                    - /url: https://www.gog.com/en/game/realrtcw
+                    - img "RealRTCW - cover art image" [ref=e2385]
+                    - generic [ref=e2386]:
+                      - generic "RealRTCW" [ref=e2387]:
+                        - generic [ref=e2388]:
+                          - generic [ref=e2389]: MOD
+                          - text: RealRTCW
+                      - generic [ref=e2393]: Free
+                  - 'link "DOOM 3: Phobos - cover art image MOD DOOM 3: Phobos Free" [ref=e2395] [cursor=pointer]':
+                    - /url: https://www.gog.com/en/game/doom_3_phobos
+                    - 'img "DOOM 3: Phobos - cover art image" [ref=e2397]'
+                    - generic [ref=e2398]:
+                      - 'generic "DOOM 3: Phobos" [ref=e2399]':
+                        - generic [ref=e2400]:
+                          - generic [ref=e2401]: MOD
+                          - text: "DOOM 3: Phobos"
+                      - generic [ref=e2405]: Free
+                - generic [ref=e2406]:
+                  - 'link "Heroes of Might and Magic III: Horn of the Abyss - cover art image MOD Heroes of Might and Magic III: Horn of the Abyss Free" [ref=e2408] [cursor=pointer]':
+                    - /url: https://www.gog.com/en/game/heroes_of_might_and_magic_iii_horn_of_the_abyss
+                    - 'img "Heroes of Might and Magic III: Horn of the Abyss - cover art image" [ref=e2410]'
+                    - generic [ref=e2411]:
+                      - 'generic "Heroes of Might and Magic III: Horn of the Abyss" [ref=e2412]':
+                        - generic [ref=e2413]:
+                          - generic [ref=e2414]: MOD
+                          - text: "Heroes of Might and Magic III: Horn of the Abyss"
+                      - generic [ref=e2418]: Free
+                  - 'link "Fallout: London One-click Edition - cover art image MOD Fallout: London One-click Edition Free" [ref=e2420] [cursor=pointer]':
+                    - /url: https://www.gog.com/en/game/fallout_london_oneclick_edition
+                    - 'img "Fallout: London One-click Edition - cover art image" [ref=e2422]'
+                    - generic [ref=e2423]:
+                      - 'generic "Fallout: London One-click Edition" [ref=e2424]':
+                        - generic [ref=e2425]:
+                          - generic [ref=e2426]: MOD
+                          - text: "Fallout: London One-click Edition"
+                      - generic [ref=e2430]: Free
+                  - 'link "The Chronicles Of Myrtana: Archolos - cover art image MOD The Chronicles Of Myrtana: Archolos Free" [ref=e2432] [cursor=pointer]':
+                    - /url: https://www.gog.com/en/game/the_chronicles_of_myrtana_archolos
+                    - 'img "The Chronicles Of Myrtana: Archolos - cover art image" [ref=e2434]'
+                    - generic [ref=e2435]:
+                      - 'generic "The Chronicles Of Myrtana: Archolos" [ref=e2436]':
+                        - generic [ref=e2437]:
+                          - generic [ref=e2438]: MOD
+                          - text: "The Chronicles Of Myrtana: Archolos"
+                      - generic [ref=e2442]: Free
+                  - 'link "Vampire®: The Masquerade - Bloodlines™ - Unofficial Patch - cover art image MOD Vampire®: The Masquerade - Bloodlines™ - Unofficial Patch Free" [ref=e2444] [cursor=pointer]':
+                    - /url: https://www.gog.com/en/game/vampire_the_masquerade_bloodlines_unofficial_patch
+                    - 'img "Vampire®: The Masquerade - Bloodlines™ - Unofficial Patch - cover art image" [ref=e2446]'
+                    - generic [ref=e2447]:
+                      - 'generic "Vampire®: The Masquerade - Bloodlines™ - Unofficial Patch" [ref=e2448]':
+                        - generic [ref=e2449]:
+                          - generic [ref=e2450]: MOD
+                          - text: "Vampire®: The Masquerade - Bloodlines™ - Unofficial Patch"
+                      - generic [ref=e2454]: Free
+          - generic [ref=e2455]:
+            - button "Previous slide" [ref=e2456] [cursor=pointer]
+            - generic [ref=e2458]:
+              - button "Go to slide 1" [ref=e2459] [cursor=pointer]
+              - button "Go to slide 2" [ref=e2460] [cursor=pointer]
+            - button "Next slide" [ref=e2461] [cursor=pointer]
+      - generic [ref=e2464]:
+        - generic [ref=e2465]:
+          - heading "Bestsellers See more" [level=2] [ref=e2467]:
+            - generic [ref=e2468]: Bestsellers
+            - link "See more" [ref=e2469] [cursor=pointer]:
+              - /url: https://www.gog.com/games
+          - link "FINAL FANTASY VII - cover art image FINAL FANTASY VII 4.4 English (text) -60% $12.50 $5.00" [ref=e2471] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/final_fantasy_vii
+            - img "FINAL FANTASY VII - cover art image" [ref=e2475]
+            - generic [ref=e2476]:
+              - generic "FINAL FANTASY VII" [ref=e2477]:
+                - generic [ref=e2478]: FINAL FANTASY VII
+              - generic [ref=e2479]:
+                - generic [ref=e2483]: "4.4"
+                - generic [ref=e2487]:
+                  - generic [ref=e2488]: English
+                  - generic [ref=e2489]: (text)
+              - generic [ref=e2490]:
+                - button [ref=e2492]
+                - generic [ref=e2495]:
+                  - generic [ref=e2496]: "-60%"
+                  - generic [ref=e2497]:
+                    - generic [ref=e2498]: $12.50
+                    - generic [ref=e2499]: $5.00
+          - 'link "Heroes of Might and Magic® 3: Complete - cover art image GOOD OLD GAME Heroes of Might and Magic® 3: Complete 4.8 English (audio, text) $9.99" [ref=e2501] [cursor=pointer]':
+            - /url: https://www.gog.com/en/game/heroes_of_might_and_magic_3_complete_edition
+            - 'img "Heroes of Might and Magic® 3: Complete - cover art image" [ref=e2505]'
+            - generic [ref=e2506]:
+              - 'generic "Heroes of Might and Magic® 3: Complete" [ref=e2507]':
+                - generic [ref=e2511]: GOOD OLD GAME
+                - generic [ref=e2512]: "Heroes of Might and Magic® 3: Complete"
+              - generic [ref=e2513]:
+                - generic [ref=e2517]: "4.8"
+                - generic [ref=e2521]:
+                  - generic [ref=e2522]: English
+                  - generic [ref=e2523]: (audio, text)
+              - generic [ref=e2524]:
+                - button [ref=e2526]
+                - generic [ref=e2531]: $9.99
+          - link "FINAL FANTASY IX - cover art image GOOD OLD GAME FINAL FANTASY IX 4.7 English (text) -60% $17.66 $7.06" [ref=e2533] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/final_fantasy_ix
+            - img "FINAL FANTASY IX - cover art image" [ref=e2537]
+            - generic [ref=e2538]:
+              - generic "FINAL FANTASY IX" [ref=e2539]:
+                - generic [ref=e2543]: GOOD OLD GAME
+                - generic [ref=e2544]: FINAL FANTASY IX
+              - generic [ref=e2545]:
+                - generic [ref=e2549]: "4.7"
+                - generic [ref=e2553]:
+                  - generic [ref=e2554]: English
+                  - generic [ref=e2555]: (text)
+              - generic [ref=e2556]:
+                - button [ref=e2558]
+                - generic [ref=e2561]:
+                  - generic [ref=e2562]: "-60%"
+                  - generic [ref=e2563]:
+                    - generic [ref=e2564]: $17.66
+                    - generic [ref=e2565]: $7.06
+          - link "FINAL FANTASY VIII - REMASTERED - cover art image GOOD OLD GAME FINAL FANTASY VIII - REMASTERED 4.0 English (text) -60% $18.39 $7.35" [ref=e2567] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/final_fantasy_viii_remastered
+            - img "FINAL FANTASY VIII - REMASTERED - cover art image" [ref=e2571]
+            - generic [ref=e2572]:
+              - generic "FINAL FANTASY VIII - REMASTERED" [ref=e2573]:
+                - generic [ref=e2577]: GOOD OLD GAME
+                - generic [ref=e2578]: FINAL FANTASY VIII - REMASTERED
+              - generic [ref=e2579]:
+                - generic [ref=e2583]: "4.0"
+                - generic [ref=e2587]:
+                  - generic [ref=e2588]: English
+                  - generic [ref=e2589]: (text)
+              - generic [ref=e2590]:
+                - button [ref=e2592]
+                - generic [ref=e2595]:
+                  - generic [ref=e2596]: "-60%"
+                  - generic [ref=e2597]:
+                    - generic [ref=e2598]: $18.39
+                    - generic [ref=e2599]: $7.35
+          - link "Resident Evil Bundle - cover art image GOOD OLD GAME Resident Evil Bundle 4.6 English (audio, text) $25.75" [ref=e2601] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/resident_evil_bundle
+            - img "Resident Evil Bundle - cover art image" [ref=e2605]
+            - generic [ref=e2606]:
+              - generic "Resident Evil Bundle" [ref=e2607]:
+                - generic [ref=e2611]: GOOD OLD GAME
+                - generic [ref=e2612]: Resident Evil Bundle
+              - generic [ref=e2613]:
+                - generic [ref=e2617]: "4.6"
+                - generic [ref=e2621]:
+                  - generic [ref=e2622]: English
+                  - generic [ref=e2623]: (audio, text)
+              - generic [ref=e2624]:
+                - button [ref=e2626]
+                - generic [ref=e2631]: $25.75
+          - link "Final Fantasy IV (3D Remake) - cover art image GOOD OLD GAME Final Fantasy IV (3D Remake) 4.6 English (audio, text) -60% $13.24 $5.29" [ref=e2633] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/final_fantasy_iv_3d_remake
+            - img "Final Fantasy IV (3D Remake) - cover art image" [ref=e2637]
+            - generic [ref=e2638]:
+              - generic "Final Fantasy IV (3D Remake)" [ref=e2639]:
+                - generic [ref=e2643]: GOOD OLD GAME
+                - generic [ref=e2644]: Final Fantasy IV (3D Remake)
+              - generic [ref=e2645]:
+                - generic [ref=e2649]: "4.6"
+                - generic [ref=e2653]:
+                  - generic [ref=e2654]: English
+                  - generic [ref=e2655]: (audio, text)
+              - generic [ref=e2656]:
+                - button [ref=e2658]
+                - generic [ref=e2661]:
+                  - generic [ref=e2662]: "-60%"
+                  - generic [ref=e2663]:
+                    - generic [ref=e2664]: $13.24
+                    - generic [ref=e2665]: $5.29
+          - link "Cold Fear - cover art image GOOD OLD GAME Cold Fear 4.3 English (audio, text) -30% $14.35 $10.04" [ref=e2667] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/cold_fear
+            - img "Cold Fear - cover art image" [ref=e2671]
+            - generic [ref=e2672]:
+              - generic "Cold Fear" [ref=e2673]:
+                - generic [ref=e2677]: GOOD OLD GAME
+                - generic [ref=e2678]: Cold Fear
+              - generic [ref=e2679]:
+                - generic [ref=e2683]: "4.3"
+                - generic [ref=e2687]:
+                  - generic [ref=e2688]: English
+                  - generic [ref=e2689]: (audio, text)
+              - generic [ref=e2690]:
+                - button [ref=e2692]
+                - generic [ref=e2695]:
+                  - generic [ref=e2696]: "-30%"
+                  - generic [ref=e2697]:
+                    - generic [ref=e2698]: $14.35
+                    - generic [ref=e2699]: $10.04
+          - 'link "Legacy of Kain: Defiance Remastered - cover art image Legacy of Kain: Defiance Remastered N/A English (audio, text) $23.89" [ref=e2701] [cursor=pointer]':
+            - /url: https://www.gog.com/en/game/legacy_of_kain_defiance_remastered
+            - 'img "Legacy of Kain: Defiance Remastered - cover art image" [ref=e2705]'
+            - generic [ref=e2706]:
+              - 'generic "Legacy of Kain: Defiance Remastered" [ref=e2707]':
+                - generic [ref=e2708]: "Legacy of Kain: Defiance Remastered"
+              - generic [ref=e2709]:
+                - generic [ref=e2712]: N/A
+                - generic [ref=e2716]:
+                  - generic [ref=e2717]: English
+                  - generic [ref=e2718]: (audio, text)
+              - generic [ref=e2719]:
+                - button [ref=e2721]
+                - generic [ref=e2726]: $23.89
+          - link "Final Fantasy III (3D Remake) - cover art image GOOD OLD GAME Final Fantasy III (3D Remake) 4.5 English (text) -60% $13.24 $5.29" [ref=e2728] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/final_fantasy_iii_3d_remake
+            - img "Final Fantasy III (3D Remake) - cover art image" [ref=e2732]
+            - generic [ref=e2733]:
+              - generic "Final Fantasy III (3D Remake)" [ref=e2734]:
+                - generic [ref=e2738]: GOOD OLD GAME
+                - generic [ref=e2739]: Final Fantasy III (3D Remake)
+              - generic [ref=e2740]:
+                - generic [ref=e2744]: "4.5"
+                - generic [ref=e2748]:
+                  - generic [ref=e2749]: English
+                  - generic [ref=e2750]: (text)
+              - generic [ref=e2751]:
+                - button [ref=e2753]
+                - generic [ref=e2756]:
+                  - generic [ref=e2757]: "-60%"
+                  - generic [ref=e2758]:
+                    - generic [ref=e2759]: $13.24
+                    - generic [ref=e2760]: $5.29
+          - link "Diablo + Hellfire - cover art image GOOD OLD GAME Diablo + Hellfire 4.6 English (audio, text) $9.99" [ref=e2762] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/diablo
+            - img "Diablo + Hellfire - cover art image" [ref=e2766]
+            - generic [ref=e2767]:
+              - generic "Diablo + Hellfire" [ref=e2768]:
+                - generic [ref=e2772]: GOOD OLD GAME
+                - generic [ref=e2773]: Diablo + Hellfire
+              - generic [ref=e2774]:
+                - generic [ref=e2778]: "4.6"
+                - generic [ref=e2782]:
+                  - generic [ref=e2783]: English
+                  - generic [ref=e2784]: (audio, text)
+              - generic [ref=e2785]:
+                - button [ref=e2787]
+                - generic [ref=e2792]: $9.99
+        - generic [ref=e2793]:
+          - heading "New releases See more" [level=2] [ref=e2795]:
+            - generic [ref=e2796]: New releases
+            - link "See more" [ref=e2797] [cursor=pointer]:
+              - /url: https://www.gog.com/games?releaseStatuses=new-arrival&order=desc:storeReleaseDate
+          - 'link "Legacy of Kain: Defiance Remastered - cover art image Legacy of Kain: Defiance Remastered N/A English (audio, text) $23.89" [ref=e2799] [cursor=pointer]':
+            - /url: https://www.gog.com/en/game/legacy_of_kain_defiance_remastered
+            - 'img "Legacy of Kain: Defiance Remastered - cover art image" [ref=e2803]'
+            - generic [ref=e2804]:
+              - 'generic "Legacy of Kain: Defiance Remastered" [ref=e2805]':
+                - generic [ref=e2806]: "Legacy of Kain: Defiance Remastered"
+              - generic [ref=e2807]:
+                - generic [ref=e2810]: N/A
+                - generic [ref=e2814]:
+                  - generic [ref=e2815]: English
+                  - generic [ref=e2816]: (audio, text)
+              - generic [ref=e2817]:
+                - button [ref=e2819]
+                - generic [ref=e2824]: $23.89
+          - 'link "Legacy of Kain: Defiance Remastered - Ascendance Skin Pack - cover art image DLC Legacy of Kain: Defiance Remastered - Ascendance Skin Pack N/A English (audio, text) $2.87" [ref=e2826] [cursor=pointer]':
+            - /url: https://www.gog.com/en/game/legacy_of_kain_defiance_remastered_ascendance_skin_pack
+            - 'img "Legacy of Kain: Defiance Remastered - Ascendance Skin Pack - cover art image" [ref=e2830]'
+            - generic [ref=e2831]:
+              - 'generic "Legacy of Kain: Defiance Remastered - Ascendance Skin Pack" [ref=e2832]':
+                - generic [ref=e2833]:
+                  - generic [ref=e2834]: DLC
+                  - text: "Legacy of Kain: Defiance Remastered - Ascendance Skin Pack"
+              - generic [ref=e2835]:
+                - generic [ref=e2838]: N/A
+                - generic [ref=e2842]:
+                  - generic [ref=e2843]: English
+                  - generic [ref=e2844]: (audio, text)
+              - generic [ref=e2845]:
+                - button [ref=e2847]
+                - generic [ref=e2852]: $2.87
+          - 'link "Legacy of Kain: Defiance Remastered - Deluxe Edition - cover art image Legacy of Kain: Defiance Remastered - Deluxe Edition N/A English (audio, text) $28.69" [ref=e2854] [cursor=pointer]':
+            - /url: https://www.gog.com/en/game/legacy_of_kain_defiance_remastered_deluxe_edition
+            - 'img "Legacy of Kain: Defiance Remastered - Deluxe Edition - cover art image" [ref=e2858]'
+            - generic [ref=e2859]:
+              - 'generic "Legacy of Kain: Defiance Remastered - Deluxe Edition" [ref=e2860]':
+                - generic [ref=e2861]: "Legacy of Kain: Defiance Remastered - Deluxe Edition"
+              - generic [ref=e2862]:
+                - generic [ref=e2865]: N/A
+                - generic [ref=e2869]:
+                  - generic [ref=e2870]: English
+                  - generic [ref=e2871]: (audio, text)
+              - generic [ref=e2872]:
+                - button [ref=e2874]
+                - generic [ref=e2879]: $28.69
+          - 'link "Legacy of Kain: Defiance Remastered - Deluxe Upgrade Pack - cover art image DLC Legacy of Kain: Defiance Remastered - Deluxe Upgrade Pack N/A English (audio, text) $7.72" [ref=e2881] [cursor=pointer]':
+            - /url: https://www.gog.com/en/game/legacy_of_kain_defiance_remastered_deluxe_upgrade_pack
+            - 'img "Legacy of Kain: Defiance Remastered - Deluxe Upgrade Pack - cover art image" [ref=e2885]'
+            - generic [ref=e2886]:
+              - 'generic "Legacy of Kain: Defiance Remastered - Deluxe Upgrade Pack" [ref=e2887]':
+                - generic [ref=e2888]:
+                  - generic [ref=e2889]: DLC
+                  - text: "Legacy of Kain: Defiance Remastered - Deluxe Upgrade Pack"
+              - generic [ref=e2890]:
+                - generic [ref=e2893]: N/A
+                - generic [ref=e2897]:
+                  - generic [ref=e2898]: English
+                  - generic [ref=e2899]: (audio, text)
+              - generic [ref=e2900]:
+                - button [ref=e2902]
+                - generic [ref=e2907]: $7.72
+          - 'link "Legacy of Kain: Defiance Remastered - Shifter Skin Pack - cover art image DLC Legacy of Kain: Defiance Remastered - Shifter Skin Pack N/A English (audio, text) $2.87" [ref=e2909] [cursor=pointer]':
+            - /url: https://www.gog.com/en/game/legacy_of_kain_defiance_remastered_shifter_skin_pack
+            - 'img "Legacy of Kain: Defiance Remastered - Shifter Skin Pack - cover art image" [ref=e2913]'
+            - generic [ref=e2914]:
+              - 'generic "Legacy of Kain: Defiance Remastered - Shifter Skin Pack" [ref=e2915]':
+                - generic [ref=e2916]:
+                  - generic [ref=e2917]: DLC
+                  - text: "Legacy of Kain: Defiance Remastered - Shifter Skin Pack"
+              - generic [ref=e2918]:
+                - generic [ref=e2921]: N/A
+                - generic [ref=e2925]:
+                  - generic [ref=e2926]: English
+                  - generic [ref=e2927]: (audio, text)
+              - generic [ref=e2928]:
+                - button [ref=e2930]
+                - generic [ref=e2935]: $2.87
+          - link "Marshmallow All the Way Home - cover art image Marshmallow All the Way Home N/A English (text) -20% $28.69 $22.95" [ref=e2937] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/marshmallow_all_the_way_home
+            - img "Marshmallow All the Way Home - cover art image" [ref=e2941]
+            - generic [ref=e2942]:
+              - generic "Marshmallow All the Way Home" [ref=e2943]:
+                - generic [ref=e2944]: Marshmallow All the Way Home
+              - generic [ref=e2945]:
+                - generic [ref=e2948]: N/A
+                - generic [ref=e2952]:
+                  - generic [ref=e2953]: English
+                  - generic [ref=e2954]: (text)
+              - generic [ref=e2955]:
+                - button [ref=e2957]
+                - generic [ref=e2960]:
+                  - generic [ref=e2961]: "-20%"
+                  - generic [ref=e2962]:
+                    - generic [ref=e2963]: $28.69
+                    - generic [ref=e2964]: $22.95
+          - link "Marshmallow All the Way Home UNRATED - cover art image DLC Marshmallow All the Way Home UNRATED N/A English (text) Free" [ref=e2966] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/marshmallow_all_the_way_home_unrated
+            - img "Marshmallow All the Way Home UNRATED - cover art image" [ref=e2970]
+            - generic [ref=e2971]:
+              - generic "Marshmallow All the Way Home UNRATED" [ref=e2972]:
+                - generic [ref=e2973]:
+                  - generic [ref=e2974]: DLC
+                  - text: Marshmallow All the Way Home UNRATED
+              - generic [ref=e2975]:
+                - generic [ref=e2978]: N/A
+                - generic [ref=e2982]:
+                  - generic [ref=e2983]: English
+                  - generic [ref=e2984]: (text)
+              - generic [ref=e2985]:
+                - button [ref=e2987]
+                - generic [ref=e2991]: Free
+          - link "Encode Encore! - cover art image Encode Encore! N/A English (text) -20% $12.50 $10.00" [ref=e2993] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/encode_encore
+            - img "Encode Encore! - cover art image" [ref=e2997]
+            - generic [ref=e2998]:
+              - generic "Encode Encore!" [ref=e2999]:
+                - generic [ref=e3000]: Encode Encore!
+              - generic [ref=e3001]:
+                - generic [ref=e3004]: N/A
+                - generic [ref=e3008]:
+                  - generic [ref=e3009]: English
+                  - generic [ref=e3010]: (text)
+              - generic [ref=e3011]:
+                - button [ref=e3013]
+                - generic [ref=e3016]:
+                  - generic [ref=e3017]: "-20%"
+                  - generic [ref=e3018]:
+                    - generic [ref=e3019]: $12.50
+                    - generic [ref=e3020]: $10.00
+          - link "Encode Encore! UNRATED - cover art image DLC Encode Encore! UNRATED N/A English (text) Free" [ref=e3022] [cursor=pointer]:
+            - /url: https://www.gog.com/en/game/encode_encore_unrated
+            - img "Encode Encore! UNRATED - cover art image" [ref=e3026]
+            - generic [ref=e3027]:
+              - generic "Encode Encore! UNRATED" [ref=e3028]:
+                - generic [ref=e3029]:
+                  - generic [ref=e3030]: DLC
+                  - text: Encode Encore! UNRATED
+              - generic [ref=e3031]:
+                - generic [ref=e3034]: N/A
+                - generic [ref=e3038]:
+                  - generic [ref=e3039]: English
+                  - generic [ref=e3040]: (text)
+              - generic [ref=e3041]:
+                - button [ref=e3043]
+                - generic [ref=e3047]: Free
+          - 'link "Legends of Amberland III: The Crimson Tower - cover art image Legends of Amberland III: The Crimson Tower 4.8 English (audio, text) -10% $19.13 $17.21" [ref=e3049] [cursor=pointer]':
+            - /url: https://www.gog.com/en/game/legends_of_amberland_iii_the_crimson_tower
+            - 'img "Legends of Amberland III: The Crimson Tower - cover art image" [ref=e3053]'
+            - generic [ref=e3054]:
+              - 'generic "Legends of Amberland III: The Crimson Tower" [ref=e3055]':
+                - generic [ref=e3056]: "Legends of Amberland III: The Crimson Tower"
+              - generic [ref=e3057]:
+                - generic [ref=e3061]: "4.8"
+                - generic [ref=e3065]:
+                  - generic [ref=e3066]: English
+                  - generic [ref=e3067]: (audio, text)
+              - generic [ref=e3068]:
+                - button [ref=e3070]
+                - generic [ref=e3073]:
+                  - generic [ref=e3074]: "-10%"
+                  - generic [ref=e3075]:
+                    - generic [ref=e3076]: $19.13
+                    - generic [ref=e3077]: $17.21
+      - generic [ref=e3079]:
+        - img "gog_dreamlist" [ref=e3081]
+        - link "Vote now" [ref=e3082] [cursor=pointer]:
+          - /url: https://www.gog.com/dreamlist/
+        - link [ref=e3083] [cursor=pointer]:
+          - /url: https://www.gog.com/dreamlist/
+      - generic [ref=e3085]:
+        - heading "Top Wishlisted (30 days)" [level=2] [ref=e3087]:
+          - generic [ref=e3088]: Top Wishlisted (30 days)
+        - generic [ref=e3092]:
+          - generic [ref=e3095]:
+            - group "1 / 9" [ref=e3096]:
+              - generic [ref=e3098]:
+                - link [ref=e3099] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/final_fantasy_ix
+                - generic [ref=e3100]:
+                  - generic [ref=e3101]: "1"
+                  - img "FINAL FANTASY IX - cover art image" [ref=e3103]
+            - group "2 / 9" [ref=e3104]:
+              - generic [ref=e3106]:
+                - link [ref=e3107] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/final_fantasy_viii_remastered
+                - generic [ref=e3108]:
+                  - generic [ref=e3109]: "2"
+                  - img "FINAL FANTASY VIII - REMASTERED - cover art image" [ref=e3111]
+            - group "3 / 9" [ref=e3112]:
+              - generic [ref=e3114]:
+                - link [ref=e3115] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/final_fantasy_iii_3d_remake
+                - generic [ref=e3116]:
+                  - generic [ref=e3117]: "3"
+                  - img "Final Fantasy III (3D Remake) - cover art image" [ref=e3119]
+            - group "4 / 9" [ref=e3120]:
+              - generic [ref=e3122]:
+                - link [ref=e3123] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/final_fantasy_iv_3d_remake
+                - generic [ref=e3124]:
+                  - generic [ref=e3125]: "4"
+                  - img "Final Fantasy IV (3D Remake) - cover art image" [ref=e3127]
+            - group "5 / 9" [ref=e3128]:
+              - generic [ref=e3130]:
+                - link [ref=e3131] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/cairn
+                - generic [ref=e3132]:
+                  - generic [ref=e3133]: "5"
+                  - img "Cairn - cover art image" [ref=e3135]
+            - group "6 / 9" [ref=e3136]:
+              - generic [ref=e3138]:
+                - link [ref=e3139] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/menace
+                - generic [ref=e3140]:
+                  - generic [ref=e3141]: "6"
+                  - img "MENACE - cover art image" [ref=e3143]
+            - group "7 / 9" [ref=e3144]:
+              - generic [ref=e3146]:
+                - link [ref=e3147] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/fallout_4_game_of_the_year_edition
+                - generic [ref=e3148]:
+                  - generic [ref=e3149]: "7"
+                  - 'img "Fallout 4: Game of the Year Edition - cover art image" [ref=e3151]'
+            - group "8 / 9" [ref=e3152]:
+              - generic [ref=e3154]:
+                - link [ref=e3155] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/resident_evil_bundle
+                - generic [ref=e3156]:
+                  - generic [ref=e3157]: "8"
+                  - img "Resident Evil Bundle - cover art image" [ref=e3159]
+            - group "9 / 9" [ref=e3160]:
+              - generic [ref=e3162]:
+                - link [ref=e3163] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/game/breath_of_fire_iv
+                - generic [ref=e3164]:
+                  - generic [ref=e3165]: "9"
+                  - img "Breath of Fire IV - cover art image" [ref=e3167]
+          - generic [ref=e3168]:
+            - button "Previous slide" [ref=e3169] [cursor=pointer]
+            - generic [ref=e3171]:
+              - button "Go to slide 1" [ref=e3172] [cursor=pointer]
+              - button "Go to slide 2" [ref=e3173] [cursor=pointer]
+              - button "Go to slide 3" [ref=e3174] [cursor=pointer]
+            - button "Next slide" [ref=e3175] [cursor=pointer]
+      - generic [ref=e3178]:
+        - heading "CD PROJEKT RED" [level=2] [ref=e3180]:
+          - generic [ref=e3181]: CD PROJEKT RED
+        - generic [ref=e3185]:
+          - generic [ref=e3188]:
+            - group "1 / 9" [ref=e3189]:
+              - 'link "Cyberpunk 2077: Ultimate Edition - cover art image Cyberpunk 2077: Ultimate Edition $77.27" [ref=e3191] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/cyberpunk_2077_ultimate_edition
+                - 'img "Cyberpunk 2077: Ultimate Edition - cover art image" [ref=e3193]'
+                - generic [ref=e3194]:
+                  - 'generic "Cyberpunk 2077: Ultimate Edition" [ref=e3195]':
+                    - generic [ref=e3196]: "Cyberpunk 2077: Ultimate Edition"
+                  - generic [ref=e3201]: $77.27
+            - group "2 / 9" [ref=e3202]:
+              - 'link "The Witcher 3: Wild Hunt - Complete Edition - cover art image The Witcher 3: Wild Hunt - Complete Edition $51.51" [ref=e3204] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/the_witcher_3_wild_hunt_game_of_the_year_edition
+                - 'img "The Witcher 3: Wild Hunt - Complete Edition - cover art image" [ref=e3206]'
+                - generic [ref=e3207]:
+                  - 'generic "The Witcher 3: Wild Hunt - Complete Edition" [ref=e3208]':
+                    - generic [ref=e3209]: "The Witcher 3: Wild Hunt - Complete Edition"
+                  - generic [ref=e3214]: $51.51
+            - group "3 / 9" [ref=e3215]:
+              - 'link "Cyberpunk 2077: Phantom Liberty - cover art image DLC Cyberpunk 2077: Phantom Liberty $29.42" [ref=e3217] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/cyberpunk_2077_phantom_liberty
+                - 'img "Cyberpunk 2077: Phantom Liberty - cover art image" [ref=e3219]'
+                - generic [ref=e3220]:
+                  - 'generic "Cyberpunk 2077: Phantom Liberty" [ref=e3221]':
+                    - generic [ref=e3222]:
+                      - generic [ref=e3223]: DLC
+                      - text: "Cyberpunk 2077: Phantom Liberty"
+                  - generic [ref=e3228]: $29.42
+            - group "4 / 9" [ref=e3229]:
+              - 'link "The Witcher: Enhanced Edition - cover art image GOOD OLD GAME The Witcher: Enhanced Edition $8.08" [ref=e3231] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/the_witcher
+                - generic [ref=e3232]:
+                  - 'img "The Witcher: Enhanced Edition - cover art image" [ref=e3233]'
+                  - generic [ref=e3237]: GOOD OLD GAME
+                - generic [ref=e3238]:
+                  - 'generic "The Witcher: Enhanced Edition" [ref=e3239]':
+                    - generic [ref=e3240]: "The Witcher: Enhanced Edition"
+                  - generic [ref=e3245]: $8.08
+            - group "5 / 9" [ref=e3246]:
+              - 'link "The Witcher 2: Assassins of Kings Enhanced Edition - cover art image GOOD OLD GAME The Witcher 2: Assassins of Kings Enhanced Edition $16.19" [ref=e3248] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/the_witcher_2
+                - generic [ref=e3249]:
+                  - 'img "The Witcher 2: Assassins of Kings Enhanced Edition - cover art image" [ref=e3250]'
+                  - generic [ref=e3254]: GOOD OLD GAME
+                - generic [ref=e3255]:
+                  - 'generic "The Witcher 2: Assassins of Kings Enhanced Edition" [ref=e3256]':
+                    - generic [ref=e3257]: "The Witcher 2: Assassins of Kings Enhanced Edition"
+                  - generic [ref=e3262]: $16.19
+            - group "6 / 9" [ref=e3263]:
+              - link "Cyberpunk 2077 - cover art image Cyberpunk 2077 $58.87" [ref=e3265] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/cyberpunk_2077
+                - img "Cyberpunk 2077 - cover art image" [ref=e3267]
+                - generic [ref=e3268]:
+                  - generic "Cyberpunk 2077" [ref=e3269]:
+                    - generic [ref=e3270]: Cyberpunk 2077
+                  - generic [ref=e3275]: $58.87
+            - group "7 / 9" [ref=e3276]:
+              - 'link "The Witcher 3: Wild Hunt - Blood and Wine - cover art image DLC The Witcher 3: Wild Hunt - Blood and Wine $16.19" [ref=e3278] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/witcher_3_wild_hunt_the_blood_and_wine_pack
+                - 'img "The Witcher 3: Wild Hunt - Blood and Wine - cover art image" [ref=e3280]'
+                - generic [ref=e3281]:
+                  - 'generic "The Witcher 3: Wild Hunt - Blood and Wine" [ref=e3282]':
+                    - generic [ref=e3283]:
+                      - generic [ref=e3284]: DLC
+                      - text: "The Witcher 3: Wild Hunt - Blood and Wine"
+                  - generic [ref=e3289]: $16.19
+            - group "8 / 9" [ref=e3290]:
+              - link "Cyberpunk 2077 REDmod - cover art image DLC Cyberpunk 2077 REDmod Free" [ref=e3292] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/cyberpunk_2077_redmod
+                - img "Cyberpunk 2077 REDmod - cover art image" [ref=e3294]
+                - generic [ref=e3295]:
+                  - generic "Cyberpunk 2077 REDmod" [ref=e3296]:
+                    - generic [ref=e3297]:
+                      - generic [ref=e3298]: DLC
+                      - text: Cyberpunk 2077 REDmod
+                  - generic [ref=e3302]: Free
+            - group "9 / 9" [ref=e3303]:
+              - 'link "The Witcher 3: Wild Hunt - Hearts of Stone - cover art image DLC The Witcher 3: Wild Hunt - Hearts of Stone $8.08" [ref=e3305] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/the_witcher_3_wild_hunt_hearts_of_stone
+                - 'img "The Witcher 3: Wild Hunt - Hearts of Stone - cover art image" [ref=e3307]'
+                - generic [ref=e3308]:
+                  - 'generic "The Witcher 3: Wild Hunt - Hearts of Stone" [ref=e3309]':
+                    - generic [ref=e3310]:
+                      - generic [ref=e3311]: DLC
+                      - text: "The Witcher 3: Wild Hunt - Hearts of Stone"
+                  - generic [ref=e3316]: $8.08
+          - generic [ref=e3317]:
+            - button "Previous slide" [ref=e3318] [cursor=pointer]
+            - generic [ref=e3320]:
+              - button "Go to slide 1" [ref=e3321] [cursor=pointer]
+              - button "Go to slide 2" [ref=e3322] [cursor=pointer]
+              - button "Go to slide 3" [ref=e3323] [cursor=pointer]
+            - button "Next slide" [ref=e3324] [cursor=pointer]
+      - generic [ref=e3327]:
+        - heading "Play your way with Amazon Luna See more" [level=2] [ref=e3329]:
+          - generic [ref=e3330]: Play your way with Amazon Luna
+          - link "See more" [ref=e3331] [cursor=pointer]:
+            - /url: https://www.gog.com/promo/play-on-luna
+        - generic [ref=e3335]:
+          - generic [ref=e3338]:
+            - group "1 / 19" [ref=e3339]:
+              - link "Stardew Valley - cover art image Stardew Valley $12.50" [ref=e3341] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/stardew_valley
+                - img "Stardew Valley - cover art image" [ref=e3343]
+                - generic [ref=e3344]:
+                  - generic "Stardew Valley" [ref=e3345]:
+                    - generic [ref=e3346]: Stardew Valley
+                  - generic [ref=e3351]: $12.50
+            - group "2 / 19" [ref=e3352]:
+              - 'link "STAR WARS™: Dark Forces Remaster - cover art image STAR WARS™: Dark Forces Remaster -45% $28.69 $15.77" [ref=e3354] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/star_wars_dark_forces_remaster
+                - 'img "STAR WARS™: Dark Forces Remaster - cover art image" [ref=e3356]'
+                - generic [ref=e3357]:
+                  - 'generic "STAR WARS™: Dark Forces Remaster" [ref=e3358]':
+                    - generic [ref=e3359]: "STAR WARS™: Dark Forces Remaster"
+                  - generic [ref=e3362]:
+                    - generic [ref=e3363]: "-45%"
+                    - generic [ref=e3364]:
+                      - generic [ref=e3365]: $28.69
+                      - generic [ref=e3366]: $15.77
+            - group "3 / 19" [ref=e3367]:
+              - 'link "The Witcher 2: Assassins of Kings Enhanced Edition - cover art image GOOD OLD GAME The Witcher 2: Assassins of Kings Enhanced Edition $16.19" [ref=e3369] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/the_witcher_2
+                - generic [ref=e3370]:
+                  - 'img "The Witcher 2: Assassins of Kings Enhanced Edition - cover art image" [ref=e3371]'
+                  - generic [ref=e3375]: GOOD OLD GAME
+                - generic [ref=e3376]:
+                  - 'generic "The Witcher 2: Assassins of Kings Enhanced Edition" [ref=e3377]':
+                    - generic [ref=e3378]: "The Witcher 2: Assassins of Kings Enhanced Edition"
+                  - generic [ref=e3383]: $16.19
+            - group "4 / 19" [ref=e3384]:
+              - link "Blasphemous 2 - cover art image Blasphemous 2 -67% $28.69 $9.46" [ref=e3386] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/blasphemous_2
+                - img "Blasphemous 2 - cover art image" [ref=e3388]
+                - generic [ref=e3389]:
+                  - generic "Blasphemous 2" [ref=e3390]:
+                    - generic [ref=e3391]: Blasphemous 2
+                  - generic [ref=e3394]:
+                    - generic [ref=e3395]: "-67%"
+                    - generic [ref=e3396]:
+                      - generic [ref=e3397]: $28.69
+                      - generic [ref=e3398]: $9.46
+            - group "5 / 19" [ref=e3399]:
+              - link "Terraformers - cover art image Terraformers -60% $16.77 $6.70" [ref=e3401] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/terraformers
+                - img "Terraformers - cover art image" [ref=e3403]
+                - generic [ref=e3404]:
+                  - generic "Terraformers" [ref=e3405]:
+                    - generic [ref=e3406]: Terraformers
+                  - generic [ref=e3409]:
+                    - generic [ref=e3410]: "-60%"
+                    - generic [ref=e3411]:
+                      - generic [ref=e3412]: $16.77
+                      - generic [ref=e3413]: $6.70
+            - group "6 / 19" [ref=e3414]:
+              - link "Tomb Raider I-III Remastered Starring Lara Croft - cover art image Tomb Raider I-III Remastered Starring Lara Croft $28.69" [ref=e3416] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/tomb_raider_i_to_iii_remastered
+                - img "Tomb Raider I-III Remastered Starring Lara Croft - cover art image" [ref=e3418]
+                - generic [ref=e3419]:
+                  - generic "Tomb Raider I-III Remastered Starring Lara Croft" [ref=e3420]:
+                    - generic [ref=e3421]: Tomb Raider I-III Remastered Starring Lara Croft
+                  - generic [ref=e3426]: $28.69
+            - group "7 / 19" [ref=e3427]:
+              - 'link "RoboCop: Rogue City - cover art image RoboCop: Rogue City -75% $40.45 $10.11" [ref=e3429] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/robocop_rogue_city
+                - 'img "RoboCop: Rogue City - cover art image" [ref=e3431]'
+                - generic [ref=e3432]:
+                  - 'generic "RoboCop: Rogue City" [ref=e3433]':
+                    - generic [ref=e3434]: "RoboCop: Rogue City"
+                  - generic [ref=e3437]:
+                    - generic [ref=e3438]: "-75%"
+                    - generic [ref=e3439]:
+                      - generic [ref=e3440]: $40.45
+                      - generic [ref=e3441]: $10.11
+            - group "8 / 19" [ref=e3442]:
+              - link "The Invincible - cover art image The Invincible -55% $29.42 $13.23" [ref=e3444] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/the_invincible
+                - img "The Invincible - cover art image" [ref=e3446]
+                - generic [ref=e3447]:
+                  - generic "The Invincible" [ref=e3448]:
+                    - generic [ref=e3449]: The Invincible
+                  - generic [ref=e3452]:
+                    - generic [ref=e3453]: "-55%"
+                    - generic [ref=e3454]:
+                      - generic [ref=e3455]: $29.42
+                      - generic [ref=e3456]: $13.23
+            - group "9 / 19" [ref=e3457]:
+              - link "DREDGE - cover art image DREDGE $23.90" [ref=e3459] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/dredge
+                - img "DREDGE - cover art image" [ref=e3461]
+                - generic [ref=e3462]:
+                  - generic "DREDGE" [ref=e3463]:
+                    - generic [ref=e3464]: DREDGE
+                  - generic [ref=e3469]: $23.90
+            - group "10 / 19" [ref=e3470]:
+              - 'link "Syberia: The World Before - cover art image Syberia: The World Before $33.10" [ref=e3472] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/syberia_the_world_before
+                - 'img "Syberia: The World Before - cover art image" [ref=e3474]'
+                - generic [ref=e3475]:
+                  - 'generic "Syberia: The World Before" [ref=e3476]':
+                    - generic [ref=e3477]: "Syberia: The World Before"
+                  - generic [ref=e3482]: $33.10
+            - group "11 / 19" [ref=e3483]:
+              - 'link "Pathfinder: Wrath of the Righteous - Enhanced Edition - cover art image Pathfinder: Wrath of the Righteous - Enhanced Edition $17.66" [ref=e3485] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/pathfinder_wrath_of_the_righteous
+                - 'img "Pathfinder: Wrath of the Righteous - Enhanced Edition - cover art image" [ref=e3487]'
+                - generic [ref=e3488]:
+                  - 'generic "Pathfinder: Wrath of the Righteous - Enhanced Edition" [ref=e3489]':
+                    - generic [ref=e3490]: "Pathfinder: Wrath of the Righteous - Enhanced Edition"
+                  - generic [ref=e3495]: $17.66
+            - group "12 / 19" [ref=e3496]:
+              - 'link "Legend of Keepers: Career of a Dungeon Manager - cover art image Legend of Keepers: Career of a Dungeon Manager -80% $16.92 $3.38" [ref=e3498] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/legend_of_keepers_career_of_a_dungeon_master
+                - 'img "Legend of Keepers: Career of a Dungeon Manager - cover art image" [ref=e3500]'
+                - generic [ref=e3501]:
+                  - 'generic "Legend of Keepers: Career of a Dungeon Manager" [ref=e3502]':
+                    - generic [ref=e3503]: "Legend of Keepers: Career of a Dungeon Manager"
+                  - generic [ref=e3506]:
+                    - generic [ref=e3507]: "-80%"
+                    - generic [ref=e3508]:
+                      - generic [ref=e3509]: $16.92
+                      - generic [ref=e3510]: $3.38
+            - group "13 / 19" [ref=e3511]:
+              - 'link "A Plague Tale: Innocence - cover art image A Plague Tale: Innocence $36.79" [ref=e3513] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/a_plague_tale_innocence
+                - 'img "A Plague Tale: Innocence - cover art image" [ref=e3515]'
+                - generic [ref=e3516]:
+                  - 'generic "A Plague Tale: Innocence" [ref=e3517]':
+                    - generic [ref=e3518]: "A Plague Tale: Innocence"
+                  - generic [ref=e3523]: $36.79
+            - group "14 / 19" [ref=e3524]:
+              - link "Frostpunk - cover art image Frostpunk $28.69" [ref=e3526] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/frostpunk
+                - img "Frostpunk - cover art image" [ref=e3528]
+                - generic [ref=e3529]:
+                  - generic "Frostpunk" [ref=e3530]:
+                    - generic [ref=e3531]: Frostpunk
+                  - generic [ref=e3536]: $28.69
+            - group "15 / 19" [ref=e3537]:
+              - 'link "Kingdom Come: Deliverance - cover art image Kingdom Come: Deliverance $30.54" [ref=e3539] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/kingdom_come_deliverance
+                - 'img "Kingdom Come: Deliverance - cover art image" [ref=e3541]'
+                - generic [ref=e3542]:
+                  - 'generic "Kingdom Come: Deliverance" [ref=e3543]':
+                    - generic [ref=e3544]: "Kingdom Come: Deliverance"
+                  - generic [ref=e3549]: $30.54
+            - group "16 / 19" [ref=e3550]:
+              - 'link "Deus Ex: Mankind Divided - cover art image Deus Ex: Mankind Divided $25.75" [ref=e3552] [cursor=pointer]':
+                - /url: https://www.gog.com/en/game/deus_ex_mankind_divided
+                - 'img "Deus Ex: Mankind Divided - cover art image" [ref=e3554]'
+                - generic [ref=e3555]:
+                  - 'generic "Deus Ex: Mankind Divided" [ref=e3556]':
+                    - generic [ref=e3557]: "Deus Ex: Mankind Divided"
+                  - generic [ref=e3562]: $25.75
+            - group "17 / 19" [ref=e3563]:
+              - link "Darkest Dungeon® - cover art image Darkest Dungeon® $20.59" [ref=e3565] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/darkest_dungeon
+                - img "Darkest Dungeon® - cover art image" [ref=e3567]
+                - generic [ref=e3568]:
+                  - generic "Darkest Dungeon®" [ref=e3569]:
+                    - generic [ref=e3570]: Darkest Dungeon®
+                  - generic [ref=e3575]: $20.59
+            - group "18 / 19" [ref=e3576]:
+              - link "Metro 2033 Redux - cover art image Metro 2033 Redux $20.22" [ref=e3578] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/metro_2033_redux
+                - img "Metro 2033 Redux - cover art image" [ref=e3580]
+                - generic [ref=e3581]:
+                  - generic "Metro 2033 Redux" [ref=e3582]:
+                    - generic [ref=e3583]: Metro 2033 Redux
+                  - generic [ref=e3588]: $20.22
+            - group "19 / 19" [ref=e3589]:
+              - link "Worms Revolution Gold Edition - cover art image Worms Revolution Gold Edition $18.54" [ref=e3591] [cursor=pointer]:
+                - /url: https://www.gog.com/en/game/worms_revolution
+                - img "Worms Revolution Gold Edition - cover art image" [ref=e3593]
+                - generic [ref=e3594]:
+                  - generic "Worms Revolution Gold Edition" [ref=e3595]:
+                    - generic [ref=e3596]: Worms Revolution Gold Edition
+                  - generic [ref=e3601]: $18.54
+          - generic [ref=e3602]:
+            - button "Previous slide" [ref=e3603] [cursor=pointer]
+            - generic [ref=e3605]:
+              - button "Go to slide 1" [ref=e3606] [cursor=pointer]
+              - button "Go to slide 2" [ref=e3607] [cursor=pointer]
+              - button "Go to slide 3" [ref=e3608] [cursor=pointer]
+              - button "Go to slide 4" [ref=e3609] [cursor=pointer]
+              - button "Go to slide 5" [ref=e3610] [cursor=pointer]
+            - button "Next slide" [ref=e3611] [cursor=pointer]
+      - generic [ref=e3614]:
+        - heading "News" [level=2] [ref=e3616]:
+          - generic [ref=e3617]: News
+        - generic [ref=e3620]:
+          - generic [ref=e3623]:
+            - group "1 / 3" [ref=e3624]:
+              - generic [ref=e3625]:
+                - 'link "Release: Legacy of Kain: Defiance Remastered with extras - background image Release: Legacy of Kain: Defiance Remastered with extras 1 1 hour ago" [ref=e3627] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/news/release_legacy_of_kain_defiance_remastered_with_extras
+                  - 'img "Release: Legacy of Kain: Defiance Remastered with extras - background image" [ref=e3628]'
+                  - generic [ref=e3629]: "Release: Legacy of Kain: Defiance Remastered with extras"
+                  - generic [ref=e3630]:
+                    - generic [ref=e3633]: "1"
+                    - generic [ref=e3634]: 1 hour ago
+                - 'link "Coming soon: Old World - Empires of the Indus - background image Coming soon: Old World - Empires of the Indus 6 1 day ago" [ref=e3636] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/news/coming_soon_old_world_empires_of_the_indus
+                  - 'img "Coming soon: Old World - Empires of the Indus - background image" [ref=e3637]'
+                  - generic [ref=e3638]: "Coming soon: Old World - Empires of the Indus"
+                  - generic [ref=e3639]:
+                    - generic [ref=e3642]: "6"
+                    - generic [ref=e3643]: 1 day ago
+                - 'link "Release: Legends of Amberland III: The Crimson Tower - background image Release: Legends of Amberland III: The Crimson Tower 13 1 day ago" [ref=e3645] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/news/release_legends_of_amberland_iii_the_crimson_tower
+                  - 'img "Release: Legends of Amberland III: The Crimson Tower - background image" [ref=e3646]'
+                  - generic [ref=e3647]: "Release: Legends of Amberland III: The Crimson Tower"
+                  - generic [ref=e3648]:
+                    - generic [ref=e3651]: "13"
+                    - generic [ref=e3652]: 1 day ago
+            - group "2 / 3" [ref=e3653]:
+              - generic [ref=e3654]:
+                - 'link "Release: Laysara: Summit Kingdom with Soundtrack - background image Release: Laysara: Summit Kingdom with Soundtrack 8 3 days ago" [ref=e3656] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/news/release_laysara_summit_kingdom_with_soundtrack
+                  - 'img "Release: Laysara: Summit Kingdom with Soundtrack - background image" [ref=e3657]'
+                  - generic [ref=e3658]: "Release: Laysara: Summit Kingdom with Soundtrack"
+                  - generic [ref=e3659]:
+                    - generic [ref=e3662]: "8"
+                    - generic [ref=e3663]: 3 days ago
+                - 'link "Coming soon: Styx: Blades of Greed - background image Coming soon: Styx: Blades of Greed 38 4 days ago" [ref=e3665] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/news/coming_soon_styx_blades_of_greed
+                  - 'img "Coming soon: Styx: Blades of Greed - background image" [ref=e3666]'
+                  - generic [ref=e3667]: "Coming soon: Styx: Blades of Greed"
+                  - generic [ref=e3668]:
+                    - generic [ref=e3671]: "38"
+                    - generic [ref=e3672]: 4 days ago
+                - 'link "Release: Craft The World - Wonderwood and Craft The World - Magic Mirror - background image Release: Craft The World - Wonderwood and Craft The World - Magic Mirror 5 4 days ago" [ref=e3674] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/news/release_craft_the_world_wonderwood_and_craft_the_world_magic_mirror
+                  - 'img "Release: Craft The World - Wonderwood and Craft The World - Magic Mirror - background image" [ref=e3675]'
+                  - generic [ref=e3676]: "Release: Craft The World - Wonderwood and Craft The World - Magic Mirror"
+                  - generic [ref=e3677]:
+                    - generic [ref=e3680]: "5"
+                    - generic [ref=e3681]: 4 days ago
+                - 'link "Coming soon: Martial Law: Our Spring - background image Coming soon: Martial Law: Our Spring 5 5 days ago" [ref=e3683] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/news/coming_soon_martial_law_our_spring
+                  - 'img "Coming soon: Martial Law: Our Spring - background image" [ref=e3684]'
+                  - generic [ref=e3685]: "Coming soon: Martial Law: Our Spring"
+                  - generic [ref=e3686]:
+                    - generic [ref=e3689]: "5"
+                    - generic [ref=e3690]: 5 days ago
+            - group "3 / 3" [ref=e3691]:
+              - generic [ref=e3692]:
+                - 'link "Release: Reigns: The Witcher - background image Release: Reigns: The Witcher 8 6 days ago" [ref=e3694] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/news/release_reigns_the_witcher
+                  - 'img "Release: Reigns: The Witcher - background image" [ref=e3695]'
+                  - generic [ref=e3696]: "Release: Reigns: The Witcher"
+                  - generic [ref=e3697]:
+                    - generic [ref=e3700]: "8"
+                    - generic [ref=e3701]: 6 days ago
+                - 'link "Release: Brotato with extras - background image Release: Brotato with extras 29 6 days ago" [ref=e3703] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/news/release_brotato_with_extras
+                  - 'img "Release: Brotato with extras - background image" [ref=e3704]'
+                  - generic [ref=e3705]: "Release: Brotato with extras"
+                  - generic [ref=e3706]:
+                    - generic [ref=e3709]: "29"
+                    - generic [ref=e3710]: 6 days ago
+                - 'link "Early Access: Nested Lands - background image Early Access: Nested Lands 13 6 days ago" [ref=e3712] [cursor=pointer]':
+                  - /url: https://www.gog.com/en/news/early_access_nested_lands
+                  - 'img "Early Access: Nested Lands - background image" [ref=e3713]'
+                  - generic [ref=e3714]: "Early Access: Nested Lands"
+                  - generic [ref=e3715]:
+                    - generic [ref=e3718]: "13"
+                    - generic [ref=e3719]: 6 days ago
+                - link "FINAL FANTASY VII is now out with a limited-time discount, alongside classic FINAL FANTASY deals - background image FINAL FANTASY VII is now out with a limited-time discount, alongside classic FINAL FANTASY deals 247 1 week ago" [ref=e3721] [cursor=pointer]:
+                  - /url: https://www.gog.com/en/news/final_fantasy_vii_is_now_out_with_a_limitedtime_discount_alongside_classic_final_fantasy_deals
+                  - img "FINAL FANTASY VII is now out with a limited-time discount, alongside classic FINAL FANTASY deals - background image" [ref=e3722]
+                  - generic [ref=e3723]: FINAL FANTASY VII is now out with a limited-time discount, alongside classic FINAL FANTASY deals
+                  - generic [ref=e3724]:
+                    - generic [ref=e3727]: "247"
+                    - generic [ref=e3728]: 1 week ago
+          - generic [ref=e3729]:
+            - button "Previous slide" [ref=e3730] [cursor=pointer]
+            - generic [ref=e3732]:
+              - button "Go to slide 1" [ref=e3733] [cursor=pointer]
+              - button "Go to slide 2" [ref=e3734] [cursor=pointer]
+              - button "Go to slide 3" [ref=e3735] [cursor=pointer]
+            - button "Next slide" [ref=e3736] [cursor=pointer]
+      - generic [ref=e3739]:
+        - link [ref=e3740] [cursor=pointer]:
+          - /url: /en/games
+        - img "Banner background image" [ref=e3744]
+        - generic [ref=e3745] [cursor=pointer]:
+          - heading "Explore our catalogue" [level=3] [ref=e3746]
+          - paragraph [ref=e3747]: There are thousands of games waiting for you to explore. Browse by genre, features, price, and more to find your next favorite game.
+          - button "See all games" [ref=e3748]
+    - contentinfo [ref=e3749]:
+      - generic [ref=e3750]:
+        - list [ref=e3751]:
+          - listitem [ref=e3752]:
+            - link "Redeem code" [ref=e3753] [cursor=pointer]:
+              - /url: /redeem
+          - listitem [ref=e3754]:
+            - link "Contact us" [ref=e3755] [cursor=pointer]:
+              - /url: //support.gog.com/hc?product=gog
+          - listitem [ref=e3756]:
+            - link "Career opportunities" [ref=e3757] [cursor=pointer]:
+              - /url: /work
+          - listitem [ref=e3758]:
+            - link "Submit your game" [ref=e3759] [cursor=pointer]:
+              - /url: /indie
+          - listitem [ref=e3760]:
+            - link "Blog" [ref=e3761] [cursor=pointer]:
+              - /url: /blog
+        - generic [ref=e3762]:
+          - link "" [ref=e3763] [cursor=pointer]:
+            - /url: https://facebook.com/gogcom
+            - generic [ref=e3764]: 
+          - link "" [ref=e3765] [cursor=pointer]:
+            - /url: https://twitter.com/gogcom
+            - generic [ref=e3766]: 
+          - link "" [ref=e3767] [cursor=pointer]:
+            - /url: http://www.twitch.tv/gogcom
+            - generic [ref=e3768]: 
+      - generic [ref=e3770]:
+        - link [ref=e3771] [cursor=pointer]:
+          - /url: /
+        - generic [ref=e3772]:
+          - generic [ref=e3773]:
+            - generic [ref=e3774]: "Language:"
+            - list [ref=e3775]:
+              - listitem: English
+              - listitem [ref=e3776] [cursor=pointer]: Deutsch
+              - listitem [ref=e3777] [cursor=pointer]: Français
+              - listitem [ref=e3778] [cursor=pointer]: Polski
+              - listitem [ref=e3779] [cursor=pointer]: Pусский
+              - listitem [ref=e3780] [cursor=pointer]: 中文(简体)
+          - generic [ref=e3781]:
+            - generic [ref=e3782]: "Currency:"
+            - list [ref=e3783]:
+              - listitem [ref=e3784] [cursor=pointer]: CAD
+              - listitem: USD
+        - generic [ref=e3785]:
+          - link "Download GOG Galaxy for Mac" [ref=e3787] [cursor=pointer]:
+            - /url: https://content-system.gog.com/open_link/download?path=/open/galaxy/client/galaxy_client_2.0.95.66.pkg
+            - text: Download GOG Galaxy
+            - generic [ref=e3788]: for Mac
+          - text:   
+      - generic [ref=e3790]:
+        - list [ref=e3791]:
+          - listitem [ref=e3792]:
+            - link "Legal" [ref=e3793] [cursor=pointer]:
+              - /url: https://support.gog.com/hc/categories/201526109?product=gog
+          - listitem [ref=e3794]:
+            - link "Privacy policy" [ref=e3795] [cursor=pointer]:
+              - /url: https://support.gog.com/hc/articles/212632109-Privacy-Policy?product=gog
+          - listitem [ref=e3796]:
+            - link "Our thanks" [ref=e3797] [cursor=pointer]:
+              - /url: /thanks
+          - listitem [ref=e3798]:
+            - button "Cookie Declaration" [ref=e3799] [cursor=pointer]
+          - listitem [ref=e3800]:
+            - link "Imprint" [ref=e3801] [cursor=pointer]:
+              - /url: https://support.gog.com/hc/articles/360019551598?product=gog
+        - generic [ref=e3802]: © GOG sp. z o.o. All rights reserved. All trademarks and registered trademarks are the property of their respective owners.
+  - iframe [ref=e3803]:
+    

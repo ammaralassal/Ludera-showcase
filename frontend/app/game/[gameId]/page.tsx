@@ -1,0 +1,116 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import Link from "next/link";
+import { getGame, type Game } from "../../../lib/gamesApi";
+import { fetchFeed, type VideoClip } from "../../../lib/videosApi";
+
+export default function GameDetailPage() {
+  const params = useParams();
+  const gameId = params.gameId as string;
+  const [game, setGame] = useState<Game | null>(null);
+  const [clips, setClips] = useState<VideoClip[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [gameData, feedData] = await Promise.all([
+          getGame(gameId),
+          fetchFeed(20, 0, gameId),
+        ]);
+        setGame(gameData);
+        setClips(feedData.items);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load game");
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [gameId]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p className="text-[var(--text-muted)]">Loading...</p>
+      </div>
+    );
+  }
+
+  if (error || !game) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4">
+        <p className="text-[var(--text-muted)]">{error || "Game not found"}</p>
+        <Link href="/feed" className="btn btn-primary">
+          Back to Feed
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen">
+      <div className="max-w-3xl mx-auto px-6 py-12 space-y-8">
+        {/* Game header */}
+        <div>
+          <h1>{game.title}</h1>
+          <div className="flex gap-3 mt-2 text-sm text-[var(--text-muted)]">
+            <span>{game.platform}</span>
+            <span>&middot;</span>
+            <span>{game.status}</span>
+          </div>
+          {game.description && (
+            <p className="mt-4 text-[var(--text-muted)] leading-relaxed">
+              {game.description}
+            </p>
+          )}
+          {game.demo_url && (
+            <a
+              href={game.demo_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-primary mt-4 inline-flex"
+            >
+              Play Demo
+            </a>
+          )}
+        </div>
+
+        {/* Clips section */}
+        <div>
+          <h2 className="mb-4">Gameplay Clips ({clips.length})</h2>
+          {clips.length === 0 ? (
+            <div className="card">
+              <p className="text-[var(--text-muted)] text-center py-8">
+                No clips yet
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {clips.map((clip) => (
+                <div key={clip.clip_id} className="card overflow-hidden">
+                  <video
+                    src={clip.playback_url}
+                    controls
+                    className="w-full rounded-lg aspect-video object-contain bg-black"
+                  />
+                  <p className="mt-2 font-medium">{clip.title}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <Link
+          href="/feed"
+          className="text-sm text-[var(--text-muted)] hover:text-[var(--accent-primary)]"
+        >
+          &larr; Back to Feed
+        </Link>
+      </div>
+    </div>
+  );
+}

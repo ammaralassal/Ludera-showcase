@@ -166,6 +166,23 @@ export async function deleteClip(developerId: string, clipId: string): Promise<v
   }
 }
 
+/**
+ * Fetch the public video feed (all active clips, no auth required).
+ */
+export async function fetchFeed(
+  limit = 20,
+  offset = 0,
+  gameId?: string,
+): Promise<VideoClipListResponse> {
+  const url = new URL(`${API_BASE}/videos/feed`);
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("offset", String(offset));
+  if (gameId) url.searchParams.set("game_id", gameId);
+  const res = await fetch(url.toString());
+  if (!res.ok) throw new Error(`Failed to load feed (${res.status})`);
+  return res.json() as Promise<VideoClipListResponse>;
+}
+
 // ─── Formatting helpers ───────────────────────────────────────────────────────
 
 export function formatBytes(bytes: number): string {

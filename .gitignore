@@ -53,3 +53,7 @@ yarn-error.log*
 dist/
 build/
 .next/
+
+
+  localStorage.removeItem("developer_id");                            
+  localStorage.removeItem("developer_username"); 
