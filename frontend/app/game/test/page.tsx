@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 
 // ─────────────────────────────────────────────────────────
 // Types
@@ -78,7 +79,7 @@ const DEVELOPER = {
     "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80&h=80&fit=crop&crop=faces",
   bio: "Indie studio of 3. Crafting dark, story-driven experiences.",
   followers: 4200,
-  profileUrl: "#",
+  profileUrl: "/user/nightowl",
 };
 
 const POSTS: Post[] = [
@@ -215,11 +216,6 @@ function statusColor(s: string): string {
   return "#008AFF";
 }
 
-const PLATFORM_ICONS: Record<string, string> = {
-  Windows: "⊞",
-  Linux: "🐧",
-  macOS: "⌘",
-};
 
 // Header height constant — keep in sync with SiteHeader.tsx
 const HEADER_H = 57;
@@ -435,6 +431,8 @@ function AchievementsPanel({
 }: {
   achievements: typeof GAME.achievements;
 }) {
+  if (achievements.length === 0) return null;
+
   return (
     <div style={{ marginTop: "4px", marginBottom: "32px" }}>
       <h3
@@ -567,7 +565,7 @@ function DeveloperCard({
           borderTop: "1px solid var(--bg-elevated)",
         }}
       >
-        <a
+        <Link
           href={developer.profileUrl}
           style={{
             fontSize: "0.8125rem",
@@ -586,7 +584,7 @@ function DeveloperCard({
           }
         >
           View profile →
-        </a>
+        </Link>
       </div>
     </div>
   );
@@ -989,6 +987,21 @@ function FeedTab({
   onVote: (postId: number, optIdx: number) => void;
   onMediaClick: (url: string, type: "image" | "video") => void;
 }) {
+  if (posts.length === 0) {
+    return (
+      <div
+        style={{
+          padding: "48px 0",
+          textAlign: "center",
+          color: "var(--text-muted)",
+          fontSize: "0.9rem",
+        }}
+      >
+        No posts yet.
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
       {posts.map((post) => (
@@ -1011,6 +1024,21 @@ function FeedTab({
 // ─────────────────────────────────────────────────────────
 
 function DemosTab({ demos }: { demos: Demo[] }) {
+  if (demos.length === 0) {
+    return (
+      <div
+        style={{
+          padding: "48px 0",
+          textAlign: "center",
+          color: "var(--text-muted)",
+          fontSize: "0.9rem",
+        }}
+      >
+        No demos available yet.
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
       {demos.map((demo) => (
@@ -1081,7 +1109,6 @@ function DemosTab({ demos }: { demos: Demo[] }) {
             >
               <span>
                 {demo.platforms
-                  .map((p) => `${PLATFORM_ICONS[p] ?? ""} ${p}`)
                   .join("  ·  ")}
               </span>
               <span>{demo.size}</span>
@@ -1667,7 +1694,7 @@ export default function GameTestPage() {
                     bg="var(--bg-elevated)"
                     color="var(--text-muted)"
                   >
-                    {PLATFORM_ICONS[p]} {p}
+                    {p}
                   </Tag>
                 ))}
               </div>
@@ -1696,14 +1723,10 @@ export default function GameTestPage() {
                 }}
               >
                 {[
-                  { label: "Discord", icon: "💬", href: GAME.links.discord },
-                  { label: "Steam", icon: "🎮", href: GAME.links.steam },
-                  {
-                    label: "X / Twitter",
-                    icon: "✕",
-                    href: GAME.links.twitter,
-                  },
-                  { label: "Reddit", icon: "🔴", href: GAME.links.reddit },
+                  { label: "Discord", href: GAME.links.discord },
+                  { label: "Steam", href: GAME.links.steam },
+                  { label: "X / Twitter", href: GAME.links.twitter },
+                  { label: "Reddit", href: GAME.links.reddit },
                 ].map((l) => (
                   <a
                     key={l.label}
@@ -1734,7 +1757,7 @@ export default function GameTestPage() {
                         "var(--bg-elevated)";
                     }}
                   >
-                    {l.icon} {l.label}
+                    {l.label}
                   </a>
                 ))}
               </div>
