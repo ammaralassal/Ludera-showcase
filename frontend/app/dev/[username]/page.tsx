@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { listGames, type Game } from "../../../lib/gamesApi";
+import { getFollowersCount, type FollowersCount } from "../../../lib/followsApi";
+import FollowButton from "../../components/follow-button";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -26,8 +28,19 @@ export default function ProfilePage() {
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [games, setGames] = useState<Game[]>([]);
+  const [followersCount, setFollowersCount] = useState<FollowersCount | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // TODO: Replace with actual authentication
+  // For demo purposes, using a hardcoded user ID from localStorage
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    // In production, this would come from auth context
+    const userId = localStorage.getItem("currentUserId");
+    setCurrentUserId(userId);
+  }, []);
 
   useEffect(() => {
     async function fetchProfile() {
@@ -41,6 +54,10 @@ export default function ProfilePage() {
         if (data.user_id) {
           const gamesList = await listGames(data.user_id);
           setGames(gamesList);
+
+          // Fetch follower counts
+          const counts = await getFollowersCount(data.user_id);
+          setFollowersCount(counts);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load profile");
@@ -51,6 +68,16 @@ export default function ProfilePage() {
 
     fetchProfile();
   }, [username]);
+
+  const handleFollowChange = async (isFollowing: boolean) => {
+    // Update follower count optimistically
+    if (followersCount) {
+      setFollowersCount({
+        ...followersCount,
+        followers_count: followersCount.followers_count + (isFollowing ? 1 : -1),
+      });
+    }
+  };
 
   if (loading) {
     return (
@@ -108,7 +135,58 @@ export default function ProfilePage() {
         />
 
         <div className="mt-4">
-          <h1>{profile.studio_name}</h1>
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1">
+              <h1>{profile.studio_name}</h1>
+
+              {/* Follower stats */}
+              {followersCount && currentUserId === profile.user_id && (
+                <div className="flex gap-4 mt-2 text-sm">
+                  <Link
+                    href="/followers"
+                    className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                  >
+                    <strong className="text-[var(--text-primary)]">
+                      {followersCount.followers_count}
+                    </strong>{" "}
+                    {followersCount.followers_count === 1 ? "Follower" : "Followers"}
+                  </Link>
+                  <Link
+                    href="/following"
+                    className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                  >
+                    <strong className="text-[var(--text-primary)]">
+                      {followersCount.following_count}
+                    </strong>{" "}
+                    Following
+                  </Link>
+                </div>
+              )}
+              {followersCount && currentUserId !== profile.user_id && (
+                <div className="flex gap-4 mt-2 text-sm text-[var(--text-muted)]">
+                  <span>
+                    <strong className="text-[var(--text-primary)]">
+                      {followersCount.followers_count}
+                    </strong>{" "}
+                    {followersCount.followers_count === 1 ? "Follower" : "Followers"}
+                  </span>
+                  <span>
+                    <strong className="text-[var(--text-primary)]">
+                      {followersCount.following_count}
+                    </strong>{" "}
+                    Following
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Follow Button */}
+            <FollowButton
+              userId={profile.user_id}
+              currentUserId={currentUserId}
+              onFollowChange={handleFollowChange}
+            />
+          </div>
 
           {profile.bio && (
             <p className="mt-4 text-[var(--text-muted)] max-w-xl">

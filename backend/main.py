@@ -19,7 +19,7 @@ from models import user, game, role, follows, user_roles, users_game_list, video
 
 # Routers
 from routers import videos as videos_router
-from routers import profiles, users, games, homepage
+from routers import profiles, users, games, homepage, follows
 
 from seed import seed_homepage_data
 
@@ -94,3 +94,4 @@ app.include_router(profiles.router)
 app.include_router(users.router)
 app.include_router(games.router)
 app.include_router(homepage.router)
+app.include_router(follows.router)
