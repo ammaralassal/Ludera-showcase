@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import type { FriendPlayingUser } from "../../lib/followsApi";
+import FriendsPlayingTag from "./friends-playing-tag";
 
 type ViewMode = "desktop" | "phone";
 
@@ -18,6 +20,7 @@ interface VideoCardProps {
   onToggleMute: () => void;
   viewMode?: ViewMode;
   onViewDetails?: () => void;
+  friendsPlaying?: FriendPlayingUser[];
 }
 
 export default function VideoCard({
@@ -27,6 +30,7 @@ export default function VideoCard({
   onToggleMute,
   viewMode = "desktop",
   onViewDetails,
+  friendsPlaying,
 }: VideoCardProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -100,16 +104,25 @@ export default function VideoCard({
         {/* Content - desktop only */}
         {!isPhone && (
           <div className="absolute bottom-0 left-0 right-0 p-6 pb-16 pointer-events-auto">
-            <h2 className="text-2xl font-semibold text-white mb-2">
-              {video.gameTitle}
-            </h2>
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1">
+                <h2 className="text-2xl font-semibold text-white mb-2">
+                  {video.gameTitle}
+                </h2>
 
-            <Link
-              href={`/dev/${video.developerUsername}`}
-              className="text-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)] transition-colors font-medium"
-            >
-              @{video.developerName}
-            </Link>
+                <Link
+                  href={`/dev/${video.developerUsername}`}
+                  className="text-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)] transition-colors font-medium"
+                >
+                  @{video.developerName}
+                </Link>
+              </div>
+
+              {/* Friends Playing Tag */}
+              {friendsPlaying && friendsPlaying.length > 0 && (
+                <FriendsPlayingTag friends={friendsPlaying} variant="full" />
+              )}
+            </div>
 
             <div className="flex gap-3 mt-4">
               <button className="btn btn-primary text-sm">

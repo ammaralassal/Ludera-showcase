@@ -6,9 +6,11 @@ import VideoCard from "../components/video-card";
 import GameDetailsModal from "../components/game-details-modal";
 import Link from "next/link";
 import { fetchFeed, type VideoClip } from "../../lib/videosApi";
+import { getFriendsPlayingBatch, type FriendsPlayingData } from "../../lib/followsApi";
 
 interface FeedVideo {
   id: string;
+  gameId: string;
   videoUrl: string;
   gameTitle: string;
   developerName: string;
@@ -23,6 +25,7 @@ interface FeedVideo {
 function clipToFeedVideo(clip: VideoClip): FeedVideo {
   return {
     id: clip.clip_id,
+    gameId: clip.game_id,
     videoUrl: clip.playback_url,
     gameTitle: clip.title,
     developerName: "Developer",
@@ -39,12 +42,20 @@ type ViewMode = "desktop" | "phone";
 
 export default function FeedPage() {
   const [videos, setVideos] = useState<FeedVideo[]>([]);
+  const [friendsPlayingMap, setFriendsPlayingMap] = useState<Record<string, FriendsPlayingData>>({});
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [selectedGame, setSelectedGame] = useState<FeedVideo | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // Get current user ID
+  useEffect(() => {
+    const userId = localStorage.getItem("currentUserId");
+    setCurrentUserId(userId);
+  }, []);
 
   // Fetch clips from API
   useEffect(() => {
@@ -55,6 +66,23 @@ export default function FeedPage() {
       .catch(() => setVideos([]))
       .finally(() => setLoading(false));
   }, []);
+
+  // Fetch friends playing data for all games
+  useEffect(() => {
+    async function fetchFriendsPlaying() {
+      if (!currentUserId || videos.length === 0) return;
+
+      try {
+        const gameIds = [...new Set(videos.map((v) => v.gameId))]; // Unique game IDs
+        const data = await getFriendsPlayingBatch(gameIds, currentUserId);
+        setFriendsPlayingMap(data);
+      } catch (error) {
+        console.error("Failed to fetch friends playing data:", error);
+      }
+    }
+
+    fetchFriendsPlaying();
+  }, [currentUserId, videos]);
 
   // Persist mute state and view mode
   useEffect(() => {
@@ -256,6 +284,7 @@ export default function FeedPage() {
                         isMuted={isMuted}
                         onToggleMute={toggleMute}
                         viewMode={viewMode}
+                        friendsPlaying={friendsPlayingMap[video.gameId]?.friends_playing}
                       />
                     ) : (
                       <div className="h-[956px] w-full snap-start snap-always bg-black" />
@@ -283,6 +312,7 @@ export default function FeedPage() {
                   onToggleMute={toggleMute}
                   viewMode={viewMode}
                   onViewDetails={() => setSelectedGame(video)}
+                  friendsPlaying={friendsPlayingMap[video.gameId]?.friends_playing}
                 />
               ) : (
                 <div className="h-screen w-full snap-start snap-always bg-[var(--bg-primary)]" />

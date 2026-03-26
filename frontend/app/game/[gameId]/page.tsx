@@ -5,14 +5,24 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { getGame, type Game } from "../../../lib/gamesApi";
 import { fetchFeed, type VideoClip } from "../../../lib/videosApi";
+import { getFriendsPlayingGame, type FriendsPlayingData } from "../../../lib/followsApi";
+import FriendsPlayingTag from "../../components/friends-playing-tag";
 
 export default function GameDetailPage() {
   const params = useParams();
   const gameId = params.gameId as string;
   const [game, setGame] = useState<Game | null>(null);
   const [clips, setClips] = useState<VideoClip[]>([]);
+  const [friendsPlaying, setFriendsPlaying] = useState<FriendsPlayingData | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    // Get current user ID
+    const userId = localStorage.getItem("currentUserId");
+    setCurrentUserId(userId);
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -31,6 +41,22 @@ export default function GameDetailPage() {
     }
     load();
   }, [gameId]);
+
+  // Fetch friends playing data
+  useEffect(() => {
+    async function loadFriendsPlaying() {
+      if (!currentUserId || !gameId) return;
+
+      try {
+        const data = await getFriendsPlayingGame(gameId, currentUserId);
+        setFriendsPlaying(data);
+      } catch (error) {
+        console.error("Failed to fetch friends playing data:", error);
+      }
+    }
+
+    loadFriendsPlaying();
+  }, [currentUserId, gameId]);
 
   if (loading) {
     return (
@@ -56,12 +82,25 @@ export default function GameDetailPage() {
       <div className="max-w-3xl mx-auto px-6 py-12 space-y-8">
         {/* Game header */}
         <div>
-          <h1>{game.title}</h1>
-          <div className="flex gap-3 mt-2 text-sm text-[var(--text-muted)]">
-            <span>{game.platform}</span>
-            <span>&middot;</span>
-            <span>{game.status}</span>
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1">
+              <h1>{game.title}</h1>
+              <div className="flex gap-3 mt-2 text-sm text-[var(--text-muted)]">
+                <span>{game.platform}</span>
+                <span>&middot;</span>
+                <span>{game.status}</span>
+              </div>
+            </div>
+
+            {/* Friends Playing Tag */}
+            {friendsPlaying && friendsPlaying.friends_playing.length > 0 && (
+              <FriendsPlayingTag
+                friends={friendsPlaying.friends_playing}
+                variant="full"
+              />
+            )}
           </div>
+
           {game.description && (
             <p className="mt-4 text-[var(--text-muted)] leading-relaxed">
               {game.description}

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { GameWithDeveloper } from "@/lib/homepageApi";
+import type { FriendPlayingUser } from "@/lib/followsApi";
+import FriendsPlayingTag from "../friends-playing-tag";
 
 interface Props {
   game: GameWithDeveloper;
+  friendsPlaying?: FriendPlayingUser[];
 }
 
 function statusLabel(status: string) {
@@ -40,18 +43,25 @@ function coverGradient(title: string) {
   return `linear-gradient(135deg, hsl(${h1}, 60%, 25%) 0%, hsl(${h2}, 50%, 15%) 100%)`;
 }
 
-export default function GameCard({ game }: Props) {
+export default function GameCard({ game, friendsPlaying }: Props) {
   return (
     <Link href={`/feed?game=${game.game_id}`} className="group block">
       <div className="card !p-0 overflow-hidden transition-transform group-hover:scale-[1.02]">
         {/* Cover image placeholder */}
         <div
-          className="w-full aspect-[16/10] flex items-center justify-center"
+          className="w-full aspect-[16/10] flex items-center justify-center relative"
           style={{ background: coverGradient(game.title) }}
         >
           <span className="text-3xl font-bold text-white/20 select-none">
             {game.title.charAt(0)}
           </span>
+
+          {/* Friends Playing Tag - positioned in top right corner */}
+          {friendsPlaying && friendsPlaying.length > 0 && (
+            <div className="absolute top-2 right-2">
+              <FriendsPlayingTag friends={friendsPlaying} variant="compact" />
+            </div>
+          )}
         </div>
 
         <div className="p-4 space-y-2">
