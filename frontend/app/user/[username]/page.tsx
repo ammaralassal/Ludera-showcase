@@ -21,7 +21,10 @@ const CURRENT_USER_ID: string | null = null;
 const HEADER_H = 57;
 
 // Social links derived from developer profile fields
-const SOCIAL_META: { key: keyof Pick<DeveloperProfile, "steam_url" | "itch_url" | "twitter_url">; label: string }[] = [
+const SOCIAL_META: {
+  key: keyof Pick<DeveloperProfile, "steam_url" | "itch_url" | "twitter_url">;
+  label: string;
+}[] = [
   { key: "steam_url", label: "Steam" },
   { key: "itch_url", label: "itch.io" },
   { key: "twitter_url", label: "X / Twitter" },
@@ -392,7 +395,8 @@ export default function UserProfilePage() {
         setFollowCounts(counts);
         setGames(gamesData);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Failed to load profile";
+        const msg =
+          err instanceof Error ? err.message : "Failed to load profile";
         if (msg.includes("404") || msg.toLowerCase().includes("not found")) {
           setError("User not found");
         } else {
@@ -552,7 +556,9 @@ export default function UserProfilePage() {
                         borderRadius: "6px",
                         fontSize: "0.75rem",
                         fontWeight: 600,
-                        backgroundColor: isDeveloper ? "#008AFF1a" : "#4CAF501a",
+                        backgroundColor: isDeveloper
+                          ? "#008AFF1a"
+                          : "#4CAF501a",
                         color: isDeveloper ? "#008AFF" : "#4CAF50",
                         border: isDeveloper
                           ? "1px solid #008AFF44"
