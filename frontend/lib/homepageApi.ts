@@ -7,6 +7,7 @@ export interface GameWithDeveloper {
   description: string | null;
   platform: string;
   demo_url: string | null;
+  cover_image_url: string | null;
   status: string;
   created_at: string;
   developer_username: string;
@@ -37,9 +38,10 @@ export interface DeveloperCard {
 }
 
 export interface HomepageData {
-  featured_game: GameWithDeveloper | null;
+  hero_carousel: GameWithDeveloper[];
   trending_clips: ClipWithGame[];
-  featured_games: GameWithDeveloper[];
+  new_and_trending: GameWithDeveloper[];
+  recently_added: GameWithDeveloper[];
   featured_developers: DeveloperCard[];
   categories: string[];
 }

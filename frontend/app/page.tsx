@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { fetchHomepage, type HomepageData } from "@/lib/homepageApi";
-import HeroBanner from "./components/home/HeroBanner";
+import HeroCarousel from "./components/home/HeroCarousel";
 import TrendingClips from "./components/home/TrendingClips";
 import CategoryBrowse from "./components/home/CategoryBrowse";
-import FeaturedGames from "./components/home/FeaturedGames";
+import GameRow from "./components/home/GameRow";
 import FeaturedDevelopers from "./components/home/FeaturedDevelopers";
 
 function SkeletonBlock({ className = "" }: { className?: string }) {
@@ -14,6 +14,19 @@ function SkeletonBlock({ className = "" }: { className?: string }) {
     <div
       className={`animate-pulse rounded-xl bg-[var(--bg-secondary)] ${className}`}
     />
+  );
+}
+
+function GameRowSkeleton() {
+  return (
+    <div>
+      <SkeletonBlock className="w-48 h-7 mb-4" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <SkeletonBlock key={i} className="aspect-[2/3]" />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -31,6 +44,9 @@ function LoadingSkeleton() {
           ))}
         </div>
       </div>
+      {/* Two game rows */}
+      <GameRowSkeleton />
+      <GameRowSkeleton />
       {/* Categories skeleton */}
       <div>
         <SkeletonBlock className="w-48 h-7 mb-4" />
@@ -40,12 +56,12 @@ function LoadingSkeleton() {
           ))}
         </div>
       </div>
-      {/* Games grid skeleton */}
+      {/* Devs skeleton */}
       <div>
-        <SkeletonBlock className="w-40 h-7 mb-4" />
+        <SkeletonBlock className="w-56 h-7 mb-4" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <SkeletonBlock key={i} className="h-[240px]" />
+            <SkeletonBlock key={i} className="h-[140px]" />
           ))}
         </div>
       </div>
@@ -89,17 +105,30 @@ export default function Home() {
 
   return (
     <div className="max-w-[1400px] mx-auto px-6 md:px-12 py-8 space-y-12">
-      {/* Hero */}
-      {data.featured_game && <HeroBanner game={data.featured_game} />}
+      {/* Hero carousel */}
+      {data.hero_carousel.length > 0 && (
+        <HeroCarousel games={data.hero_carousel} />
+      )}
 
       {/* Trending Clips */}
       <TrendingClips clips={data.trending_clips} />
 
+      {/* New & Trending */}
+      <GameRow
+        title="New & Trending"
+        subtitle="Most-watched picks from the latest indie drops"
+        games={data.new_and_trending}
+      />
+
+      {/* Recently Added */}
+      <GameRow
+        title="Recently Added"
+        subtitle="Fresh on Ludera this week"
+        games={data.recently_added}
+      />
+
       {/* Browse by Category */}
       <CategoryBrowse categories={data.categories} />
-
-      {/* Featured Games */}
-      <FeaturedGames games={data.featured_games} />
 
       {/* Featured Developers */}
       <FeaturedDevelopers developers={data.featured_developers} />

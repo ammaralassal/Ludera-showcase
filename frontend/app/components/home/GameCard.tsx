@@ -32,7 +32,7 @@ function statusColor(status: string) {
   }
 }
 
-// Deterministic gradient from title string
+// Deterministic gradient from title string (cover-image fallback)
 function coverGradient(title: string) {
   let hash = 0;
   for (let i = 0; i < title.length; i++) {
@@ -44,47 +44,72 @@ function coverGradient(title: string) {
 }
 
 export default function GameCard({ game, friendsPlaying }: Props) {
-  return (
-    <Link href={`/feed?game=${game.game_id}`} className="group block">
-      <div className="card !p-0 overflow-hidden transition-transform group-hover:scale-[1.02]">
-        {/* Cover image placeholder */}
-        <div
-          className="w-full aspect-[16/10] flex items-center justify-center relative"
-          style={{ background: coverGradient(game.title) }}
-        >
-          <span className="text-3xl font-bold text-white/20 select-none">
-            {game.title.charAt(0)}
-          </span>
+  const hasCover = !!game.cover_image_url;
 
-          {/* Friends Playing Tag - positioned in top right corner */}
+  return (
+    <Link href={`/game/${game.game_id}`} className="group block">
+      <div className="card !p-0 overflow-hidden transition-transform group-hover:scale-[1.02]">
+        {/* 2:3 portrait cover */}
+        <div
+          className="relative w-full overflow-hidden"
+          style={{ aspectRatio: "2 / 3" }}
+        >
+          {hasCover ? (
+            <img
+              src={game.cover_image_url!}
+              alt={game.title}
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          ) : (
+            <div
+              className="absolute inset-0 flex items-center justify-center"
+              style={{ background: coverGradient(game.title) }}
+            >
+              <span className="text-5xl font-bold text-white/20 select-none">
+                {game.title.charAt(0)}
+              </span>
+            </div>
+          )}
+
+          {/* Friends Playing Tag (top-right) */}
           {friendsPlaying && friendsPlaying.length > 0 && (
             <div className="absolute top-2 right-2">
               <FriendsPlayingTag friends={friendsPlaying} variant="compact" />
             </div>
           )}
-        </div>
 
-        <div className="p-4 space-y-2">
-          <h3 className="text-sm font-semibold truncate">{game.title}</h3>
-          <p className="text-xs text-[var(--text-muted)] truncate">
-            {game.studio_name ?? game.developer_username}
-          </p>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2 py-0.5 rounded-full bg-[var(--bg-elevated)] text-xs text-[var(--text-muted)]">
-              {game.platform}
-            </span>
+          {/* Bottom chip row over a soft gradient for legibility */}
+          <div
+            className="absolute bottom-0 left-0 right-0 px-3 pt-8 pb-3 flex flex-wrap items-center gap-1.5"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.7) 100%)",
+            }}
+          >
             <span
-              className={`px-2 py-0.5 rounded-full text-xs text-white ${statusColor(game.status)}`}
+              className={`px-2 py-0.5 rounded-full text-[0.65rem] font-medium text-white ${statusColor(
+                game.status,
+              )}`}
             >
               {statusLabel(game.status)}
             </span>
             {game.clip_count > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-[var(--accent-primary)]/20 text-xs text-[var(--accent-primary)]">
+              <span className="px-2 py-0.5 rounded-full bg-[var(--accent-primary)]/90 text-[0.65rem] font-medium text-white">
                 {game.clip_count} clip{game.clip_count !== 1 ? "s" : ""}
               </span>
             )}
           </div>
+        </div>
+
+        {/* Title + studio + platform */}
+        <div className="p-3 space-y-1">
+          <h3 className="text-sm font-semibold truncate">{game.title}</h3>
+          <p className="text-xs text-[var(--text-muted)] truncate">
+            {game.studio_name ?? game.developer_username}
+            <span className="mx-1.5 opacity-50">·</span>
+            <span>{game.platform}</span>
+          </p>
         </div>
       </div>
     </Link>

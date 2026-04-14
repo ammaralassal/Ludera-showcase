@@ -7,6 +7,7 @@ export interface Game {
   description: string | null;
   platform: string;
   demo_url: string | null;
+  cover_image_url: string | null;
   status: string;
   created_at: string;
   approval_status: string;
@@ -18,6 +19,7 @@ export interface GameCreate {
   description?: string;
   platform: string;
   demo_url?: string;
+  cover_image_url?: string;
   status?: string;
 }
 
@@ -89,6 +91,7 @@ export interface GameSearchResult {
   description: string | null;
   platform: string;
   demo_url: string | null;
+  cover_image_url: string | null;
   status: string;
   created_at: string;
   developer_username: string;

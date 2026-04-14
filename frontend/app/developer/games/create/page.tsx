@@ -15,6 +15,7 @@ export default function CreateGamePage() {
     platform: "",
     description: "",
     demo_url: "",
+    cover_image_url: "",
   });
 
   const handleChange = (
@@ -43,6 +44,7 @@ export default function CreateGamePage() {
         platform: formData.platform,
         description: formData.description || undefined,
         demo_url: formData.demo_url || undefined,
+        cover_image_url: formData.cover_image_url || undefined,
       });
 
       localStorage.setItem("game_id", game.game_id);
@@ -208,6 +210,22 @@ export default function CreateGamePage() {
               onChange={handleChange}
               placeholder="https://example.com/demo"
             />
+          </div>
+
+          <div>
+            <label htmlFor="cover_image_url">Cover Image URL</label>
+            <input
+              id="cover_image_url"
+              name="cover_image_url"
+              type="url"
+              value={formData.cover_image_url}
+              onChange={handleChange}
+              placeholder="https://picsum.photos/seed/my-game/600/900"
+            />
+            <span className="text-xs text-[var(--text-muted)] mt-1 block">
+              Optional &mdash; portrait (2:3) image works best. Leave blank for a
+              generated placeholder.
+            </span>
           </div>
 
           <button
