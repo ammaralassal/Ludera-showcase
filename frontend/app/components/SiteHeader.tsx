@@ -66,9 +66,6 @@ export default function SiteHeader() {
         <Link href="/feed" style={navLinkStyle}>
           Feed
         </Link>
-        <Link href="/game/test" style={navLinkStyle}>
-          Game Demo
-        </Link>
         {devUsername && (
           <Link href={`/dev/${devUsername}`} style={navLinkStyle}>
             My Profile

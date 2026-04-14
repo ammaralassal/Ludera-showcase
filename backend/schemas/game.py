@@ -22,6 +22,10 @@ class GameResponse(BaseModel):
     approval_status: str
     rejection_reason: str | None = None
     created_at: datetime
+    # Populated only by GET /games/{id} (joined from User + DeveloperProfile);
+    # other endpoints leave these None.
+    developer_username: str | None = None
+    studio_name: str | None = None
 
     class Config:
         from_attributes = True

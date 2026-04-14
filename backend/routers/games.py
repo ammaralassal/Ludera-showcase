@@ -201,18 +201,28 @@ def get_game(
     x_developer_id: str | None = Header(default=None, alias="X-Developer-Id"),
     db: Session = Depends(get_db),
 ) -> GameResponse:
-    """Get a single game by ID.
+    """Get a single game by ID, with the owning developer's username and
+    studio name joined in so the detail page can render dev attribution
+    without a second round trip.
 
     Approved games are public. Non-approved games are only visible to the
     owning developer — a 404 is returned otherwise so we do not leak
     existence of pending/rejected games.
     """
-    game = db.query(Game).filter(Game.game_id == game_id).first()
-    if game is None:
+    row = (
+        db.query(Game, User, DeveloperProfile)
+        .join(User, Game.developer_id == User.user_id)
+        .outerjoin(DeveloperProfile, DeveloperProfile.user_id == User.user_id)
+        .filter(Game.game_id == game_id)
+        .first()
+    )
+    if row is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Game not found.",
         )
+
+    game, user, profile = row
 
     if game.approval_status != "approved":
         is_owner = False
@@ -227,4 +237,18 @@ def get_game(
                 detail="Game not found.",
             )
 
-    return game
+    return GameResponse(
+        game_id=game.game_id,
+        developer_id=game.developer_id,
+        title=game.title,
+        description=game.description,
+        platform=game.platform,
+        demo_url=game.demo_url,
+        cover_image_url=game.cover_image_url,
+        status=game.status,
+        approval_status=game.approval_status,
+        rejection_reason=game.rejection_reason,
+        created_at=game.created_at,
+        developer_username=user.username,
+        studio_name=profile.studio_name if profile else None,
+    )

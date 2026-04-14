@@ -12,6 +12,10 @@ export interface Game {
   created_at: string;
   approval_status: string;
   rejection_reason: string | null;
+  /** Populated by GET /games/{id}; null on list/create/resubmit responses. */
+  developer_username: string | null;
+  /** Populated by GET /games/{id}; null on list/create/resubmit responses. */
+  studio_name: string | null;
 }
 
 export interface GameCreate {
