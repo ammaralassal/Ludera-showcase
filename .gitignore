@@ -54,6 +54,5 @@ dist/
 build/
 .next/
 
-
-  localStorage.removeItem("developer_id");                            
-  localStorage.removeItem("developer_username"); 
+# TypeScript incremental build cache
+*.tsbuildinfo
