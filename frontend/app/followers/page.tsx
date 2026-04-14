@@ -93,7 +93,7 @@ export default function FollowersPage() {
             {followers.map((user) => (
               <Link
                 key={user.user_id}
-                href={`/dev/${user.username}`}
+                href={`/user/${user.username}`}
                 className="card block hover:bg-[var(--bg-elevated)] transition-colors"
               >
                 <div className="flex items-center justify-between">

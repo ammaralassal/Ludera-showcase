@@ -49,7 +49,7 @@ export default function HeroBanner({ game }: Props) {
         <p className="text-[var(--text-muted)] text-sm mb-1">
           by{" "}
           <Link
-            href={`/dev/${game.developer_username}`}
+            href={`/user/${game.developer_username}`}
             className="text-[var(--accent-primary)] hover:underline"
           >
             {game.studio_name ?? game.developer_username}

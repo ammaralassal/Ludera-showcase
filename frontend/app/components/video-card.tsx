@@ -111,7 +111,7 @@ export default function VideoCard({
                 </h2>
 
                 <Link
-                  href={`/dev/${video.developerUsername}`}
+                  href={`/user/${video.developerUsername}`}
                   className="text-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)] transition-colors font-medium"
                 >
                   @{video.developerName}

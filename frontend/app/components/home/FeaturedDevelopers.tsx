@@ -15,7 +15,7 @@ export default function FeaturedDevelopers({ developers }: Props) {
         {developers.map((dev) => (
           <Link
             key={dev.user_id}
-            href={`/dev/${dev.username}`}
+            href={`/user/${dev.username}`}
             className="group block"
           >
             <div className="card flex items-start gap-4 transition-transform group-hover:scale-[1.02]">

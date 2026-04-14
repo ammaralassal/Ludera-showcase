@@ -91,7 +91,7 @@ export default function GameDetailsModal({
         <div className="p-6 pb-0">
           <h2 className="text-2xl font-semibold">{game.gameTitle}</h2>
           <Link
-            href={`/dev/${game.developerUsername}`}
+            href={`/user/${game.developerUsername}`}
             className="text-[var(--text-muted)] hover:text-[var(--accent-primary)] transition-colors"
             onClick={onClose}
           >
