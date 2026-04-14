@@ -135,7 +135,12 @@ def seed_homepage_data(db: Session) -> None:
     for i, gdata in enumerate(_GAMES):
         gid = uuid.uuid4()
         game_ids.append(gid)
-        db.add(Game(game_id=gid, developer_id=user_ids[dev_index[i]], **gdata))
+        db.add(Game(
+            game_id=gid,
+            developer_id=user_ids[dev_index[i]],
+            approval_status="approved",
+            **gdata,
+        ))
 
     db.flush()
 

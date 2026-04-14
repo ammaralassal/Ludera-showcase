@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from db.database import SessionLocal, engine
 from db.base import Base
 from db.deps import get_db
+from db.migrations import run_migrations
 
 # Import all models to register them with Base (order matters for FK resolution)
 from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile  # noqa: F401
@@ -20,6 +21,7 @@ from models import user, game, role, follows, user_roles, users_game_list, video
 # Routers
 from routers import videos as videos_router
 from routers import profiles, users, games, homepage, follows
+from routers import admin as admin_router
 
 from seed import seed_homepage_data
 
@@ -43,6 +45,7 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
+        run_migrations(db)
         seed_roles(db)
         seed_homepage_data(db)
     finally:
@@ -95,3 +98,4 @@ app.include_router(users.router)
 app.include_router(games.router)
 app.include_router(homepage.router)
 app.include_router(follows.router)
+app.include_router(admin_router.router)

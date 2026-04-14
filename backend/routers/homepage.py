@@ -89,11 +89,12 @@ def get_homepage(db: Session = Depends(get_db)) -> HomepageResponse:
     )
     clip_counts: dict = {gid: cnt for gid, cnt in clip_counts_q}
 
-    # ── Featured games (8 newest) ────────────────────────────────────────
+    # ── Featured games (8 newest approved) ───────────────────────────────
     game_rows = (
         db.query(Game, User, DeveloperProfile)
         .join(User, Game.developer_id == User.user_id)
         .outerjoin(DeveloperProfile, DeveloperProfile.user_id == User.user_id)
+        .filter(Game.approval_status == "approved")
         .order_by(Game.created_at.desc())
         .limit(8)
         .all()

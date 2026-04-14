@@ -31,7 +31,22 @@ from sqlalchemy.orm import Session
 
 from db.deps import get_db
 from models.user_roles import UserRole
-from models.video_clip import VideoClip, CLIP_STATUS_UPLOADING, CLIP_STATUS_ACTIVE, CLIP_STATUS_DELETED
+from models.video_clip import (
+    VideoClip,
+    CLIP_STATUS_UPLOADING,
+    CLIP_STATUS_ACTIVE,
+    CLIP_STATUS_DELETED,
+    CLIP_STATUS_PENDING_APPROVAL,
+    CLIP_STATUS_REJECTED,
+)
+
+# Statuses the owning developer should see on their portal.
+# Excludes UPLOADING (in-flight) and DELETED (soft-deleted).
+DEV_VISIBLE_CLIP_STATUSES = (
+    CLIP_STATUS_ACTIVE,
+    CLIP_STATUS_PENDING_APPROVAL,
+    CLIP_STATUS_REJECTED,
+)
 from models.game import Game
 from schemas.video_clip import VideoClipListResponse, VideoClipResponse
 from services import s3 as s3_service
@@ -226,6 +241,12 @@ async def upload_clip(
             ),
         )
 
+    if game.approval_status != "approved":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Game must be approved before uploading clips.",
+        )
+
     # ------------------------------------------------------------------
     # 2. Validate the uploaded file (MIME, extension, size, duration).
     # ------------------------------------------------------------------
@@ -274,7 +295,7 @@ async def upload_clip(
     # ------------------------------------------------------------------
     clip.s3_key = s3_key
     clip.playback_url = playback_url
-    clip.status = CLIP_STATUS_ACTIVE
+    clip.status = CLIP_STATUS_PENDING_APPROVAL
     db.commit()
     db.refresh(clip)
 
@@ -299,8 +320,9 @@ async def upload_clip(
     response_model=VideoClipListResponse,
     summary="List developer's clips",
     description=(
-        "Returns all active gameplay clips uploaded by the authenticated "
-        "developer, optionally filtered by game.  "
+        "Returns gameplay clips uploaded by the authenticated developer — "
+        "including clips pending approval or rejected — optionally filtered "
+        "by game.  Excludes uploading (in-flight) and soft-deleted clips.  "
         "**Requires Developer role.**"
     ),
 )
@@ -309,12 +331,12 @@ def list_clips(
     developer_id: UUID = Depends(require_developer),
     db: Session = Depends(get_db),
 ) -> VideoClipListResponse:
-    """Return all active clips for the authenticated developer."""
+    """Return owned clips (active, pending_approval, rejected) for the developer."""
     query = (
         db.query(VideoClip)
         .filter(
             VideoClip.developer_id == developer_id,
-            VideoClip.status == CLIP_STATUS_ACTIVE,
+            VideoClip.status.in_(DEV_VISIBLE_CLIP_STATUSES),
         )
     )
     if game_id is not None:

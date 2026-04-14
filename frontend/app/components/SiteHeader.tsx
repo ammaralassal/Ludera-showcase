@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 
 const navLinkStyle = {
@@ -12,6 +12,11 @@ const navLinkStyle = {
 
 export default function SiteHeader() {
   const [devOpen, setDevOpen] = useState(false);
+  const [devUsername, setDevUsername] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDevUsername(localStorage.getItem("developer_username"));
+  }, []);
 
   return (
     <header
@@ -52,6 +57,11 @@ export default function SiteHeader() {
         <Link href="/game/test" style={navLinkStyle}>
           Game Demo
         </Link>
+        {devUsername && (
+          <Link href={`/dev/${devUsername}`} style={navLinkStyle}>
+            My Profile
+          </Link>
+        )}
 
         {/* Developer dropdown */}
         <div
@@ -180,13 +190,9 @@ export default function SiteHeader() {
       </nav>
 
       <div style={{ marginLeft: "auto" }}>
-        <button
-          className="btn btn-secondary btn-sm"
-          style={{ cursor: "default", opacity: 0.6 }}
-          disabled
-        >
-          Sign In
-        </button>
+        <Link href="/admin/moderation" className="btn btn-secondary btn-sm">
+          Admin
+        </Link>
       </div>
     </header>
   );

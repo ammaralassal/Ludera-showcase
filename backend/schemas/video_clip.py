@@ -24,6 +24,7 @@ class VideoClipResponse(BaseModel):
     file_size_bytes: int
     duration_seconds: int | None
     status: str
+    rejection_reason: str | None = None
     uploaded_at: datetime
 
     class Config:

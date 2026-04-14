@@ -27,6 +27,7 @@ export interface VideoClip {
   file_size_bytes: number;
   duration_seconds: number | null;
   status: string;
+  rejection_reason: string | null;
   uploaded_at: string;
 }
 

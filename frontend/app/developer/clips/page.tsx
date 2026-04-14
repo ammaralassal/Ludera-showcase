@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import VideoUploader from "../../../components/VideoUploader";
 import {
   listClips,
@@ -9,6 +10,7 @@ import {
   formatBytes,
   formatDuration,
 } from "../../../lib/videosApi";
+import { getGame } from "../../../lib/gamesApi";
 
 const LS_DEVELOPER_ID = "developer_id";
 const LS_GAME_ID = "game_id";
@@ -16,6 +18,7 @@ const LS_GAME_ID = "game_id";
 export default function DeveloperClipsPage() {
   const [developerId, setDeveloperId] = useState<string | null>(null);
   const [gameId, setGameId] = useState<string | null>(null);
+  const [gameApprovalStatus, setGameApprovalStatus] = useState<string | null>(null);
   const [clips, setClips] = useState<VideoClip[]>([]);
   const [loadingClips, setLoadingClips] = useState(false);
   const [clipsError, setClipsError] = useState<string | null>(null);
@@ -27,6 +30,11 @@ export default function DeveloperClipsPage() {
     const gmId = localStorage.getItem(LS_GAME_ID);
     setDeveloperId(devId);
     setGameId(gmId);
+    if (gmId) {
+      getGame(gmId)
+        .then((g) => setGameApprovalStatus(g.approval_status))
+        .catch(() => {});
+    }
   }, []);
 
   const loadClips = useCallback(async () => {
@@ -37,9 +45,7 @@ export default function DeveloperClipsPage() {
       const data = await listClips(developerId, gameId);
       setClips(data.items);
     } catch (err) {
-      setClipsError(
-        err instanceof Error ? err.message : "Failed to load clips.",
-      );
+      setClipsError(err instanceof Error ? err.message : "Failed to load clips.");
     } finally {
       setLoadingClips(false);
     }
@@ -57,12 +63,7 @@ export default function DeveloperClipsPage() {
   const handleDelete = useCallback(
     async (clipId: string) => {
       if (!developerId) return;
-      if (
-        !confirm(
-          "Remove this clip from your portal? The file will be soft-deleted.",
-        )
-      )
-        return;
+      if (!confirm("Remove this clip? The file will be soft-deleted.")) return;
       setDeletingId(clipId);
       try {
         await deleteClip(developerId, clipId);
@@ -77,108 +78,128 @@ export default function DeveloperClipsPage() {
   );
 
   if (!developerId || !gameId) {
-    return <AccessDenied />;
+    return (
+      <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--bg-primary)", padding: "32px 16px" }}>
+        <div style={{ maxWidth: "360px", textAlign: "center" }}>
+          <div style={{ fontSize: "2rem", marginBottom: "16px" }}>🔒</div>
+          <h2 style={{ margin: "0 0 8px", color: "var(--text-primary)" }}>Access Restricted</h2>
+          <p style={{ color: "var(--text-muted)", fontSize: "0.875rem", marginBottom: "24px" }}>
+            You need a developer account to access this page.
+          </p>
+          <Link href="/dev/create" className="btn btn-primary">Create Developer Profile</Link>
+        </div>
+      </main>
+    );
   }
 
+  const isApproved = gameApprovalStatus === "approved";
+
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-gray-950 py-12 px-4">
-      <div className="max-w-3xl mx-auto space-y-10">
-        {}
-        <header className="space-y-2">
-          <div className="flex items-center gap-2 text-xs font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
+    <main style={{ minHeight: "100vh", backgroundColor: "var(--bg-primary)", padding: "48px 16px" }}>
+      <div style={{ maxWidth: "720px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "32px" }}>
+
+        {/* Header */}
+        <header>
+          <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.75rem", fontWeight: 600, color: "var(--accent-primary)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "8px" }}>
             <span>Developer Portal</span>
-            <ChevronRightIcon className="h-3 w-3" />
+            <ChevronRightIcon />
             <span>Gameplay Clips</span>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-            Gameplay Clips
-          </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Upload short MP4 clips (max&nbsp;50&nbsp;MB, max&nbsp;2&nbsp;min) to
-            showcase your game in the portal. Clips are stored securely on AWS
-            S3 and streamed via a CDN.
+          <h1 style={{ margin: "0 0 6px", color: "var(--text-primary)" }}>Gameplay Clips</h1>
+          <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "0.875rem" }}>
+            Upload short MP4 clips (max 50 MB, max 2 min) to showcase your game on the platform.
           </p>
         </header>
 
-        {}
-        <section className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
+        {/* Approval notice */}
+        {gameApprovalStatus && !isApproved && (
+          <div style={{ borderRadius: "12px", border: "1px solid #FFB40044", backgroundColor: "#FFB40010", padding: "16px 20px" }}>
+            <p style={{ margin: "0 0 4px", fontSize: "0.875rem", fontWeight: 600, color: "#FFB400" }}>
+              {gameApprovalStatus === "pending_approval" ? "⏳ Awaiting Approval" : "❌ Game Rejected"}
+            </p>
+            <p style={{ margin: 0, fontSize: "0.8125rem", color: "#FFB40099" }}>
+              {gameApprovalStatus === "pending_approval"
+                ? "Your game is pending platform review. Clip uploads will be enabled once an admin approves it."
+                : "Your game was rejected. Visit your developer profile to view the reason and resubmit."}
+            </p>
+          </div>
+        )}
+
+        {/* Upload section */}
+        <section style={{ borderRadius: "12px", border: "1px solid var(--bg-elevated)", backgroundColor: "var(--bg-secondary)", padding: "24px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
+            <h2 style={{ margin: 0, fontSize: "1rem", fontWeight: 600, color: "var(--text-primary)" }}>
               Upload a new clip
             </h2>
-            {!showUploader && (
-              <button
-                onClick={() => setShowUploader(true)}
-                className="flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2 transition-colors duration-150"
-              >
-                <PlusIcon className="h-4 w-4" />
+            {!showUploader && isApproved && (
+              <button onClick={() => setShowUploader(true)} className="btn btn-primary btn-sm" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <PlusIcon />
                 New clip
               </button>
             )}
           </div>
 
-          {showUploader ? (
+          {!isApproved ? (
+            <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-muted)" }}>
+              Clip uploads are available once your game is approved.
+            </p>
+          ) : showUploader ? (
             <>
-              <VideoUploader
-                developerId={developerId}
-                gameId={gameId}
-                onSuccess={handleUploadSuccess}
-              />
+              <VideoUploader developerId={developerId} gameId={gameId} onSuccess={handleUploadSuccess} />
               <button
                 onClick={() => setShowUploader(false)}
-                className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                style={{ marginTop: "12px", fontSize: "0.8125rem", color: "var(--text-muted)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
               >
                 Cancel
               </button>
             </>
           ) : (
-            <p className="text-sm text-gray-400 dark:text-gray-500">
-              Click &ldquo;New clip&rdquo; to open the upload interface.
+            <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-muted)" }}>
+              Click "New clip" to open the upload interface.
             </p>
           )}
         </section>
 
-        {}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
-              Your clips
-              {clips.length > 0 && (
-                <span className="ml-2 text-sm font-normal text-gray-400">
-                  ({clips.length})
-                </span>
-              )}
+        {/* Clips list */}
+        <section style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <h2 style={{ margin: 0, fontSize: "1rem", fontWeight: 600, color: "var(--text-primary)" }}>
+              Your clips{clips.length > 0 && <span style={{ fontWeight: 400, color: "var(--text-muted)", marginLeft: "8px" }}>({clips.length})</span>}
             </h2>
             <button
               onClick={() => void loadClips()}
               disabled={loadingClips}
-              className="text-xs text-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300 disabled:opacity-50"
+              style={{ fontSize: "0.8125rem", color: "var(--accent-primary)", background: "none", border: "none", cursor: "pointer", opacity: loadingClips ? 0.5 : 1 }}
             >
               {loadingClips ? "Refreshing…" : "Refresh"}
             </button>
           </div>
 
           {clipsError && (
-            <div
-              role="alert"
-              className="p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300"
-            >
+            <div style={{ padding: "12px 16px", borderRadius: "8px", backgroundColor: "#ef444420", border: "1px solid #ef444440", fontSize: "0.875rem", color: "#f87171" }}>
               {clipsError}
             </div>
           )}
 
           {loadingClips && clips.length === 0 && (
-            <div className="py-12 text-center text-sm text-gray-400">
-              Loading clips…
-            </div>
+            <p style={{ textAlign: "center", color: "var(--text-muted)", fontSize: "0.875rem", padding: "48px 0" }}>Loading clips…</p>
           )}
 
           {!loadingClips && clips.length === 0 && !clipsError && (
-            <EmptyState onUpload={() => setShowUploader(true)} />
+            <div style={{ textAlign: "center", padding: "64px 0", display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" }}>
+              <FilmIcon />
+              <p style={{ margin: 0, fontSize: "0.875rem", fontWeight: 500, color: "var(--text-muted)" }}>No clips yet</p>
+              <p style={{ margin: 0, fontSize: "0.8125rem", color: "var(--text-muted)", opacity: 0.7 }}>Upload your first gameplay clip to showcase your game.</p>
+              {isApproved && (
+                <button onClick={() => setShowUploader(true)} style={{ marginTop: "8px", fontSize: "0.875rem", fontWeight: 600, color: "var(--accent-primary)", background: "none", border: "none", cursor: "pointer" }}>
+                  Upload a clip
+                </button>
+              )}
+            </div>
           )}
 
           {clips.length > 0 && (
-            <ul className="space-y-4">
+            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
               {clips.map((clip) => (
                 <ClipCard
                   key={clip.clip_id}
@@ -195,131 +216,76 @@ export default function DeveloperClipsPage() {
   );
 }
 
-function ClipCard({
-  clip,
-  deleting,
-  onDelete,
-}: {
-  clip: VideoClip;
-  deleting: boolean;
-  onDelete: () => void;
-}) {
+const STATUS_BADGE: Record<string, { label: string; color: string; bg: string }> = {
+  pending_approval: { label: "Pending review", color: "#FFB400", bg: "#FFB40020" },
+  rejected: { label: "Rejected", color: "#f87171", bg: "#ef444420" },
+  active: { label: "Live", color: "#4ade80", bg: "#22c55e20" },
+};
+
+function ClipCard({ clip, deleting, onDelete }: { clip: VideoClip; deleting: boolean; onDelete: () => void }) {
   const [expanded, setExpanded] = useState(false);
+  const badge = STATUS_BADGE[clip.status];
 
   return (
-    <li className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 overflow-hidden">
-      {/* Header row */}
-      <div className="flex items-center gap-4 p-4">
-        {/* Thumbnail button */}
+    <li style={{ borderRadius: "12px", border: "1px solid var(--bg-elevated)", backgroundColor: "var(--bg-secondary)", overflow: "hidden" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "16px", padding: "16px" }}>
+        {/* Thumbnail */}
         <button
           onClick={() => setExpanded((v) => !v)}
           aria-label={expanded ? "Collapse preview" : "Expand preview"}
-          className="w-24 h-14 rounded-lg bg-gray-900 flex-shrink-0 overflow-hidden relative group"
+          style={{ width: "96px", height: "56px", borderRadius: "8px", backgroundColor: "var(--bg-elevated)", flexShrink: 0, overflow: "hidden", position: "relative", border: "none", cursor: "pointer" }}
         >
-          <video
-            src={clip.playback_url}
-            className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
-            preload="none"
-            muted
-          />
-          <span className="absolute inset-0 flex items-center justify-center text-white">
-            {expanded ? (
-              <CollapseIcon className="h-5 w-5" />
-            ) : (
-              <PlayIcon className="h-5 w-5" />
-            )}
+          <video src={clip.playback_url} style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.8 }} preload="none" muted />
+          <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "white" }}>
+            {expanded ? <CollapseIcon /> : <PlayIcon />}
           </span>
         </button>
 
         {/* Info */}
-        <div className="flex-1 min-w-0">
-          <p className="font-medium text-gray-900 dark:text-gray-100 truncate">
-            {clip.title}
-          </p>
-          <p className="text-xs text-gray-400 mt-0.5">
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+            <p style={{ margin: 0, fontWeight: 500, color: "var(--text-primary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {clip.title}
+            </p>
+            {badge && (
+              <span style={{ flexShrink: 0, padding: "2px 8px", borderRadius: "999px", fontSize: "0.6875rem", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em", color: badge.color, backgroundColor: badge.bg }}>
+                {badge.label}
+              </span>
+            )}
+          </div>
+          <p style={{ margin: 0, fontSize: "0.75rem", color: "var(--text-muted)" }}>
             {formatBytes(clip.file_size_bytes)}
-            {clip.duration_seconds !== null &&
-              ` · ${formatDuration(clip.duration_seconds)}`}
+            {clip.duration_seconds !== null && ` · ${formatDuration(clip.duration_seconds)}`}
             {" · "}
             {new Date(clip.uploaded_at).toLocaleDateString()}
           </p>
         </div>
 
-        {/* Actions */}
+        {/* Delete */}
         <button
           onClick={onDelete}
           disabled={deleting}
           aria-label="Delete clip"
-          className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 transition-colors"
+          style={{ padding: "8px", borderRadius: "8px", color: "var(--text-muted)", background: "none", border: "none", cursor: "pointer", opacity: deleting ? 0.5 : 1, flexShrink: 0 }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = "#f87171")}
+          onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
         >
-          {deleting ? (
-            <SpinnerIcon className="h-4 w-4 animate-spin" />
-          ) : (
-            <TrashIcon className="h-4 w-4" />
-          )}
+          {deleting ? <SpinnerIcon /> : <TrashIcon />}
         </button>
       </div>
 
-      {/* Expanded player */}
+      {clip.status === "rejected" && clip.rejection_reason && (
+        <div style={{ borderTop: "1px solid #ef444440", padding: "10px 16px", backgroundColor: "#ef444410", fontSize: "0.8125rem", color: "#f87171" }}>
+          <strong style={{ fontWeight: 600 }}>Rejection reason:</strong> {clip.rejection_reason}
+        </div>
+      )}
+
       {expanded && (
-        <div className="border-t border-gray-100 dark:border-gray-800 bg-black">
-          <video
-            src={clip.playback_url}
-            controls
-            autoPlay
-            className="w-full max-h-96 object-contain"
-          />
+        <div style={{ borderTop: "1px solid var(--bg-elevated)", backgroundColor: "#000" }}>
+          <video src={clip.playback_url} controls autoPlay style={{ width: "100%", maxHeight: "384px", objectFit: "contain", display: "block" }} />
         </div>
       )}
     </li>
-  );
-}
-
-function EmptyState({ onUpload }: { onUpload: () => void }) {
-  return (
-    <div className="py-16 text-center space-y-3">
-      <FilmIcon className="h-12 w-12 text-gray-300 dark:text-gray-600 mx-auto" />
-      <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-        No clips yet
-      </p>
-      <p className="text-xs text-gray-400">
-        Upload your first gameplay clip to showcase your game.
-      </p>
-      <button
-        onClick={onUpload}
-        className="mt-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
-      >
-        Upload a clip
-      </button>
-    </div>
-  );
-}
-
-function AccessDenied() {
-  return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950 px-4">
-      <div className="max-w-sm text-center space-y-4">
-        <LockIcon className="h-12 w-12 text-red-400 mx-auto" />
-        <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
-          Access Restricted
-        </h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          This page is only accessible to users with the{" "}
-          <strong className="text-gray-700 dark:text-gray-300">
-            Developer
-          </strong>{" "}
-          role.
-          <br />
-          If you are a developer, please sign in to continue.
-        </p>
-        <a
-          href="/"
-          className="inline-block mt-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
-        >
-          Return to home
-        </a>
-      </div>
-    </main>
   );
 }
 
@@ -330,79 +296,15 @@ const iconProps = {
   strokeWidth: 2,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
+  width: 16,
+  height: 16,
   "aria-hidden": true,
 };
 
-function PlusIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} {...iconProps}>
-      <line x1="12" y1="5" x2="12" y2="19" />
-      <line x1="5" y1="12" x2="19" y2="12" />
-    </svg>
-  );
-}
-function PlayIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} {...iconProps}>
-      <polygon points="5 3 19 12 5 21 5 3" />
-    </svg>
-  );
-}
-function CollapseIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} {...iconProps}>
-      <polyline points="4 14 10 14 10 20" />
-      <polyline points="20 10 14 10 14 4" />
-      <line x1="10" y1="14" x2="21" y2="3" />
-      <line x1="3" y1="21" x2="14" y2="10" />
-    </svg>
-  );
-}
-function TrashIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} {...iconProps}>
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
-      <path d="M10 11v6" />
-      <path d="M14 11v6" />
-      <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
-    </svg>
-  );
-}
-function ChevronRightIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} {...iconProps}>
-      <polyline points="9 18 15 12 9 6" />
-    </svg>
-  );
-}
-function FilmIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} {...iconProps}>
-      <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
-      <line x1="7" y1="2" x2="7" y2="22" />
-      <line x1="17" y1="2" x2="17" y2="22" />
-      <line x1="2" y1="12" x2="22" y2="12" />
-      <line x1="2" y1="7" x2="7" y2="7" />
-      <line x1="2" y1="17" x2="7" y2="17" />
-      <line x1="17" y1="17" x2="22" y2="17" />
-      <line x1="17" y1="7" x2="22" y2="7" />
-    </svg>
-  );
-}
-function LockIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} {...iconProps}>
-      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-      <path d="M7 11V7a5 5 0 0110 0v4" />
-    </svg>
-  );
-}
-function SpinnerIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} {...iconProps}>
-      <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
-      <path d="M12 2a10 10 0 0110 10" strokeLinecap="round" />
-    </svg>
-  );
-}
+function PlusIcon() { return <svg {...iconProps}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>; }
+function PlayIcon() { return <svg {...iconProps}><polygon points="5 3 19 12 5 21 5 3" /></svg>; }
+function CollapseIcon() { return <svg {...iconProps}><polyline points="4 14 10 14 10 20" /><polyline points="20 10 14 10 14 4" /><line x1="10" y1="14" x2="21" y2="3" /><line x1="3" y1="21" x2="14" y2="10" /></svg>; }
+function TrashIcon() { return <svg {...iconProps}><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" /></svg>; }
+function ChevronRightIcon() { return <svg {...iconProps}><polyline points="9 18 15 12 9 6" /></svg>; }
+function FilmIcon() { return <svg {...{ ...iconProps, width: 40, height: 40, stroke: "var(--text-muted)", opacity: 0.4 }}><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" /><line x1="7" y1="2" x2="7" y2="22" /><line x1="17" y1="2" x2="17" y2="22" /><line x1="2" y1="12" x2="22" y2="12" /><line x1="2" y1="7" x2="7" y2="7" /><line x1="2" y1="17" x2="7" y2="17" /><line x1="17" y1="17" x2="22" y2="17" /><line x1="17" y1="7" x2="22" y2="7" /></svg>; }
+function SpinnerIcon() { return <svg {...iconProps} className="animate-spin"><circle cx="12" cy="12" r="10" strokeOpacity="0.25" /><path d="M12 2a10 10 0 0110 10" strokeLinecap="round" /></svg>; }

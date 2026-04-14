@@ -9,6 +9,8 @@ from db.base import Base
 CLIP_STATUS_UPLOADING = "uploading"
 CLIP_STATUS_ACTIVE = "active"
 CLIP_STATUS_DELETED = "deleted"
+CLIP_STATUS_PENDING_APPROVAL = "pending_approval"
+CLIP_STATUS_REJECTED = "rejected"
 
 
 class VideoClip(Base):
@@ -55,6 +57,7 @@ class VideoClip(Base):
         String(20),
         nullable=False,
         default="active",
-        comment="'active' | 'deleted'.  Soft-delete flag.",
+        comment="uploading | active | pending_approval | rejected | deleted",
     )
+    rejection_reason = Column(Text, nullable=True)
     uploaded_at = Column(TIMESTAMP, server_default=func.now(), nullable=False)
