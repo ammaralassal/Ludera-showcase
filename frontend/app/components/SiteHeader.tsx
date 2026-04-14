@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -14,8 +14,13 @@ const navLinkStyle = {
 export default function SiteHeader() {
   const [devOpen, setDevOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [devUsername, setDevUsername] = useState<string | null>(null);
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setDevUsername(localStorage.getItem("developer_username"));
+  }, []);
 
   function handleSearchSubmit(e: { preventDefault(): void }) {
     e.preventDefault();
@@ -64,6 +69,11 @@ export default function SiteHeader() {
         <Link href="/game/test" style={navLinkStyle}>
           Game Demo
         </Link>
+        {devUsername && (
+          <Link href={`/dev/${devUsername}`} style={navLinkStyle}>
+            My Profile
+          </Link>
+        )}
 
         {/* Developer dropdown */}
         <div
@@ -239,13 +249,9 @@ export default function SiteHeader() {
       </form>
 
       <div>
-        <button
-          className="btn btn-secondary btn-sm"
-          style={{ cursor: "default", opacity: 0.6 }}
-          disabled
-        >
-          Sign In
-        </button>
+        <Link href="/admin/moderation" className="btn btn-secondary btn-sm">
+          Admin
+        </Link>
       </div>
     </header>
   );

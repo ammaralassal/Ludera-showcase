@@ -9,6 +9,8 @@ export interface Game {
   demo_url: string | null;
   status: string;
   created_at: string;
+  approval_status: string;
+  rejection_reason: string | null;
 }
 
 export interface GameCreate {
@@ -48,8 +50,35 @@ export async function listGames(developerId?: string): Promise<Game[]> {
 }
 
 export async function getGame(gameId: string): Promise<Game> {
-  const res = await fetch(`${API_BASE}/games/${gameId}`);
+  // Forward X-Developer-Id when present so owning developers can still fetch
+  // their own pending/rejected games (public callers get 404 on those).
+  const headers: Record<string, string> = {};
+  if (typeof window !== "undefined") {
+    const devId = window.localStorage.getItem("developer_id");
+    if (devId) headers["X-Developer-Id"] = devId;
+  }
+  const res = await fetch(`${API_BASE}/games/${gameId}`, { headers });
   if (!res.ok) throw new Error(`Game not found (${res.status})`);
+  return res.json() as Promise<Game>;
+}
+
+export async function getMyGames(developerId: string): Promise<Game[]> {
+  const res = await fetch(`${API_BASE}/games/my`, {
+    headers: authHeaders(developerId),
+  });
+  if (!res.ok) throw new Error(`Failed to load your games (${res.status})`);
+  return res.json() as Promise<Game[]>;
+}
+
+export async function resubmitGame(gameId: string, developerId: string): Promise<Game> {
+  const res = await fetch(`${API_BASE}/games/${gameId}/resubmit`, {
+    method: "POST",
+    headers: authHeaders(developerId),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.detail ?? `Failed to resubmit game (${res.status})`);
+  }
   return res.json() as Promise<Game>;
 }
 

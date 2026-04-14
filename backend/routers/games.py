@@ -3,9 +3,12 @@
 
 Endpoints
 ---------
-POST   /games/           Create a new game (requires Developer role).
-GET    /games/           List all games (public, optional developer_id filter).
-GET    /games/{game_id}  Get a single game (public).
+POST   /games/                    Create a new game (requires Developer role).
+GET    /games/                    List approved games (public, optional developer_id filter).
+GET    /games/my                  List the authenticated developer's games (any approval state).
+GET    /games/search              Search approved games by title/platform (public).
+POST   /games/{game_id}/resubmit  Resubmit a rejected game for approval (developer).
+GET    /games/{game_id}           Get a single game (public for approved, owner for pending/rejected).
 """
 
 from __future__ import annotations
@@ -69,7 +72,11 @@ def create_game(
     db: Session = Depends(get_db),
 ) -> GameResponse:
     """Create a new game owned by the authenticated developer."""
-    db_game = Game(developer_id=developer_id, **game_data.model_dump())
+    db_game = Game(
+        developer_id=developer_id,
+        approval_status="pending_approval",
+        **game_data.model_dump(),
+    )
     db.add(db_game)
     db.commit()
     db.refresh(db_game)
@@ -85,11 +92,29 @@ def list_games(
     developer_id: UUID | None = None,
     db: Session = Depends(get_db),
 ) -> list[GameResponse]:
-    """Public: list all games, optionally filtered by developer_id."""
-    query = db.query(Game)
+    """Public: list all approved games, optionally filtered by developer_id."""
+    query = db.query(Game).filter(Game.approval_status == "approved")
     if developer_id is not None:
         query = query.filter(Game.developer_id == developer_id)
     return query.order_by(Game.created_at.desc()).all()
+
+
+@router.get(
+    "/my",
+    response_model=list[GameResponse],
+    summary="List developer's own games",
+)
+def list_my_games(
+    developer_id: UUID = Depends(require_developer),
+    db: Session = Depends(get_db),
+) -> list[GameResponse]:
+    """Developer: list all games owned by the authenticated developer regardless of approval status."""
+    return (
+        db.query(Game)
+        .filter(Game.developer_id == developer_id)
+        .order_by(Game.created_at.desc())
+        .all()
+    )
 
 
 @router.get(
@@ -102,11 +127,12 @@ def search_games(
     platform: str | None = None,
     db: Session = Depends(get_db),
 ) -> list[GameSearchResult]:
-    """Public: search games by title with optional platform filter."""
+    """Public: search approved games by title with optional platform filter."""
     query = (
         db.query(Game, User, DeveloperProfile)
         .join(User, Game.developer_id == User.user_id)
         .outerjoin(DeveloperProfile, DeveloperProfile.user_id == User.user_id)
+        .filter(Game.approval_status == "approved")
     )
     if q:
         query = query.filter(Game.title.ilike(f"%{q}%"))
@@ -132,6 +158,39 @@ def search_games(
     ]
 
 
+@router.post(
+    "/{game_id}/resubmit",
+    response_model=GameResponse,
+    summary="Resubmit a rejected game for approval",
+)
+def resubmit_game(
+    game_id: UUID,
+    developer_id: UUID = Depends(require_developer),
+    db: Session = Depends(get_db),
+) -> GameResponse:
+    """Developer: resubmit a rejected game for admin approval."""
+    game = (
+        db.query(Game)
+        .filter(Game.game_id == game_id, Game.developer_id == developer_id)
+        .first()
+    )
+    if game is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Game not found.",
+        )
+    if game.approval_status != "rejected":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Game is not in rejected state.",
+        )
+    game.approval_status = "pending_approval"
+    game.rejection_reason = None
+    db.commit()
+    db.refresh(game)
+    return game
+
+
 @router.get(
     "/{game_id}",
     response_model=GameResponse,
@@ -139,13 +198,33 @@ def search_games(
 )
 def get_game(
     game_id: UUID,
+    x_developer_id: str | None = Header(default=None, alias="X-Developer-Id"),
     db: Session = Depends(get_db),
 ) -> GameResponse:
-    """Public: get a single game by ID."""
+    """Get a single game by ID.
+
+    Approved games are public. Non-approved games are only visible to the
+    owning developer — a 404 is returned otherwise so we do not leak
+    existence of pending/rejected games.
+    """
     game = db.query(Game).filter(Game.game_id == game_id).first()
     if game is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Game not found.",
         )
+
+    if game.approval_status != "approved":
+        is_owner = False
+        if x_developer_id:
+            try:
+                is_owner = UUID(x_developer_id) == game.developer_id
+            except ValueError:
+                is_owner = False
+        if not is_owner:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Game not found.",
+            )
+
     return game

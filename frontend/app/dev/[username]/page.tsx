@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { listGames, type Game } from "../../../lib/gamesApi";
+import { listGames, getMyGames, resubmitGame, type Game } from "../../../lib/gamesApi";
 import {
   getFollowersCount,
   type FollowersCount,
@@ -36,6 +36,7 @@ export default function ProfilePage() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [resubmittingIds, setResubmittingIds] = useState<Set<string>>(new Set());
 
   // TODO: Replace with actual authentication
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -55,11 +56,9 @@ export default function ProfilePage() {
         }
         const data = await res.json();
         setProfile(data);
-        if (data.user_id) {
-          const gamesList = await listGames(data.user_id);
-          setGames(gamesList);
 
-          // Fetch follower counts
+        // Fetch follower counts
+        if (data.user_id) {
           const counts = await getFollowersCount(data.user_id);
           setFollowersCount(counts);
         }
@@ -73,6 +72,34 @@ export default function ProfilePage() {
     fetchProfile();
   }, [username]);
 
+  // Fetch games once we have both profile and currentUserId resolved.
+  // currentUserId starts as null (not yet read) so we wait until the
+  // localStorage effect has run (currentUserId is a string or explicitly null
+  // from the effect). We track whether the localStorage effect has run with a
+  // separate flag by checking that the profile is loaded.
+  useEffect(() => {
+    if (!profile) return;
+
+    async function fetchGames() {
+      try {
+        let gamesList: Game[];
+        if (currentUserId && currentUserId === profile!.user_id) {
+          gamesList = await getMyGames(currentUserId);
+        } else {
+          gamesList = await listGames(profile!.user_id);
+        }
+        setGames(gamesList);
+      } catch (err) {
+        // Non-fatal — games section will just be empty
+        console.error("Failed to load games:", err);
+      }
+    }
+
+    fetchGames();
+    // We deliberately re-run this when currentUserId changes so that if the
+    // localStorage value loads after the profile, we switch to the authed view.
+  }, [profile, currentUserId]);
+
   const handleFollowChange = async (isFollowing: boolean) => {
     // Update follower count optimistically
     if (followersCount) {
@@ -83,6 +110,87 @@ export default function ProfilePage() {
       });
     }
   };
+
+  const handleResubmit = async (gameId: string) => {
+    if (!currentUserId) return;
+    setResubmittingIds((prev) => new Set(prev).add(gameId));
+    try {
+      const updated = await resubmitGame(gameId, currentUserId);
+      setGames((prev) =>
+        prev.map((g) =>
+          g.game_id === updated.game_id ? updated : g
+        )
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to resubmit game");
+    } finally {
+      setResubmittingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(gameId);
+        return next;
+      });
+    }
+  };
+
+  const isOwnProfile = currentUserId !== null && profile !== null && currentUserId === profile.user_id;
+
+  function ApprovalBadge({ status }: { status: string }) {
+    if (status === "pending_approval") {
+      return (
+        <span
+          style={{
+            display: "inline-block",
+            padding: "2px 8px",
+            borderRadius: "9999px",
+            fontSize: "0.7rem",
+            fontWeight: 600,
+            backgroundColor: "rgba(217, 119, 6, 0.15)",
+            color: "#f59e0b",
+            border: "1px solid rgba(217, 119, 6, 0.4)",
+          }}
+        >
+          Awaiting Review
+        </span>
+      );
+    }
+    if (status === "approved") {
+      return (
+        <span
+          style={{
+            display: "inline-block",
+            padding: "2px 8px",
+            borderRadius: "9999px",
+            fontSize: "0.7rem",
+            fontWeight: 600,
+            backgroundColor: "rgba(22, 163, 74, 0.15)",
+            color: "#4ade80",
+            border: "1px solid rgba(22, 163, 74, 0.4)",
+          }}
+        >
+          Approved
+        </span>
+      );
+    }
+    if (status === "rejected") {
+      return (
+        <span
+          style={{
+            display: "inline-block",
+            padding: "2px 8px",
+            borderRadius: "9999px",
+            fontSize: "0.7rem",
+            fontWeight: 600,
+            backgroundColor: "rgba(220, 38, 38, 0.15)",
+            color: "#f87171",
+            border: "1px solid rgba(220, 38, 38, 0.4)",
+          }}
+        >
+          Rejected
+        </span>
+      );
+    }
+    return null;
+  }
 
   if (loading) {
     return (
@@ -258,18 +366,65 @@ export default function ProfilePage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {games.map((game) => (
-                <Link
-                  key={game.game_id}
-                  href={`/game/${game.game_id}`}
-                  className="card block hover:bg-[var(--bg-elevated)] transition-colors"
-                >
-                  <h3>{game.title}</h3>
-                  <p className="text-sm text-[var(--text-muted)] mt-1">
-                    {game.platform} &middot; {game.status}
-                  </p>
-                </Link>
-              ))}
+              {games.map((game) => {
+                const isRejected = game.approval_status === "rejected";
+                const isResubmitting = resubmittingIds.has(game.game_id);
+
+                // Rejected games on own profile are not navigable links until resubmitted
+                const CardWrapper = ({ children }: { children: React.ReactNode }) =>
+                  isOwnProfile && isRejected ? (
+                    <div className="card">{children}</div>
+                  ) : (
+                    <Link
+                      href={`/game/${game.game_id}`}
+                      className="card block hover:bg-[var(--bg-elevated)] transition-colors"
+                    >
+                      {children}
+                    </Link>
+                  );
+
+                return (
+                  <CardWrapper key={game.game_id}>
+                    {/* Title row with optional badge */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 style={{ margin: 0 }}>{game.title}</h3>
+                      {isOwnProfile && game.approval_status && (
+                        <ApprovalBadge status={game.approval_status} />
+                      )}
+                    </div>
+
+                    <p className="text-sm text-[var(--text-muted)] mt-1">
+                      {game.platform} &middot; {game.status}
+                    </p>
+
+                    {/* Rejection reason — own profile only */}
+                    {isOwnProfile && isRejected && game.rejection_reason && (
+                      <p
+                        className="text-sm mt-2"
+                        style={{ color: "#f87171" }}
+                      >
+                        <strong>Rejection reason:</strong> {game.rejection_reason}
+                      </p>
+                    )}
+
+                    {/* Resubmit button — own profile, rejected games only */}
+                    {isOwnProfile && isRejected && (
+                      <div className="mt-3">
+                        <button
+                          className="btn btn-secondary text-sm"
+                          disabled={isResubmitting}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            handleResubmit(game.game_id);
+                          }}
+                        >
+                          {isResubmitting ? "Resubmitting…" : "Resubmit"}
+                        </button>
+                      </div>
+                    )}
+                  </CardWrapper>
+                );
+              })}
             </div>
           )}
         </div>

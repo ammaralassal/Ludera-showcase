@@ -17,6 +17,8 @@ class GameResponse(BaseModel):
     platform: str
     demo_url: str | None
     status: str
+    approval_status: str
+    rejection_reason: str | None = None
     created_at: datetime
 
     class Config:

@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { createGame } from "../../../../lib/gamesApi";
+import { createGame, type Game } from "../../../../lib/gamesApi";
 
 const PLATFORMS = ["PC", "Console", "Mobile", "Web", "Multi-platform"];
 
 export default function CreateGamePage() {
-  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [submittedGame, setSubmittedGame] = useState<Game | null>(null);
   const [formData, setFormData] = useState({
     title: "",
     platform: "",
@@ -47,7 +46,7 @@ export default function CreateGamePage() {
       });
 
       localStorage.setItem("game_id", game.game_id);
-      router.push("/developer/clips");
+      setSubmittedGame(game);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -55,12 +54,85 @@ export default function CreateGamePage() {
     }
   };
 
+  // Success state — game is now pending approval
+  if (submittedGame) {
+    const devUsername = localStorage.getItem("developer_username") ?? "";
+    return (
+      <div className="min-h-screen flex items-center justify-center p-8">
+        <div className="w-full max-w-lg text-center">
+          <div
+            style={{
+              width: "64px",
+              height: "64px",
+              borderRadius: "50%",
+              backgroundColor: "#FFB40020",
+              border: "1px solid #FFB40044",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              margin: "0 auto 24px",
+              fontSize: "1.75rem",
+            }}
+          >
+            ⏳
+          </div>
+          <h1 className="mb-3">Game Submitted for Review</h1>
+          <p className="text-[var(--text-muted)] mb-2">
+            <strong style={{ color: "var(--text-primary)" }}>{submittedGame.title}</strong> has been submitted and is awaiting platform approval.
+          </p>
+          <p className="text-[var(--text-muted)] text-sm mb-8">
+            You'll be able to upload gameplay clips once an admin approves your game. Check your developer profile to track the approval status.
+          </p>
+
+          <div
+            style={{
+              backgroundColor: "var(--bg-secondary)",
+              border: "1px solid var(--bg-elevated)",
+              borderRadius: "12px",
+              padding: "16px 20px",
+              marginBottom: "24px",
+              textAlign: "left",
+            }}
+          >
+            <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: "4px" }}>Game</div>
+            <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>{submittedGame.title}</div>
+            <div style={{ fontSize: "0.8125rem", color: "var(--text-muted)", marginTop: "4px" }}>{submittedGame.platform}</div>
+            <div style={{ marginTop: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
+              <span style={{
+                padding: "2px 10px",
+                borderRadius: "6px",
+                fontSize: "0.75rem",
+                fontWeight: 600,
+                backgroundColor: "#FFB40020",
+                color: "#FFB400",
+                border: "1px solid #FFB40044",
+              }}>
+                Awaiting Review
+              </span>
+            </div>
+          </div>
+
+          <div className="flex gap-3 justify-center">
+            {devUsername && (
+              <Link href={`/dev/${devUsername}`} className="btn btn-primary">
+                View My Profile
+              </Link>
+            )}
+            <Link href="/" className="btn btn-secondary">
+              Back to Home
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center p-8">
       <div className="w-full max-w-lg">
         <h1 className="mb-2">Create Your Game</h1>
-        <p className="text-[var(--text-muted)] mb-8">
-          Add your game to the platform, then upload gameplay clips.
+        <p className="text-[var(--text-muted)] mb-2">
+          Submit your game for platform approval. Once approved, you'll be able to upload gameplay clips.
         </p>
 
         {error && (
@@ -143,7 +215,7 @@ export default function CreateGamePage() {
             disabled={isSubmitting}
             className="btn btn-primary w-full"
           >
-            {isSubmitting ? "Creating..." : "Create Game & Continue"}
+            {isSubmitting ? "Submitting..." : "Submit Game for Approval"}
           </button>
         </form>
 

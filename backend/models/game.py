@@ -15,4 +15,6 @@ class Game(Base):
     platform = Column(String(30), nullable=False)
     demo_url = Column(Text)
     status = Column(String(20), nullable=False)
+    approval_status = Column(String(20), nullable=False, server_default="pending_approval")
+    rejection_reason = Column(Text, nullable=True)
     created_at = Column(TIMESTAMP, server_default=func.now())

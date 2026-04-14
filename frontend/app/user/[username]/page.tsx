@@ -15,9 +15,6 @@ import type { Game } from "../../../lib/gamesApi";
 // Constants
 // ─────────────────────────────────────────────────────────
 
-// Simulated auth — swap for real session when auth is implemented
-const CURRENT_USER_ID: string | null = null;
-
 const HEADER_H = 57;
 
 // Social links derived from developer profile fields
@@ -354,6 +351,12 @@ export default function UserProfilePage() {
   const params = useParams();
   const username = params?.username as string;
 
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCurrentUserId(localStorage.getItem("currentUserId"));
+  }, []);
+
   const [user, setUser] = useState<UserProfile | null>(null);
   const [devProfile, setDevProfile] = useState<DeveloperProfile | null>(null);
   const [followCounts, setFollowCounts] = useState<FollowersCount>({
@@ -591,7 +594,7 @@ export default function UserProfilePage() {
                 >
                   <FollowButton
                     userId={user.user_id}
-                    currentUserId={CURRENT_USER_ID}
+                    currentUserId={currentUserId}
                     onFollowChange={(isFollowing) => {
                       setFollowCounts((prev) => ({
                         ...prev,
