@@ -22,11 +22,6 @@ export default function FollowButton({
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
-  // Don't show button if not authenticated or if viewing own profile
-  if (!currentUserId || currentUserId === userId) {
-    return null;
-  }
-
   useEffect(() => {
     async function checkFollowStatus() {
       if (!currentUserId) return;
@@ -73,6 +68,11 @@ export default function FollowButton({
       setActionLoading(false);
     }
   };
+
+  // Don't show button if not authenticated or viewing own profile
+  if (!currentUserId || currentUserId === userId) {
+    return null;
+  }
 
   if (loading) {
     return (

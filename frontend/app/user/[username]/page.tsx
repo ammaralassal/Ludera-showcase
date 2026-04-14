@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, Fragment } from "react";
+import { useState, useEffect, Fragment } from "react";
 import Link from "next/link";
+import FollowButton from "../../components/follow-button";
 
 // ─────────────────────────────────────────────────────────
 // Types
@@ -24,6 +25,7 @@ type UserGame = {
 // ─────────────────────────────────────────────────────────
 
 const USER = {
+  user_id: "6f5bea61-dbdc-43e8-b24a-c23a2009416f", // aurora_studio
   username: "NightOwl Studio",
   handle: "@nightowl",
   avatarUrl:
@@ -48,26 +50,15 @@ const USER = {
 
 const USER_GAMES: UserGame[] = [
   {
-    id: "test",
-    title: "Hollow Siege",
+    id: "87cfeda4-2d8a-4a09-939c-ff6a9a76b633",
+    title: "Starfall Valley",
     shortDescription:
-      "A dark metroidvania set in a dying empire. Every choice echoes through stone.",
+      "An open-world farming RPG set beneath a sky of falling stars. Build, explore, and uncover the valley's secrets.",
     coverUrl:
-      "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=600&h=300&fit=crop&q=80",
-    status: "In Development",
-    genres: ["Metroidvania", "Action-RPG"],
-    pageUrl: "/game/test",
-  },
-  {
-    id: "riftborn",
-    title: "Riftborn",
-    shortDescription:
-      "A puzzle platformer about stitching torn dimensions. Short, sharp, and surprising.",
-    coverUrl:
-      "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&h=300&fit=crop&q=80",
+      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600&h=300&fit=crop&q=80",
     status: "Released",
-    genres: ["Puzzle", "Platformer"],
-    pageUrl: "#",
+    genres: ["RPG", "Simulation"],
+    pageUrl: "/game/87cfeda4-2d8a-4a09-939c-ff6a9a76b633",
   },
 ];
 
@@ -395,7 +386,11 @@ function GamesTab({ games }: { games: UserGame[] }) {
 // ─────────────────────────────────────────────────────────
 
 export default function UserProfilePage() {
-  const [following, setFollowing] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCurrentUserId(localStorage.getItem("currentUserId"));
+  }, []);
 
   if (!IS_AUTHENTICATED) {
     return <AuthGate />;
@@ -549,32 +544,10 @@ export default function UserProfilePage() {
                     flexWrap: "wrap",
                   }}
                 >
-                  <button
-                    onClick={() => setFollowing(!following)}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      padding: "9px 16px",
-                      borderRadius: "8px",
-                      fontSize: "0.875rem",
-                      fontWeight: 500,
-                      cursor: "pointer",
-                      border: following
-                        ? "1px solid var(--bg-elevated)"
-                        : "1px solid var(--accent-primary)",
-                      backgroundColor: following
-                        ? "var(--bg-elevated)"
-                        : "transparent",
-                      color: following
-                        ? "var(--text-muted)"
-                        : "var(--accent-primary)",
-                      transition: "all 150ms ease",
-                      fontFamily: "var(--font-geist-mono), monospace",
-                      minHeight: "44px",
-                    }}
-                  >
-                    {following ? "Following" : "+ Follow"}
-                  </button>
+                  <FollowButton
+                    userId={USER.user_id}
+                    currentUserId={currentUserId}
+                  />
                   <button
                     className="btn btn-secondary btn-sm"
                     aria-label="Share profile"

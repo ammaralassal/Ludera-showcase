@@ -78,6 +78,7 @@ export default function CreateProfilePage() {
       const user = await res.json();
       setUserId(user.user_id);
       localStorage.setItem("developer_id", user.user_id);
+      localStorage.setItem("currentUserId", user.user_id);
       localStorage.setItem("developer_username", accountData.username);
       setStep(2);
     } catch (err) {
