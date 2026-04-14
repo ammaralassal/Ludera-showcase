@@ -23,7 +23,8 @@ from routers import videos as videos_router
 from routers import profiles, users, games, homepage, follows
 from routers import admin as admin_router
 
-from seed import seed_homepage_data
+from seed import seed_admin_user, seed_homepage_data
+import logging
 
 def seed_roles(db: Session):
     """Seed default roles if they don't exist."""
@@ -47,7 +48,11 @@ async def lifespan(app: FastAPI):
     try:
         run_migrations(db)
         seed_roles(db)
+        admin_id = seed_admin_user(db)
         seed_homepage_data(db)
+        logging.getLogger("uvicorn").info(
+            "Seed admin UUID (paste into /admin/moderation): %s", admin_id
+        )
     finally:
         db.close()
     yield

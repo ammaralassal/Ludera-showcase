@@ -19,6 +19,14 @@ from models.game import Game
 from models.video_clip import VideoClip
 
 DEVELOPER_ROLE_ID = 2
+ADMIN_ROLE_ID = 3
+
+_ADMIN_USERNAME = "ludera_admin"
+_ADMIN_USER = {
+    "username": _ADMIN_USERNAME,
+    "email": "admin@ludera.dev",
+    "password_hash": "seed",
+}
 
 # ── Seed constants ───────────────────────────────────────────────────────────
 
@@ -99,6 +107,31 @@ _CLIP_TITLES = [
     "Starfall Valley — Cave Exploration",
     "Chrono Blade — Combo System",
 ]
+
+
+def seed_admin_user(db: Session) -> uuid.UUID:
+    """Ensure a demo admin account exists and return its UUID.
+
+    Idempotent: runs every startup. Creates `ludera_admin` with role_id=3
+    if missing so `/admin/moderation` is usable out of the box.
+    """
+    admin = db.query(User).filter(User.username == _ADMIN_USERNAME).first()
+    if admin is None:
+        admin = User(user_id=uuid.uuid4(), **_ADMIN_USER)
+        db.add(admin)
+        db.flush()
+
+    has_admin_role = (
+        db.query(UserRole)
+        .filter(UserRole.user_id == admin.user_id, UserRole.role_id == ADMIN_ROLE_ID)
+        .first()
+        is not None
+    )
+    if not has_admin_role:
+        db.add(UserRole(user_id=admin.user_id, role_id=ADMIN_ROLE_ID))
+
+    db.commit()
+    return admin.user_id
 
 
 def seed_homepage_data(db: Session) -> None:
