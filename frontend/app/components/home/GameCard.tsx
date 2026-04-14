@@ -45,11 +45,14 @@ function coverGradient(title: string) {
 
 export default function GameCard({ game, friendsPlaying }: Props) {
   const hasCover = !!game.cover_image_url;
+  const studio = game.studio_name ?? game.developer_username;
+  const gameHref = `/game/${game.game_id}`;
+  const userHref = `/user/${game.developer_username}`;
 
   return (
-    <Link href={`/game/${game.game_id}`} className="group block">
-      <div className="card !p-0 overflow-hidden transition-transform group-hover:scale-[1.02]">
-        {/* 2:3 portrait cover */}
+    <article className="card !p-0 overflow-hidden group transition-transform hover:scale-[1.02]">
+      {/* Cover → game detail */}
+      <Link href={gameHref} className="block">
         <div
           className="relative w-full overflow-hidden"
           style={{ aspectRatio: "2 / 3" }}
@@ -101,17 +104,26 @@ export default function GameCard({ game, friendsPlaying }: Props) {
             )}
           </div>
         </div>
+      </Link>
 
-        {/* Title + studio + platform */}
-        <div className="p-3 space-y-1">
-          <h3 className="text-sm font-semibold truncate">{game.title}</h3>
-          <p className="text-xs text-[var(--text-muted)] truncate">
-            {game.studio_name ?? game.developer_username}
-            <span className="mx-1.5 opacity-50">·</span>
-            <span>{game.platform}</span>
-          </p>
-        </div>
+      {/* Title + studio + platform */}
+      <div className="p-3 space-y-1">
+        <Link href={gameHref} className="block">
+          <h3 className="text-sm font-semibold truncate hover:text-[var(--accent-primary)] transition-colors">
+            {game.title}
+          </h3>
+        </Link>
+        <p className="text-xs text-[var(--text-muted)] truncate">
+          <Link
+            href={userHref}
+            className="hover:text-[var(--accent-primary)] hover:underline transition-colors"
+          >
+            {studio}
+          </Link>
+          <span className="mx-1.5 opacity-50">·</span>
+          <span>{game.platform}</span>
+        </p>
       </div>
-    </Link>
+    </article>
   );
 }

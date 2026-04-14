@@ -348,15 +348,17 @@ function PostCard({
           </div>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <span
+          <Link
+            href={`/user/${post.author.username}`}
             style={{
               fontWeight: 600,
               fontSize: "0.875rem",
               color: "var(--text-primary)",
+              textDecoration: "none",
             }}
           >
             {post.author.studio_name}
-          </span>{" "}
+          </Link>{" "}
           <span style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>
             {handle} · {formatRelativeTime(post.published_at)}
           </span>
@@ -991,7 +993,16 @@ function DeveloperCard({
         Developer
       </h3>
 
-      <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+      <Link
+        href={`/user/${username}`}
+        style={{
+          display: "flex",
+          gap: "12px",
+          alignItems: "center",
+          textDecoration: "none",
+          color: "inherit",
+        }}
+      >
         {avatarUrl ? (
           <img
             src={avatarUrl}
@@ -1047,7 +1058,7 @@ function DeveloperCard({
             {handle}
           </div>
         </div>
-      </div>
+      </Link>
 
       {bio && (
         <p

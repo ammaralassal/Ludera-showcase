@@ -16,21 +16,29 @@ const STATUS_LABELS: Record<string, string> = {
 function GameCard({ game }: { game: GameSearchResult }) {
   const developer = game.studio_name ?? game.developer_username;
   const statusLabel = STATUS_LABELS[game.status] ?? game.status;
+  const gameHref = `/game/${game.game_id}`;
+  const userHref = `/user/${game.developer_username}`;
 
   return (
-    <Link
-      href={`/game/${game.game_id}`}
-      style={{ textDecoration: "none", display: "block" }}
+    <article
+      className="card"
+      style={{
+        height: "100%",
+        transition: "transform 150ms ease, box-shadow 150ms ease",
+      }}
+      onMouseEnter={(e) => {
+        (e.currentTarget as HTMLElement).style.transform = "translateY(-2px)";
+        (e.currentTarget as HTMLElement).style.boxShadow =
+          "0 8px 24px rgba(0,0,0,0.3)";
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLElement).style.transform = "";
+        (e.currentTarget as HTMLElement).style.boxShadow = "";
+      }}
     >
-      <div className="card" style={{ height: "100%", cursor: "pointer", transition: "transform 150ms ease, box-shadow 150ms ease" }}
-        onMouseEnter={(e) => {
-          (e.currentTarget as HTMLDivElement).style.transform = "translateY(-2px)";
-          (e.currentTarget as HTMLDivElement).style.boxShadow = "0 8px 24px rgba(0,0,0,0.3)";
-        }}
-        onMouseLeave={(e) => {
-          (e.currentTarget as HTMLDivElement).style.transform = "";
-          (e.currentTarget as HTMLDivElement).style.boxShadow = "";
-        }}
+      <Link
+        href={gameHref}
+        style={{ textDecoration: "none", display: "block" }}
       >
         {/* Cover image placeholder */}
         <div
@@ -63,57 +71,70 @@ function GameCard({ game }: { game: GameSearchResult }) {
         <h3 style={{ fontSize: "1rem", fontWeight: 600, marginBottom: "6px", color: "var(--text-primary)" }}>
           {game.title}
         </h3>
+      </Link>
 
-        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "8px" }}>
-          <span
-            style={{
-              fontSize: "0.7rem",
-              fontWeight: 500,
-              padding: "2px 8px",
-              borderRadius: "999px",
-              background: "var(--bg-elevated)",
-              color: "var(--accent-primary)",
-              border: "1px solid var(--accent-primary)",
-            }}
-          >
-            {game.platform}
-          </span>
-          <span
-            style={{
-              fontSize: "0.7rem",
-              fontWeight: 500,
-              padding: "2px 8px",
-              borderRadius: "999px",
-              background: "var(--bg-elevated)",
-              color: "var(--text-muted)",
-            }}
-          >
-            {statusLabel}
-          </span>
-        </div>
-
-        {game.description && (
-          <p
-            style={{
-              fontSize: "0.8rem",
-              color: "var(--text-muted)",
-              marginBottom: "10px",
-              display: "-webkit-box",
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: "vertical",
-              overflow: "hidden",
-            }}
-          >
-            {game.description}
-          </p>
-        )}
-
-        <p style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-          by{" "}
-          <span style={{ color: "var(--text-primary)" }}>{developer}</span>
-        </p>
+      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "8px" }}>
+        <span
+          style={{
+            fontSize: "0.7rem",
+            fontWeight: 500,
+            padding: "2px 8px",
+            borderRadius: "999px",
+            background: "var(--bg-elevated)",
+            color: "var(--accent-primary)",
+            border: "1px solid var(--accent-primary)",
+          }}
+        >
+          {game.platform}
+        </span>
+        <span
+          style={{
+            fontSize: "0.7rem",
+            fontWeight: 500,
+            padding: "2px 8px",
+            borderRadius: "999px",
+            background: "var(--bg-elevated)",
+            color: "var(--text-muted)",
+          }}
+        >
+          {statusLabel}
+        </span>
       </div>
-    </Link>
+
+      {game.description && (
+        <p
+          style={{
+            fontSize: "0.8rem",
+            color: "var(--text-muted)",
+            marginBottom: "10px",
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+          }}
+        >
+          {game.description}
+        </p>
+      )}
+
+      <p style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+        by{" "}
+        <Link
+          href={userHref}
+          style={{ color: "var(--text-primary)", textDecoration: "none" }}
+          onMouseEnter={(e) =>
+            ((e.currentTarget as HTMLElement).style.color =
+              "var(--accent-primary)")
+          }
+          onMouseLeave={(e) =>
+            ((e.currentTarget as HTMLElement).style.color =
+              "var(--text-primary)")
+          }
+        >
+          {developer}
+        </Link>
+      </p>
+    </article>
   );
 }
 
