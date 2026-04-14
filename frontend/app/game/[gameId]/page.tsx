@@ -19,13 +19,13 @@ export default function GameDetailPage() {
   const [friendsPlaying, setFriendsPlaying] =
     useState<FriendsPlayingData | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [developerId, setDeveloperId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    // Get current user ID
-    const userId = localStorage.getItem("currentUserId");
-    setCurrentUserId(userId);
+    setCurrentUserId(localStorage.getItem("currentUserId"));
+    setDeveloperId(localStorage.getItem("developer_id"));
   }, []);
 
   useEffect(() => {
@@ -81,9 +81,36 @@ export default function GameDetailPage() {
     );
   }
 
+  const isOwner =
+    developerId !== null && developerId === game.developer_id;
+  const isPending = game.approval_status === "pending_approval";
+  const isRejected = game.approval_status === "rejected";
+
   return (
     <div className="min-h-screen">
       <div className="max-w-3xl mx-auto px-6 py-12 space-y-8">
+        {isOwner && (isPending || isRejected) && (
+          <div
+            style={{
+              padding: "14px 18px",
+              borderRadius: "10px",
+              backgroundColor: isPending ? "rgba(217,119,6,0.12)" : "rgba(220,38,38,0.12)",
+              border: isPending ? "1px solid rgba(217,119,6,0.4)" : "1px solid rgba(220,38,38,0.4)",
+              color: isPending ? "#f59e0b" : "#f87171",
+              fontSize: "0.875rem",
+            }}
+          >
+            <strong style={{ fontWeight: 600 }}>
+              {isPending ? "Awaiting admin review." : "Game rejected."}
+            </strong>{" "}
+            {isPending
+              ? "This page is only visible to you until an admin approves the game."
+              : game.rejection_reason
+                ? `Reason: ${game.rejection_reason}`
+                : "Visit your developer profile to resubmit."}
+          </div>
+        )}
+
         {/* Game header */}
         <div>
           <div className="flex items-start justify-between gap-4">
