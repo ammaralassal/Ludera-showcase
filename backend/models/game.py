@@ -17,4 +17,5 @@ class Game(Base):
     status = Column(String(20), nullable=False)
     approval_status = Column(String(20), nullable=False, server_default="pending_approval")
     rejection_reason = Column(Text, nullable=True)
+    cover_image_url = Column(Text, nullable=True)
     created_at = Column(TIMESTAMP, server_default=func.now())

@@ -58,3 +58,24 @@ def run_migrations(db: Session) -> None:
     if not _column_exists(db, "video_clips", "rejection_reason"):
         db.execute(text("ALTER TABLE video_clips ADD COLUMN rejection_reason TEXT"))
         db.commit()
+
+    # Game cover image (CAP-36 homepage redesign)
+    if not _column_exists(db, "games", "cover_image_url"):
+        db.execute(text("ALTER TABLE games ADD COLUMN cover_image_url TEXT"))
+        db.commit()
+
+    # Seed-data backfill: paint covers on already-seeded fixtures so existing
+    # local DBs render the redesigned homepage with images. Idempotent —
+    # only fills nulls for the four known seed studios.
+    db.execute(text("""
+        UPDATE games SET cover_image_url = 'https://picsum.photos/seed/'
+            || regexp_replace(lower(title), '\\s+', '-', 'g') || '/600/900'
+        WHERE cover_image_url IS NULL
+          AND developer_id IN (
+              SELECT user_id FROM users
+              WHERE username IN (
+                  'aurora_studio', 'pixel_forge', 'neon_games', 'ember_works'
+              )
+          )
+    """))
+    db.commit()

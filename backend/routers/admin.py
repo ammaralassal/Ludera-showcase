@@ -43,6 +43,7 @@ class PendingGameResponse(BaseModel):
     description: str | None
     platform: str
     demo_url: str | None
+    cover_image_url: str | None = None
     status: str
     approval_status: str
     rejection_reason: str | None
@@ -145,6 +146,7 @@ def list_pending_games(
             description=game.description,
             platform=game.platform,
             demo_url=game.demo_url,
+            cover_image_url=game.cover_image_url,
             status=game.status,
             approval_status=game.approval_status,
             rejection_reason=game.rejection_reason,

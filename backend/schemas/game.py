@@ -7,6 +7,7 @@ class GameCreate(BaseModel):
     description: str | None = None
     platform: str
     demo_url: str | None = None
+    cover_image_url: str | None = None
     status: str = "in_development"
 
 class GameResponse(BaseModel):
@@ -16,6 +17,7 @@ class GameResponse(BaseModel):
     description: str | None
     platform: str
     demo_url: str | None
+    cover_image_url: str | None = None
     status: str
     approval_status: str
     rejection_reason: str | None = None
@@ -32,6 +34,7 @@ class GameSearchResult(BaseModel):
     description: str | None
     platform: str
     demo_url: str | None
+    cover_image_url: str | None = None
     status: str
     created_at: datetime
     developer_username: str

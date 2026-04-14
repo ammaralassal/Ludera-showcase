@@ -42,6 +42,7 @@ def _game_with_dev(game: Game, user: User, profile: DeveloperProfile | None, cli
         description=game.description,
         platform=game.platform,
         demo_url=game.demo_url,
+        cover_image_url=game.cover_image_url,
         status=game.status,
         created_at=game.created_at,
         developer_username=user.username,
@@ -89,27 +90,37 @@ def get_homepage(db: Session = Depends(get_db)) -> HomepageResponse:
     )
     clip_counts: dict = {gid: cnt for gid, cnt in clip_counts_q}
 
-    # ── Featured games (8 newest approved) ───────────────────────────────
-    game_rows = (
+    # ── Approved games (cap 30 — covers all section views) ───────────────
+    # Single fetch; we slice/sort in Python for the three section views so
+    # we don't issue three queries against the same small set of fixtures.
+    approved_rows = (
         db.query(Game, User, DeveloperProfile)
         .join(User, Game.developer_id == User.user_id)
         .outerjoin(DeveloperProfile, DeveloperProfile.user_id == User.user_id)
         .filter(Game.approval_status == "approved")
         .order_by(Game.created_at.desc())
-        .limit(8)
+        .limit(30)
         .all()
     )
 
-    featured_games = [
+    approved_games = [
         _game_with_dev(game, user, profile, clip_counts.get(game.game_id, 0))
-        for game, user, profile in game_rows
+        for game, user, profile in approved_rows
     ]
 
-    # ── Featured game (hero) — pick the first game that has clips ────────
-    featured_game = next(
-        (g for g in featured_games if g.clip_count > 0),
-        featured_games[0] if featured_games else None,
-    )
+    # Hero carousel: top 5 newest with at least one active clip.
+    hero_carousel = [g for g in approved_games if g.clip_count > 0][:5]
+
+    # Recently added: 8 newest, regardless of clip count.
+    recently_added = approved_games[:8]
+
+    # New & trending: ordered by clip count first (most-watched), tiebreak
+    # by newest. Limit 8.
+    new_and_trending = sorted(
+        approved_games,
+        key=lambda g: (g.clip_count, g.created_at),
+        reverse=True,
+    )[:8]
 
     # ── Featured developers (6) ──────────────────────────────────────────
     dev_rows = (
@@ -137,9 +148,10 @@ def get_homepage(db: Session = Depends(get_db)) -> HomepageResponse:
     categories = sorted(set(HARDCODED_CATEGORIES + platforms))
 
     return HomepageResponse(
-        featured_game=featured_game,
+        hero_carousel=hero_carousel,
         trending_clips=trending_clips,
-        featured_games=featured_games,
+        new_and_trending=new_and_trending,
+        recently_added=recently_added,
         featured_developers=featured_developers,
         categories=categories,
     )

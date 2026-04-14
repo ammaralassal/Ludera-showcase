@@ -68,17 +68,17 @@ _PROFILES = [
 
 _GAMES = [
     # dev 0 – aurora_studio
-    {"title": "Starfall Valley", "description": "Explore a mystical valley filled with ancient ruins and celestial puzzles.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/starfall"},
-    {"title": "Tide Keeper", "description": "A coastal survival adventure where you protect a lighthouse from rising seas.", "platform": "PC", "status": "released", "demo_url": "https://ludera.dev/demo/tidekeeper"},
+    {"title": "Starfall Valley", "description": "Explore a mystical valley filled with ancient ruins and celestial puzzles.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/starfall", "cover_image_url": "https://picsum.photos/seed/starfall-valley/600/900"},
+    {"title": "Tide Keeper", "description": "A coastal survival adventure where you protect a lighthouse from rising seas.", "platform": "PC", "status": "released", "demo_url": "https://ludera.dev/demo/tidekeeper", "cover_image_url": "https://picsum.photos/seed/tide-keeper/600/900"},
     # dev 1 – pixel_forge
-    {"title": "Chrono Blade", "description": "Fast-paced action RPG with time-manipulation mechanics.", "platform": "PC", "status": "in_development", "demo_url": "https://ludera.dev/demo/chronoblade"},
-    {"title": "Neon Drift", "description": "Retro racing through procedurally generated cyberpunk cities.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/neondrift"},
+    {"title": "Chrono Blade", "description": "Fast-paced action RPG with time-manipulation mechanics.", "platform": "PC", "status": "in_development", "demo_url": "https://ludera.dev/demo/chronoblade", "cover_image_url": "https://picsum.photos/seed/chrono-blade/600/900"},
+    {"title": "Neon Drift", "description": "Retro racing through procedurally generated cyberpunk cities.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/neondrift", "cover_image_url": "https://picsum.photos/seed/neon-drift/600/900"},
     # dev 2 – neon_games
-    {"title": "Circuit Breaker", "description": "Hack your way through a rogue AI's security grid in this puzzle-strategy hybrid.", "platform": "PC", "status": "released", "demo_url": "https://ludera.dev/demo/circuitbreaker"},
-    {"title": "Glyph Quest", "description": "Decipher ancient glyphs to unlock magical powers in a top-down adventure.", "platform": "Web", "status": "in_development", "demo_url": "https://ludera.dev/demo/glyphquest"},
+    {"title": "Circuit Breaker", "description": "Hack your way through a rogue AI's security grid in this puzzle-strategy hybrid.", "platform": "PC", "status": "released", "demo_url": "https://ludera.dev/demo/circuitbreaker", "cover_image_url": "https://picsum.photos/seed/circuit-breaker/600/900"},
+    {"title": "Glyph Quest", "description": "Decipher ancient glyphs to unlock magical powers in a top-down adventure.", "platform": "Web", "status": "in_development", "demo_url": "https://ludera.dev/demo/glyphquest", "cover_image_url": "https://picsum.photos/seed/glyph-quest/600/900"},
     # dev 3 – ember_works
-    {"title": "Hollow Signal", "description": "Investigate strange radio signals in an abandoned space station. Psychological horror.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/hollowsignal"},
-    {"title": "Greenhouse", "description": "Cozy simulation — grow exotic plants and build the ultimate botanical garden.", "platform": "Web", "status": "released", "demo_url": "https://ludera.dev/demo/greenhouse"},
+    {"title": "Hollow Signal", "description": "Investigate strange radio signals in an abandoned space station. Psychological horror.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/hollowsignal", "cover_image_url": "https://picsum.photos/seed/hollow-signal/600/900"},
+    {"title": "Greenhouse", "description": "Cozy simulation — grow exotic plants and build the ultimate botanical garden.", "platform": "Web", "status": "released", "demo_url": "https://ludera.dev/demo/greenhouse", "cover_image_url": "https://picsum.photos/seed/greenhouse/600/900"},
 ]
 
 # Public test videos (same ones used elsewhere in the codebase)

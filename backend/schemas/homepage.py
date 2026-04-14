@@ -13,6 +13,7 @@ class GameWithDeveloper(BaseModel):
     description: str | None
     platform: str
     demo_url: str | None
+    cover_image_url: str | None = None
     status: str
     created_at: datetime
     developer_username: str
@@ -52,8 +53,9 @@ class DeveloperCard(BaseModel):
 
 
 class HomepageResponse(BaseModel):
-    featured_game: GameWithDeveloper | None
+    hero_carousel: list[GameWithDeveloper]
     trending_clips: list[ClipWithGame]
-    featured_games: list[GameWithDeveloper]
+    new_and_trending: list[GameWithDeveloper]
+    recently_added: list[GameWithDeveloper]
     featured_developers: list[DeveloperCard]
     categories: list[str]
