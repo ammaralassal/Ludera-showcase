@@ -23,3 +23,19 @@ class GameResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class GameSearchResult(BaseModel):
+    game_id: UUID
+    developer_id: UUID
+    title: str
+    description: str | None
+    platform: str
+    demo_url: str | None
+    status: str
+    created_at: datetime
+    developer_username: str
+    studio_name: str | None
+
+    class Config:
+        from_attributes = True

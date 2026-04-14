@@ -1,5 +1,4 @@
 "use client";
-
 /**
  * useVideoUpload
  *
@@ -16,15 +15,24 @@
  */
 
 import { useCallback, useRef, useState } from "react";
-import { uploadClip, type UploadProgress, type VideoClip } from "../lib/videosApi";
+import {
+  uploadClip,
+  type UploadProgress,
+  type VideoClip,
+} from "../lib/videosApi";
 
 // ─── Limits (keep in sync with backend .env defaults) ────────────────────────
 const MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
-const MAX_DURATION_SEC = 120;            // 2 minutes
+const MAX_DURATION_SEC = 120; // 2 minutes
 
 // ─── State shape ─────────────────────────────────────────────────────────────
 
-export type UploadStatus = "idle" | "validating" | "uploading" | "success" | "error";
+export type UploadStatus =
+  | "idle"
+  | "validating"
+  | "uploading"
+  | "success"
+  | "error";
 
 export interface UseVideoUploadState {
   status: UploadStatus;
@@ -77,7 +85,10 @@ export function useVideoUpload(): UseVideoUploadState & UseVideoUploadActions {
       setStatus("validating");
 
       // 1. MIME / extension
-      if (!file.name.toLowerCase().endsWith(".mp4") || !file.type.includes("mp4")) {
+      if (
+        !file.name.toLowerCase().endsWith(".mp4") ||
+        !file.type.includes("mp4")
+      ) {
         setStatus("error");
         setError("Only .mp4 files are accepted. Please choose an MP4 video.");
         return;
@@ -88,7 +99,7 @@ export function useVideoUpload(): UseVideoUploadState & UseVideoUploadActions {
         setStatus("error");
         setError(
           `File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). ` +
-            `Maximum allowed size is ${MAX_SIZE_BYTES / 1024 / 1024} MB.`
+            `Maximum allowed size is ${MAX_SIZE_BYTES / 1024 / 1024} MB.`,
         );
         return;
       }
@@ -101,7 +112,7 @@ export function useVideoUpload(): UseVideoUploadState & UseVideoUploadActions {
         setStatus("error");
         setError(
           `Clip is too long. Maximum duration is ${MAX_DURATION_SEC} seconds ` +
-            `(${Math.floor(MAX_DURATION_SEC / 60)}m ${MAX_DURATION_SEC % 60}s).`
+            `(${Math.floor(MAX_DURATION_SEC / 60)}m ${MAX_DURATION_SEC % 60}s).`,
         );
         return;
       }
@@ -112,7 +123,7 @@ export function useVideoUpload(): UseVideoUploadState & UseVideoUploadActions {
       setSelectedFile(file);
       setStatus("idle");
     },
-    [revokePreview]
+    [revokePreview],
   );
 
   // ── clearFile ───────────────────────────────────────────────────────────────
@@ -143,9 +154,15 @@ export function useVideoUpload(): UseVideoUploadState & UseVideoUploadActions {
       setProgress({ percent: 0, label: "Starting upload…" });
 
       try {
-        const clip = await uploadClip(developerId, gameId, title.trim(), selectedFile, (p) => {
-          setProgress(p);
-        });
+        const clip = await uploadClip(
+          developerId,
+          gameId,
+          title.trim(),
+          selectedFile,
+          (p) => {
+            setProgress(p);
+          },
+        );
 
         revokePreview();
         setResult(clip);
@@ -153,11 +170,13 @@ export function useVideoUpload(): UseVideoUploadState & UseVideoUploadActions {
         setProgress({ percent: 100, label: "Upload complete!" });
       } catch (err) {
         setStatus("error");
-        setError(err instanceof Error ? err.message : "An unexpected error occurred.");
+        setError(
+          err instanceof Error ? err.message : "An unexpected error occurred.",
+        );
         setProgress(null);
       }
     },
-    [selectedFile, revokePreview]
+    [selectedFile, revokePreview],
   );
 
   // ── reset ───────────────────────────────────────────────────────────────────

@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { listGames, getMyGames, resubmitGame, type Game } from "../../../lib/gamesApi";
-import { getFollowersCount, type FollowersCount } from "../../../lib/followsApi";
+import {
+  getFollowersCount,
+  type FollowersCount,
+} from "../../../lib/followsApi";
 import FollowButton from "../../components/follow-button";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -28,13 +31,14 @@ export default function ProfilePage() {
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [games, setGames] = useState<Game[]>([]);
-  const [followersCount, setFollowersCount] = useState<FollowersCount | null>(null);
+  const [followersCount, setFollowersCount] = useState<FollowersCount | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [resubmittingIds, setResubmittingIds] = useState<Set<string>>(new Set());
 
   // TODO: Replace with actual authentication
-  // For demo purposes, using a hardcoded user ID from localStorage
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -101,7 +105,8 @@ export default function ProfilePage() {
     if (followersCount) {
       setFollowersCount({
         ...followersCount,
-        followers_count: followersCount.followers_count + (isFollowing ? 1 : -1),
+        followers_count:
+          followersCount.followers_count + (isFollowing ? 1 : -1),
       });
     }
   };
@@ -198,7 +203,9 @@ export default function ProfilePage() {
   if (error || !profile) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-        <p className="text-[var(--text-muted)]">{error || "Profile not found"}</p>
+        <p className="text-[var(--text-muted)]">
+          {error || "Profile not found"}
+        </p>
         <Link href="/feed" className="btn btn-primary">
           Back to Feed
         </Link>
@@ -212,7 +219,14 @@ export default function ProfilePage() {
         href="/"
         className="fixed top-6 left-6 z-50 btn btn-secondary btn-sm flex items-center gap-2 !rounded-full"
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
           <line x1="19" y1="12" x2="5" y2="12" />
           <polyline points="12 19 5 12 12 5" />
         </svg>
@@ -257,7 +271,9 @@ export default function ProfilePage() {
                     <strong className="text-[var(--text-primary)]">
                       {followersCount.followers_count}
                     </strong>{" "}
-                    {followersCount.followers_count === 1 ? "Follower" : "Followers"}
+                    {followersCount.followers_count === 1
+                      ? "Follower"
+                      : "Followers"}
                   </Link>
                   <Link
                     href="/following"
@@ -276,7 +292,9 @@ export default function ProfilePage() {
                     <strong className="text-[var(--text-primary)]">
                       {followersCount.followers_count}
                     </strong>{" "}
-                    {followersCount.followers_count === 1 ? "Follower" : "Followers"}
+                    {followersCount.followers_count === 1
+                      ? "Follower"
+                      : "Followers"}
                   </span>
                   <span>
                     <strong className="text-[var(--text-primary)]">

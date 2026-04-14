@@ -81,3 +81,28 @@ export async function resubmitGame(gameId: string, developerId: string): Promise
   }
   return res.json() as Promise<Game>;
 }
+
+export interface GameSearchResult {
+  game_id: string;
+  developer_id: string;
+  title: string;
+  description: string | null;
+  platform: string;
+  demo_url: string | null;
+  status: string;
+  created_at: string;
+  developer_username: string;
+  studio_name: string | null;
+}
+
+export async function searchGames(
+  q?: string,
+  platform?: string,
+): Promise<GameSearchResult[]> {
+  const url = new URL(`${API_BASE}/games/search`);
+  if (q) url.searchParams.set("q", q);
+  if (platform) url.searchParams.set("platform", platform);
+  const res = await fetch(url.toString());
+  if (!res.ok) throw new Error(`Search failed (${res.status})`);
+  return res.json() as Promise<GameSearchResult[]>;
+}

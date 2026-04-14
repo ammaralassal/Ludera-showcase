@@ -1,83 +1,31 @@
 "use client";
 
-import { useState, useEffect, Fragment } from "react";
+import { useState, useEffect } from "react";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import FollowButton from "../../components/follow-button";
+import { getUser, getDeveloperProfile } from "../../../lib/usersApi";
+import type { UserProfile, DeveloperProfile } from "../../../lib/usersApi";
+import { getFollowersCount } from "../../../lib/followsApi";
+import type { FollowersCount } from "../../../lib/followsApi";
+import { listGames } from "../../../lib/gamesApi";
+import type { Game } from "../../../lib/gamesApi";
 
 // ─────────────────────────────────────────────────────────
-// Types
+// Constants
 // ─────────────────────────────────────────────────────────
 
-type UserRole = "player" | "developer";
-
-type UserGame = {
-  id: string;
-  title: string;
-  shortDescription: string;
-  coverUrl: string | null;
-  status: string;
-  genres: string[];
-  pageUrl: string;
-};
-
-// ─────────────────────────────────────────────────────────
-// Mock data
-// ─────────────────────────────────────────────────────────
-
-const USER = {
-  user_id: "6f5bea61-dbdc-43e8-b24a-c23a2009416f", // aurora_studio
-  username: "NightOwl Studio",
-  handle: "@nightowl",
-  avatarUrl:
-    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&h=200&fit=crop&crop=faces",
-  coverUrl: null as string | null, // null → branded gradient fallback
-  bio: "Indie studio of 3. We craft dark, story-driven experiences with tight mechanics and worlds that linger long after the credits roll.",
-  joinDate: "February 2024",
-  role: "developer" as UserRole,
-  location: "Remote",
-  stats: { followers: 4200, following: 83 },
-  // Only non-null entries are rendered as social tags
-  socials: {
-    tiktok: "https://tiktok.com/@nightowl",
-    steam: "https://store.steampowered.com/developer/nightowl",
-    youtube: "https://youtube.com/@nightowl",
-    instagram: null,
-    facebook: null,
-    reddit: "https://reddit.com/u/nightowl",
-    twitter: "https://x.com/nightowl",
-  },
-};
-
-const USER_GAMES: UserGame[] = [
-  {
-    id: "87cfeda4-2d8a-4a09-939c-ff6a9a76b633",
-    title: "Starfall Valley",
-    shortDescription:
-      "An open-world farming RPG set beneath a sky of falling stars. Build, explore, and uncover the valley's secrets.",
-    coverUrl:
-      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600&h=300&fit=crop&q=80",
-    status: "Released",
-    genres: ["RPG", "Simulation"],
-    pageUrl: "/game/87cfeda4-2d8a-4a09-939c-ff6a9a76b633",
-  },
-];
-
-// All supported social platforms — order controls display order
-const SOCIAL_META: { key: keyof typeof USER.socials; label: string }[] = [
-  { key: "tiktok", label: "TikTok" },
-  { key: "steam", label: "Steam" },
-  { key: "youtube", label: "YouTube" },
-  { key: "instagram", label: "Instagram" },
-  { key: "facebook", label: "Facebook" },
-  { key: "reddit", label: "Reddit" },
-  { key: "twitter", label: "X / Twitter" },
-];
-
-// Simulated auth — swap for real session in production
-const IS_AUTHENTICATED = true;
-
-// Header height — keep in sync with SiteHeader.tsx
 const HEADER_H = 57;
+
+// Social links derived from developer profile fields
+const SOCIAL_META: {
+  key: keyof Pick<DeveloperProfile, "steam_url" | "itch_url" | "twitter_url">;
+  label: string;
+}[] = [
+  { key: "steam_url", label: "Steam" },
+  { key: "itch_url", label: "itch.io" },
+  { key: "twitter_url", label: "X / Twitter" },
+];
 
 // ─────────────────────────────────────────────────────────
 // Helpers
@@ -89,68 +37,31 @@ function fmt(n: number): string {
   return String(n);
 }
 
+function fmtJoinDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+}
+
 function gameStatusColor(s: string): string {
-  if (s === "Released") return "#4CAF50";
-  if (s === "Early Access") return "#FFB400";
+  if (s === "released") return "#4CAF50";
+  if (s === "early_access") return "#FFB400";
   return "#008AFF";
 }
 
-// ─────────────────────────────────────────────────────────
-// Auth gate
-// ─────────────────────────────────────────────────────────
-
-function AuthGate() {
-  return (
-    <div
-      style={{
-        minHeight: "60vh",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "16px",
-        padding: "48px 24px",
-        textAlign: "center",
-      }}
-    >
-      <span style={{ fontSize: "2rem", lineHeight: 1, userSelect: "none" }}>
-        🔒
-      </span>
-      <h2
-        style={{
-          margin: 0,
-          fontSize: "1.25rem",
-          fontWeight: 700,
-          color: "var(--text-primary)",
-        }}
-      >
-        Sign in to view profiles
-      </h2>
-      <p
-        style={{
-          margin: 0,
-          fontSize: "0.9rem",
-          color: "var(--text-muted)",
-          maxWidth: "340px",
-          lineHeight: 1.6,
-        }}
-      >
-        User profiles are only available to signed-in users.
-      </p>
-      <Link href="/" className="btn btn-primary" style={{ marginTop: "8px" }}>
-        Go home
-      </Link>
-    </div>
-  );
+function gameStatusLabel(s: string): string {
+  if (s === "released") return "Released";
+  if (s === "early_access") return "Early Access";
+  return "In Development";
 }
 
 // ─────────────────────────────────────────────────────────
-// Social links row
-// Only renders tags where the link is non-null — missing ones are skipped.
+// Sub-components
 // ─────────────────────────────────────────────────────────
 
-function SocialsRow({ socials }: { socials: typeof USER.socials }) {
-  const available = SOCIAL_META.filter((s) => socials[s.key] != null);
+function SocialsRow({ profile }: { profile: DeveloperProfile }) {
+  const available = SOCIAL_META.filter((s) => profile[s.key] != null);
   if (available.length === 0) return null;
 
   return (
@@ -168,7 +79,7 @@ function SocialsRow({ socials }: { socials: typeof USER.socials }) {
       {available.map(({ key, label }) => (
         <a
           key={key}
-          href={socials[key]!}
+          href={profile[key]!}
           target="_blank"
           rel="noopener noreferrer"
           style={{
@@ -200,11 +111,7 @@ function SocialsRow({ socials }: { socials: typeof USER.socials }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────
-// Games tab content
-// ─────────────────────────────────────────────────────────
-
-function GamesTab({ games }: { games: UserGame[] }) {
+function GamesTab({ games }: { games: Game[] }) {
   if (games.length === 0) {
     return (
       <div
@@ -224,17 +131,17 @@ function GamesTab({ games }: { games: UserGame[] }) {
     <div
       style={{
         display: "grid",
-        /* 3 equal columns — auto-fill up to 3, then wraps to next row */
         gridTemplateColumns: "repeat(3, 1fr)",
         gap: "20px",
       }}
     >
       {games.map((game) => {
         const sc = gameStatusColor(game.status);
+        const statusLabel = gameStatusLabel(game.status);
         return (
           <Link
-            key={game.id}
-            href={game.pageUrl}
+            key={game.game_id}
+            href={`/game/${game.game_id}`}
             style={{ textDecoration: "none", display: "block" }}
           >
             <article
@@ -256,7 +163,7 @@ function GamesTab({ games }: { games: UserGame[] }) {
                   "var(--bg-elevated)";
               }}
             >
-              {/* Cover image or gradient fallback */}
+              {/* Cover gradient fallback — no cover_url in game schema yet */}
               <div
                 style={{
                   aspectRatio: "16 / 7",
@@ -264,40 +171,17 @@ function GamesTab({ games }: { games: UserGame[] }) {
                   backgroundColor: "var(--bg-elevated)",
                 }}
               >
-                {game.coverUrl ? (
-                  <img
-                    src={game.coverUrl}
-                    alt={game.title}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      display: "block",
-                      transition: "transform 300ms ease",
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.transform =
-                        "scale(1.04)";
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.transform =
-                        "scale(1)";
-                    }}
-                  />
-                ) : (
-                  <div
-                    aria-hidden="true"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      background:
-                        "linear-gradient(135deg, var(--bg-elevated), var(--bg-primary))",
-                    }}
-                  />
-                )}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    background:
+                      "linear-gradient(135deg, var(--bg-elevated), var(--bg-primary))",
+                  }}
+                />
               </div>
 
-              {/* Card body */}
               <div style={{ padding: "14px 16px 16px" }}>
                 <div
                   style={{
@@ -332,46 +216,41 @@ function GamesTab({ games }: { games: UserGame[] }) {
                       flexShrink: 0,
                     }}
                   >
-                    {game.status}
+                    {statusLabel}
                   </span>
                 </div>
 
-                {/* Description — 2-line clamp */}
-                <p
-                  style={
-                    {
-                      margin: "0 0 10px",
-                      fontSize: "0.8125rem",
-                      color: "var(--text-muted)",
-                      lineHeight: 1.5,
-                      display: "-webkit-box",
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: "vertical",
-                      overflow: "hidden",
-                    } as React.CSSProperties
-                  }
-                >
-                  {game.shortDescription}
-                </p>
-
-                {/* Genre chips */}
-                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                  {game.genres.map((g) => (
-                    <span
-                      key={g}
-                      style={{
-                        padding: "2px 8px",
-                        borderRadius: "5px",
-                        fontSize: "0.6875rem",
-                        fontWeight: 500,
-                        backgroundColor: "var(--bg-elevated)",
+                {game.description && (
+                  <p
+                    style={
+                      {
+                        margin: "0 0 10px",
+                        fontSize: "0.8125rem",
                         color: "var(--text-muted)",
-                      }}
-                    >
-                      {g}
-                    </span>
-                  ))}
-                </div>
+                        lineHeight: 1.5,
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                      } as React.CSSProperties
+                    }
+                  >
+                    {game.description}
+                  </p>
+                )}
+
+                <span
+                  style={{
+                    padding: "2px 8px",
+                    borderRadius: "5px",
+                    fontSize: "0.6875rem",
+                    fontWeight: 500,
+                    backgroundColor: "var(--bg-elevated)",
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  {game.platform}
+                </span>
               </div>
             </article>
           </Link>
@@ -381,22 +260,167 @@ function GamesTab({ games }: { games: UserGame[] }) {
   );
 }
 
+function LoadingSkeleton() {
+  return (
+    <div style={{ backgroundColor: "var(--bg-primary)", minHeight: "100vh" }}>
+      <div
+        style={{
+          height: "220px",
+          width: "100%",
+          backgroundColor: "var(--bg-secondary)",
+        }}
+      />
+      <div
+        style={{
+          maxWidth: "1100px",
+          margin: "0 auto",
+          padding: "32px 24px 0",
+        }}
+      >
+        <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
+          <div
+            style={{
+              width: "96px",
+              height: "96px",
+              borderRadius: "50%",
+              backgroundColor: "var(--bg-elevated)",
+              flexShrink: 0,
+            }}
+          />
+          <div style={{ flex: 1 }}>
+            <div
+              style={{
+                width: "200px",
+                height: "24px",
+                borderRadius: "6px",
+                backgroundColor: "var(--bg-elevated)",
+                marginBottom: "8px",
+              }}
+            />
+            <div
+              style={{
+                width: "120px",
+                height: "16px",
+                borderRadius: "6px",
+                backgroundColor: "var(--bg-elevated)",
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ErrorState({ message }: { message: string }) {
+  return (
+    <div
+      style={{
+        minHeight: "60vh",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: "16px",
+        padding: "48px 24px",
+        textAlign: "center",
+      }}
+    >
+      <h2
+        style={{
+          margin: 0,
+          fontSize: "1.25rem",
+          fontWeight: 700,
+          color: "var(--text-primary)",
+        }}
+      >
+        {message}
+      </h2>
+      <Link href="/" className="btn btn-primary" style={{ marginTop: "8px" }}>
+        Go home
+      </Link>
+    </div>
+  );
+}
+
 // ─────────────────────────────────────────────────────────
 // Page
 // ─────────────────────────────────────────────────────────
 
 export default function UserProfilePage() {
+  const params = useParams();
+  const username = params?.username as string;
+
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   useEffect(() => {
     setCurrentUserId(localStorage.getItem("currentUserId"));
   }, []);
 
-  if (!IS_AUTHENTICATED) {
-    return <AuthGate />;
-  }
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [devProfile, setDevProfile] = useState<DeveloperProfile | null>(null);
+  const [followCounts, setFollowCounts] = useState<FollowersCount>({
+    followers_count: 0,
+    following_count: 0,
+  });
+  const [games, setGames] = useState<Game[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const isDeveloper = USER.role === "developer";
+  useEffect(() => {
+    if (!username) return;
+
+    async function loadProfile() {
+      setLoading(true);
+      setError(null);
+
+      try {
+        // Fetch user and developer profile in parallel
+        const [userData, profileData] = await Promise.all([
+          getUser(username),
+          getDeveloperProfile(username),
+        ]);
+
+        setUser(userData);
+        setDevProfile(profileData);
+
+        // Fetch follow counts and (if developer) games in parallel
+        const followPromise = getFollowersCount(userData.user_id);
+        const gamesPromise = profileData
+          ? listGames(userData.user_id)
+          : Promise.resolve([]);
+
+        const [counts, gamesData] = await Promise.all([
+          followPromise,
+          gamesPromise,
+        ]);
+
+        setFollowCounts(counts);
+        setGames(gamesData);
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to load profile";
+        if (msg.includes("404") || msg.toLowerCase().includes("not found")) {
+          setError("User not found");
+        } else {
+          setError("Failed to load profile. Please try again.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadProfile();
+  }, [username]);
+
+  if (loading) return <LoadingSkeleton />;
+  if (error || !user) return <ErrorState message={error ?? "User not found"} />;
+
+  const isDeveloper = devProfile !== null;
+  const displayName = devProfile?.studio_name ?? user.username;
+  const avatarUrl = devProfile?.avatar_url ?? null;
+  const bannerUrl = devProfile?.banner_url ?? null;
+  const bio = devProfile?.bio ?? null;
 
   return (
     <div style={{ backgroundColor: "var(--bg-primary)", minHeight: "100vh" }}>
@@ -409,9 +433,9 @@ export default function UserProfilePage() {
           backgroundColor: "var(--bg-secondary)",
         }}
       >
-        {USER.coverUrl ? (
+        {bannerUrl ? (
           <img
-            src={USER.coverUrl}
+            src={bannerUrl}
             alt="Profile cover"
             style={{
               width: "100%",
@@ -459,19 +483,41 @@ export default function UserProfilePage() {
                 flexWrap: "wrap",
               }}
             >
-              <img
-                src={USER.avatarUrl}
-                alt={USER.username}
-                style={{
-                  width: "96px",
-                  height: "96px",
-                  borderRadius: "50%",
-                  objectFit: "cover",
-                  border: "3px solid var(--bg-elevated)",
-                  backgroundColor: "var(--bg-elevated)",
-                  flexShrink: 0,
-                }}
-              />
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  style={{
+                    width: "96px",
+                    height: "96px",
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    border: "3px solid var(--bg-elevated)",
+                    backgroundColor: "var(--bg-elevated)",
+                    flexShrink: 0,
+                  }}
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    width: "96px",
+                    height: "96px",
+                    borderRadius: "50%",
+                    border: "3px solid var(--bg-elevated)",
+                    backgroundColor: "var(--bg-elevated)",
+                    flexShrink: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "2rem",
+                    color: "var(--text-muted)",
+                    userSelect: "none",
+                  }}
+                >
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+              )}
 
               <div
                 style={{
@@ -503,7 +549,7 @@ export default function UserProfilePage() {
                         color: "var(--text-primary)",
                       }}
                     >
-                      {USER.username}
+                      {displayName}
                     </h1>
                     <span
                       style={{
@@ -513,7 +559,9 @@ export default function UserProfilePage() {
                         borderRadius: "6px",
                         fontSize: "0.75rem",
                         fontWeight: 600,
-                        backgroundColor: isDeveloper ? "#008AFF1a" : "#4CAF501a",
+                        backgroundColor: isDeveloper
+                          ? "#008AFF1a"
+                          : "#4CAF501a",
                         color: isDeveloper ? "#008AFF" : "#4CAF50",
                         border: isDeveloper
                           ? "1px solid #008AFF44"
@@ -531,7 +579,7 @@ export default function UserProfilePage() {
                       color: "var(--text-muted)",
                     }}
                   >
-                    {USER.handle}
+                    @{user.username}
                   </p>
                 </div>
 
@@ -545,8 +593,16 @@ export default function UserProfilePage() {
                   }}
                 >
                   <FollowButton
-                    userId={USER.user_id}
+                    userId={user.user_id}
                     currentUserId={currentUserId}
+                    onFollowChange={(isFollowing) => {
+                      setFollowCounts((prev) => ({
+                        ...prev,
+                        followers_count: isFollowing
+                          ? prev.followers_count + 1
+                          : Math.max(0, prev.followers_count - 1),
+                      }));
+                    }}
                   />
                   <button
                     className="btn btn-secondary btn-sm"
@@ -560,7 +616,7 @@ export default function UserProfilePage() {
             </div>
 
             {/* Bio */}
-            {USER.bio ? (
+            {bio ? (
               <p
                 style={{
                   margin: "20px 0 0",
@@ -570,7 +626,7 @@ export default function UserProfilePage() {
                   maxWidth: "580px",
                 }}
               >
-                {USER.bio}
+                {bio}
               </p>
             ) : (
               <p
@@ -594,37 +650,38 @@ export default function UserProfilePage() {
                 flexWrap: "wrap",
               }}
             >
-              {(Object.entries(USER.stats) as [string, number][]).map(
-                ([k, v]) => (
-                  <span
-                    key={k}
+              {[
+                { label: "followers", value: followCounts.followers_count },
+                { label: "following", value: followCounts.following_count },
+              ].map(({ label, value }) => (
+                <span
+                  key={label}
+                  style={{
+                    display: "flex",
+                    gap: "4px",
+                    alignItems: "baseline",
+                  }}
+                >
+                  <strong
                     style={{
-                      display: "flex",
-                      gap: "4px",
-                      alignItems: "baseline",
+                      fontSize: "0.9375rem",
+                      fontWeight: 700,
+                      color: "var(--text-primary)",
+                      fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    <strong
-                      style={{
-                        fontSize: "0.9375rem",
-                        fontWeight: 700,
-                        color: "var(--text-primary)",
-                        fontVariantNumeric: "tabular-nums",
-                      }}
-                    >
-                      {fmt(v)}
-                    </strong>
-                    <span
-                      style={{
-                        fontSize: "0.8125rem",
-                        color: "var(--text-muted)",
-                      }}
-                    >
-                      {k}
-                    </span>
+                    {fmt(value)}
+                  </strong>
+                  <span
+                    style={{
+                      fontSize: "0.8125rem",
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    {label}
                   </span>
-                )
-              )}
+                </span>
+              ))}
             </div>
           </div>
 
@@ -658,10 +715,7 @@ export default function UserProfilePage() {
             >
               {[
                 { label: "Role", value: isDeveloper ? "Developer" : "Player" },
-                { label: "Member since", value: USER.joinDate },
-                ...(USER.location
-                  ? [{ label: "Location", value: USER.location }]
-                  : []),
+                { label: "Member since", value: fmtJoinDate(user.created_at) },
               ].map(({ label, value }) => (
                 <div key={label}>
                   <div
@@ -689,13 +743,12 @@ export default function UserProfilePage() {
         </div>
       </div>
 
-      {/* ── Social links (only available ones rendered) ────── */}
-      <SocialsRow socials={USER.socials} />
+      {/* ── Social links (developers only, non-null entries) ── */}
+      {devProfile && <SocialsRow profile={devProfile} />}
 
       {/* ── Games tab (developers only) ───────────────────── */}
       {isDeveloper && (
         <>
-          {/* Sticky tab bar */}
           <div
             style={{
               borderBottom: "1px solid var(--bg-elevated)",
@@ -714,7 +767,6 @@ export default function UserProfilePage() {
                 display: "flex",
               }}
             >
-              {/* Single "Games" tab — active indicator always shown */}
               <div
                 style={{
                   padding: "13px 20px",
@@ -730,7 +782,6 @@ export default function UserProfilePage() {
             </div>
           </div>
 
-          {/* Tab content */}
           <div
             style={{
               maxWidth: "1100px",
@@ -738,12 +789,11 @@ export default function UserProfilePage() {
               padding: "28px 24px 64px",
             }}
           >
-            <GamesTab games={USER_GAMES} />
+            <GamesTab games={games} />
           </div>
         </>
       )}
 
-      {/* Player — bottom padding so page doesn't feel cut off */}
       {!isDeveloper && <div style={{ height: "64px" }} />}
     </div>
   );

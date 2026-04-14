@@ -5,7 +5,10 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { getGame, type Game } from "../../../lib/gamesApi";
 import { fetchFeed, type VideoClip } from "../../../lib/videosApi";
-import { getFriendsPlayingGame, type FriendsPlayingData } from "../../../lib/followsApi";
+import {
+  getFriendsPlayingGame,
+  type FriendsPlayingData,
+} from "../../../lib/followsApi";
 import FriendsPlayingTag from "../../components/friends-playing-tag";
 
 export default function GameDetailPage() {
@@ -13,7 +16,8 @@ export default function GameDetailPage() {
   const gameId = params.gameId as string;
   const [game, setGame] = useState<Game | null>(null);
   const [clips, setClips] = useState<VideoClip[]>([]);
-  const [friendsPlaying, setFriendsPlaying] = useState<FriendsPlayingData | null>(null);
+  const [friendsPlaying, setFriendsPlaying] =
+    useState<FriendsPlayingData | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

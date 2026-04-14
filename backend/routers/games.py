@@ -3,9 +3,12 @@
 
 Endpoints
 ---------
-POST   /games/           Create a new game (requires Developer role).
-GET    /games/           List all games (public, optional developer_id filter).
-GET    /games/{game_id}  Get a single game (public).
+POST   /games/                    Create a new game (requires Developer role).
+GET    /games/                    List approved games (public, optional developer_id filter).
+GET    /games/my                  List the authenticated developer's games (any approval state).
+GET    /games/search              Search approved games by title/platform (public).
+POST   /games/{game_id}/resubmit  Resubmit a rejected game for approval (developer).
+GET    /games/{game_id}           Get a single game (public for approved, owner for pending/rejected).
 """
 
 from __future__ import annotations
@@ -18,7 +21,9 @@ from sqlalchemy.orm import Session
 from db.deps import get_db
 from models.game import Game
 from models.user_roles import UserRole
-from schemas.game import GameCreate, GameResponse
+from models.developer_profile import DeveloperProfile
+from models.user import User
+from schemas.game import GameCreate, GameResponse, GameSearchResult
 
 router = APIRouter(prefix="/games", tags=["games"])
 
@@ -110,6 +115,47 @@ def list_my_games(
         .order_by(Game.created_at.desc())
         .all()
     )
+
+
+@router.get(
+    "/search",
+    response_model=list[GameSearchResult],
+    summary="Search games",
+)
+def search_games(
+    q: str | None = None,
+    platform: str | None = None,
+    db: Session = Depends(get_db),
+) -> list[GameSearchResult]:
+    """Public: search approved games by title with optional platform filter."""
+    query = (
+        db.query(Game, User, DeveloperProfile)
+        .join(User, Game.developer_id == User.user_id)
+        .outerjoin(DeveloperProfile, DeveloperProfile.user_id == User.user_id)
+        .filter(Game.approval_status == "approved")
+    )
+    if q:
+        query = query.filter(Game.title.ilike(f"%{q}%"))
+    if platform:
+        query = query.filter(Game.platform.ilike(platform))
+
+    rows = query.order_by(Game.created_at.desc()).limit(50).all()
+
+    return [
+        GameSearchResult(
+            game_id=game.game_id,
+            developer_id=game.developer_id,
+            title=game.title,
+            description=game.description,
+            platform=game.platform,
+            demo_url=game.demo_url,
+            status=game.status,
+            created_at=game.created_at,
+            developer_username=user.username,
+            studio_name=profile.studio_name if profile else None,
+        )
+        for game, user, profile in rows
+    ]
 
 
 @router.post(

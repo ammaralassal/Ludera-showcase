@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const navLinkStyle = {
   color: "var(--text-muted)",
@@ -12,11 +13,22 @@ const navLinkStyle = {
 
 export default function SiteHeader() {
   const [devOpen, setDevOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [devUsername, setDevUsername] = useState<string | null>(null);
+  const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setDevUsername(localStorage.getItem("developer_username"));
   }, []);
+
+  function handleSearchSubmit(e: { preventDefault(): void }) {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    router.push(`/search?q=${encodeURIComponent(q)}`);
+    inputRef.current?.blur();
+  }
 
   return (
     <header
@@ -189,7 +201,54 @@ export default function SiteHeader() {
         </div>
       </nav>
 
-      <div style={{ marginLeft: "auto" }}>
+      <form
+        onSubmit={handleSearchSubmit}
+        style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "8px" }}
+      >
+        <div style={{ position: "relative" }}>
+          <input
+            ref={inputRef}
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search games…"
+            style={{
+              width: "220px",
+              padding: "6px 12px 6px 32px",
+              fontSize: "0.85rem",
+              borderRadius: "8px",
+              background: "var(--bg-elevated)",
+              border: "1px solid var(--bg-elevated)",
+              color: "var(--text-primary)",
+              transition: "border-color 150ms ease, width 150ms ease",
+            }}
+          />
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            style={{
+              position: "absolute",
+              left: "10px",
+              top: "50%",
+              transform: "translateY(-50%)",
+              color: "var(--text-muted)",
+              pointerEvents: "none",
+            }}
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </div>
+        <button type="submit" className="btn btn-secondary btn-sm">
+          Search
+        </button>
+      </form>
+
+      <div>
         <Link href="/admin/moderation" className="btn btn-secondary btn-sm">
           Admin
         </Link>
