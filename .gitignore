@@ -56,3 +56,7 @@ build/
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# Desktop packaging
+.desktop-server/
+!frontend/build/
