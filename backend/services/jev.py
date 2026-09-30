@@ -1,13 +1,17 @@
 """TypeSafe Jev client for discovery ranking (CAP-41 / CAP-45).
 
 Jev is a typed-decision model served through OpenRouter's Decisions API.
-For each candidate game we ask two questions in the same request:
+Everything is asked in one request. The viewer's *reference games* are the
+games they follow plus the games by studios they follow. For each candidate
+game:
 
 - ``score``: where the game sits on LEVELS, which encode our recommendation
   rules. The feed sorts by the weighted score.
 - ``noul`` (yes/no): is the game clearly similar in theme, setting or genre to
-  a game the viewer follows? Much more stable run to run than the score, so
-  it gates the "Similar to ..." label.
+  a reference game? Much more stable run to run than the score, so it gates
+  the "Similar to ..." label.
+- ``choice`` (only when there are 2+ reference games): which reference game is
+  it closest to? Names the game in the label.
 
 The client never raises past ``JevUnavailable``. Callers treat that as
 "use the rules ranker instead".
@@ -17,7 +21,7 @@ from __future__ import annotations
 
 import logging
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
@@ -37,8 +41,8 @@ LEVEL_FOLLOWED_GAME = 4
 
 LEVELS = [
     "Unrelated to anything the viewer follows.",
-    "Loosely related in theme or genre to a game the viewer follows.",
-    "Clearly similar in theme or genre to a game the viewer follows.",
+    "Loosely related in theme or genre to a game the viewer follows or a game by a studio they follow.",
+    "Clearly similar in theme or genre to a game the viewer follows or a game by a studio they follow.",
     "Made by a developer the viewer follows.",
     "Is a game the viewer follows.",
 ]
@@ -60,11 +64,22 @@ class CatalogGame:
 class JevScore:
     score: float  # weighted mean over LEVELS, 0.0 – 4.0
     level: int  # most likely level
-    similar: float = 0.0  # P(clearly similar to a followed game), 0.0 – 1.0
+    similar: float = 0.0  # P(clearly similar to a reference game), 0.0 – 1.0
+    closest: str | None = None  # reference game title Jev picked, if asked
+    level_probabilities: tuple[float, ...] = ()  # one per LEVELS entry
+    closest_probabilities: dict[str, float] = field(default_factory=dict)
 
 
-def _similar_key(game_key: str) -> str:
-    return f"similar_{game_key}"
+def reference_games(
+    followed_developers: list[str], followed_games: list[str], catalog: list[CatalogGame]
+) -> list[str]:
+    """Followed games, then games by followed studios, deduplicated, stable order."""
+    studios = set(followed_developers)
+    titles = list(followed_games)
+    for game in sorted(catalog, key=lambda g: g.title):
+        if game.developer_username in studios and game.title not in titles:
+            titles.append(game.title)
+    return titles
 
 
 def score_games(
@@ -87,11 +102,14 @@ def score_games(
         f"g{i}": game
         for i, game in enumerate(sorted(catalog, key=lambda g: (g.title, g.key)))
     }
+    references = reference_games(followed_developers, followed_games, catalog)
+    reference_slots = {f"r{i}": title for i, title in enumerate(references)}
 
     state = {
         "viewer": {
             "follows_developers": [f"@{name}" for name in followed_developers],
             "follows_games": followed_games,
+            "games_by_followed_studios": references[len(followed_games):],
         },
         "catalog": {
             slot: {
@@ -115,20 +133,30 @@ def score_games(
             ),
             "criteria": LEVELS,
         }
-        questions[_similar_key(slot)] = {
+        questions[f"similar_{slot}"] = {
             "type": "noul",
             "instructions": (
                 "Judge only theme, setting and genre, ignoring who made it. "
-                f"Is '{game.title}' clearly similar to a game the viewer follows?"
+                f"Is '{game.title}' clearly similar to a game the viewer follows "
+                "or a game by a studio they follow?"
             ),
             "criteria": {
                 "true": (
-                    "A fan of the followed game would see an obvious resemblance "
+                    "A fan of that game would see an obvious resemblance "
                     "in theme, setting or genre."
                 ),
                 "false": "Different theme, setting and genre, or only loosely related.",
             },
         }
+        if len(reference_slots) >= 2 and game.title not in references:
+            questions[f"closest_{slot}"] = {
+                "type": "choice",
+                "instructions": (
+                    f"Which of these games is '{game.title}' closest to in "
+                    "theme, setting and genre?"
+                ),
+                "criteria": reference_slots,
+            }
 
     try:
         response = httpx.post(
@@ -150,10 +178,23 @@ def score_games(
             answer = answers[slot]
             probabilities = answer["probabilities"]
             level = int(max(probabilities, key=lambda i: probabilities[i]))
+            closest = None
+            closest_probabilities: dict[str, float] = {}
+            if f"closest_{slot}" in questions:
+                choice = answers[f"closest_{slot}"]
+                closest = reference_slots[choice["choice"]]
+                closest_probabilities = {
+                    reference_slots[k]: float(v) for k, v in choice["probabilities"].items()
+                }
             scores[game.key] = JevScore(
                 score=float(answer["score"]),
                 level=level,
-                similar=float(answers[_similar_key(slot)]["noul"]),
+                similar=float(answers[f"similar_{slot}"]["noul"]),
+                closest=closest,
+                level_probabilities=tuple(
+                    float(probabilities.get(str(i), 0.0)) for i in range(len(LEVELS))
+                ),
+                closest_probabilities=closest_probabilities,
             )
     except (KeyError, TypeError, ValueError) as exc:
         raise JevUnavailable(f"unexpected response shape: {exc}") from exc

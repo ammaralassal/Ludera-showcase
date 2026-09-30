@@ -93,7 +93,9 @@ def main() -> int:
             clip = by_clip[jev_row.clip_id]
             score = captured.get(str(clip.game_id))
             detail = f"{score.score:.2f} p{score.similar:.2f}" if score else "n/a"
-            print(f"  {left:<32} |  {clip.game_title:<18} {detail:<11} {jev_row.reason or ''}")
+            if score and score.closest:
+                detail += f" ~{score.closest[:10]}"
+            print(f"  {left:<32} |  {clip.game_title:<18} {detail:<23} {jev_row.reason or ''}")
 
         if ranking.ranker != rec.RANKER_JEV:
             print("  !! Jev did not answer; this run used the fallback")

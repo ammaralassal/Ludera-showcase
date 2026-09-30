@@ -50,7 +50,7 @@ VIEWER_A = Viewer(
 SCORES_A = {
     str(GLYPH): JevScore(4.0, jev.LEVEL_FOLLOWED_GAME, similar=0.2),
     str(CIRCUIT): JevScore(3.04, jev.LEVEL_FOLLOWED_DEVELOPER, similar=0.19),
-    str(STARFALL): JevScore(1.28, jev.LEVEL_LOOSE, similar=0.53),
+    str(STARFALL): JevScore(1.28, jev.LEVEL_LOOSE, similar=0.53, closest="Glyph Quest"),
     str(GREENHOUSE): JevScore(0.3, jev.LEVEL_UNRELATED, similar=0.1),
 }
 
@@ -130,7 +130,9 @@ def test_jev_reasons_come_from_follow_data_and_similar_level():
 def test_jev_cannot_invent_a_follow_label():
     # Jev puts an unfollowed game at the "followed game" level.
     scores = dict(SCORES_A)
-    scores[str(GREENHOUSE)] = JevScore(4.0, jev.LEVEL_FOLLOWED_GAME, similar=0.9)
+    scores[str(GREENHOUSE)] = JevScore(
+        4.0, jev.LEVEL_FOLLOWED_GAME, similar=0.9, closest="Glyph Quest"
+    )
     got = reasons(recommend(POOL, VIEWER_A, FakeScorer(scores)))
 
     assert got[GREENHOUSE_CLIP.clip_id] == "Similar to Glyph Quest"
@@ -153,23 +155,53 @@ def test_similar_label_needs_both_jev_signals():
     assert got[GREENHOUSE_CLIP.clip_id] == "Similar to Glyph Quest"
 
 
-def test_similar_label_is_generic_with_several_followed_games():
+def test_similar_label_uses_jevs_closest_pick():
     viewer = Viewer({}, {GLYPH: "Glyph Quest", CIRCUIT: "Circuit Breaker"})
     got = reasons(recommend(POOL, viewer, FakeScorer(SCORES_A)))
 
+    assert got[STARFALL_CLIP.clip_id] == "Similar to Glyph Quest"
+
+
+def test_similar_label_falls_back_to_generic_text_without_a_pick():
+    scores = dict(SCORES_A)
+    scores[str(STARFALL)] = JevScore(1.28, jev.LEVEL_LOOSE, similar=0.53)
+
+    several_games = Viewer({}, {GLYPH: "Glyph Quest", CIRCUIT: "Circuit Breaker"})
+    got = reasons(recommend(POOL, several_games, FakeScorer(scores)))
     assert got[STARFALL_CLIP.clip_id] == "Similar to games you follow"
 
-
-def test_similar_label_names_the_studio_when_viewer_follows_no_games():
-    viewer = Viewer({DEV_NEON: "neon_games"}, {})
-    got = reasons(recommend(POOL, viewer, FakeScorer(SCORES_A)))
-
+    # @neon_games has two games in the pool, so there is no single reference.
+    one_studio = Viewer({DEV_NEON: "neon_games"}, {})
+    got = reasons(recommend(POOL, one_studio, FakeScorer(scores)))
     assert got[STARFALL_CLIP.clip_id] == "Similar to games by @neon_games"
 
     two_studios = Viewer({DEV_NEON: "neon_games", DEV_EMBER: "ember_works"}, {})
-    got = reasons(recommend(POOL, two_studios, FakeScorer(SCORES_A)))
-
+    got = reasons(recommend(POOL, two_studios, FakeScorer(scores)))
     assert got[STARFALL_CLIP.clip_id] == "Similar to studios you follow"
+
+
+def test_studio_only_viewer_gets_similar_to_the_studios_game():
+    # Follows only @aurora_studio, whose one game in the pool is Starfall.
+    viewer = Viewer({DEV_AURORA: "aurora_studio"}, {})
+    scores = dict(SCORES_A)
+    scores[str(GLYPH)] = JevScore(1.5, jev.LEVEL_SIMILAR, similar=0.6)
+    got = reasons(recommend(POOL, viewer, FakeScorer(scores)))
+
+    assert got[STARFALL_CLIP.clip_id] == "Because you follow @aurora_studio"
+    assert got[GLYPH_CLIP.clip_id] == "Similar to Starfall Valley"
+
+
+def test_reference_games_are_follows_then_studio_games():
+    catalog = [
+        CatalogGame("a", "Tide Keeper", "aurora_studio", ""),
+        CatalogGame("b", "Starfall Valley", "aurora_studio", ""),
+        CatalogGame("c", "Glyph Quest", "neon_games", ""),
+    ]
+    assert jev.reference_games(["aurora_studio"], ["Glyph Quest"], catalog) == [
+        "Glyph Quest",
+        "Starfall Valley",
+        "Tide Keeper",
+    ]
 
 
 def test_ties_and_unscored_games_fall_back_to_newest_first():
@@ -277,7 +309,53 @@ def test_client_parses_score_answers(monkeypatch):
     monkeypatch.setattr(jev.httpx, "post", fake_post)
     scores = jev.score_games(["neon_games"], ["Glyph Quest"], CATALOG, api_key="k")
 
-    assert scores == {"some-uuid": JevScore(3.9, 4, similar=0.12)}
+    assert scores == {
+        "some-uuid": JevScore(
+            3.9, 4, similar=0.12, level_probabilities=(0.0, 0.0, 0.0, 0.1, 0.9)
+        )
+    }
+
+
+def test_client_asks_which_reference_game_is_closest(monkeypatch):
+    catalog = [
+        CatalogGame("u1", "Glyph Quest", "neon_games", "Ancient glyphs."),
+        CatalogGame("u2", "Circuit Breaker", "neon_games", "Rogue AI."),
+        CatalogGame("u3", "Starfall Valley", "aurora_studio", "Ancient ruins."),
+    ]
+
+    def fake_post(url, headers, json, timeout):
+        questions = json["questions"]
+        # Titles sort: Circuit Breaker g0, Glyph Quest g1, Starfall Valley g2.
+        # References are Glyph (followed) then Circuit (studio): r0, r1.
+        assert json["state"]["viewer"]["games_by_followed_studios"] == ["Circuit Breaker"]
+        assert "closest_g0" not in questions and "closest_g1" not in questions
+        assert questions["closest_g2"]["criteria"] == {
+            "r0": "Glyph Quest",
+            "r1": "Circuit Breaker",
+        }
+        level = {"type": "score", "score": 1.0, "probabilities": {"1": 1.0}}
+        noul = {"type": "noul", "noul": 0.5}
+        return httpx.Response(
+            200,
+            json={
+                "answers": {
+                    **{f"g{i}": level for i in range(3)},
+                    **{f"similar_g{i}": noul for i in range(3)},
+                    "closest_g2": {
+                        "type": "choice",
+                        "choice": "r0",
+                        "probabilities": {"r0": 0.8, "r1": 0.2},
+                    },
+                }
+            },
+        )
+
+    monkeypatch.setattr(jev.httpx, "post", fake_post)
+    scores = jev.score_games(["neon_games"], ["Glyph Quest"], catalog, api_key="k")
+
+    assert scores["u3"].closest == "Glyph Quest"
+    assert scores["u3"].closest_probabilities == {"Glyph Quest": 0.8, "Circuit Breaker": 0.2}
+    assert scores["u1"].closest is None
 
 
 @pytest.mark.parametrize(

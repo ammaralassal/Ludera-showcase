@@ -12,7 +12,7 @@ Code: `backend/services/recommendations.py` (ranking), `backend/services/jev.py`
 
 1. Load every active clip with its game title, description and developer username.
 2. Load what the viewer follows: studios (`user_follows_user`) and games (`user_follows_game`).
-3. Send Jev one request. The state is the viewer's follows plus the catalog (one entry per game, not per clip). Games are listed in title order under positional keys (`g0`, `g1`, …), so the request is identical on every machine; database UUIDs differ per install and their order nudged borderline answers. Each game gets two questions:
+3. Send Jev one request. The state is the viewer's follows, their **reference games** (games they follow, then games by studios they follow), and the catalog (one entry per game, not per clip). Games are listed in title order under positional keys (`g0`, `g1`, …), so the request is identical on every machine; database UUIDs differ per install and their order nudged borderline answers. Each game gets up to three questions:
    - **`score`**: where it sits on five levels that encode our rules. The instructions add that similarity means theme, setting and genre, and that a shared studio only counts if the viewer follows that studio. Without that line, Jev ranked the cozy *Greenhouse* high for a horror fan just because it shares a studio with *Hollow Signal*.
 
      | Level | Meaning |
@@ -23,7 +23,8 @@ Code: `backend/services/recommendations.py` (ranking), `backend/services/jev.py`
      | 1 | Loosely related in theme or genre |
      | 0 | Unrelated |
 
-   - **`noul` (yes/no)**: "Is this game clearly similar in theme, setting or genre to a game the viewer follows?" This is only used for the label.
+   - **`noul` (yes/no)**: "Is this game clearly similar in theme, setting or genre to a game the viewer follows or a game by a studio they follow?" This is only used for the label.
+   - **`choice`** (only when there are 2+ reference games, and only for games that are not references themselves): "Which reference game is this closest to?" This names the game in the label.
 
 4. Jev returns a weighted score from 0 to 4 and a similarity probability per game. Clips inherit their game's values. Sort by score, then newest first on ties. **Jev decides the order**; the code does not force follows to the top.
 5. Rank the whole pool, then apply `offset` / `limit`.
@@ -36,7 +37,7 @@ Follow labels come from the data, not from the model, so they are never wrong ab
 |---|---|
 | Viewer follows the game | Because you follow {game} |
 | Viewer follows the studio | Because you follow @username |
-| Neither, similarity ≥ 0.4 **and** score ≥ 1.2 | Similar to {game} (one followed game), Similar to games you follow (several), Similar to games by @username (follows one studio, no games), Similar to studios you follow |
+| Neither, similarity ≥ 0.4 **and** score ≥ 1.2 | Similar to {game}: Jev's closest pick, or the only reference game. Generic text (Similar to games you follow / games by @username / studios you follow) only if Jev gave no pick |
 | Otherwise | no label |
 
 Why two signals: the score moves by about ±0.15 between identical calls, so any score cut-off makes a borderline game's label come and go. The yes/no answer moves by about ±0.03. Requiring both keeps out games that rank high for another reason (a shared studio) and games Jev half-likes but ranks with the unrelated pack. The cut-offs were tuned on the seed catalog (4 viewer profiles, 3+ runs each); revisit them when the catalog grows.
@@ -57,8 +58,8 @@ The frontend (`app/feed/page.tsx`) sends `localStorage.currentUserId` as `viewer
 
 `uv run python scripts/compare_rankers.py` calls the live API with five viewer profiles and fails if a followed game or studio ever ranks below an unfollowed one.
 
-- **Latency:** 230–370 ms per call; about 20 ms when cached.
-- **Cost:** about $0.00012 per call (two questions per game, input tokens only; output tokens are free).
+- **Latency:** 220–340 ms per call; about 20 ms when cached.
+- **Cost:** about $0.00013 per call (22 questions, about 3,100 input tokens for 8 games).
 - **Stability:** three back-to-back runs of the final request gave the same labels for every profile. Followed items always scored 3.0–4.0.
 - **Follow check:** 5/5 profiles passed on every run.
 
@@ -79,7 +80,7 @@ The two rankers agree on follows; that part is simple. The difference is everyth
 
 - *Starfall Valley* (ancient ruins, celestial puzzles) is labelled similar to *Glyph Quest* (ancient glyphs, magic) on every run. In the rules ranker it is 3rd only because of its upload time.
 - A horror fan following *Hollow Signal* gets *Circuit Breaker* (a rogue AI) first among unfollowed games. The cozy *Greenhouse* shares a studio with *Hollow Signal* but lands mid-pack (0.83–0.92) with a similarity of 0.06.
-- A viewer who follows only a studio (@aurora_studio) gets that studio's games first, then *Glyph Quest* (ancient glyphs, close to *Starfall Valley*'s ancient ruins) at 1.00–1.04. That is below the label cut-off, so it is ranked up but not labelled. See Known limits.
+- A viewer who follows only a studio (@aurora_studio) gets that studio's games first, then *Glyph Quest*, which Jev says is closest to *Starfall Valley* (ancient glyphs next to ancient ruins). Its similarity is 0.39 and its score 1.04, just under both cut-offs, so it is ranked up but not labelled. Jev judges nothing in the seed catalog clearly similar to that studio's games; a closer game would get "Similar to Starfall Valley" (covered by a unit test).
 - A cozy fan following *Greenhouse* gets no "Similar" labels, because nothing else in the catalog is cozy. That is the right answer, not a failure.
 
 ## Why Jev, and not the other options
@@ -88,8 +89,8 @@ The two rankers agree on follows; that part is simple. The difference is everyth
 |---|---|---|---|---|---|
 | What it needs | Catalog in a prompt, provider key | Embedding model, stored vectors | Many users with overlapping likes | Follow rows we already have | Follow rows + game descriptions, OpenRouter key |
 | Output | Free text we would have to parse; can name games that do not exist | Similarity numbers | "People like you" lists | Fixed tiers | A typed score per game we supplied; cannot invent a game |
-| Latency | Seconds | Milliseconds after indexing | Milliseconds | Instant | 230–370 ms, cached 5 min |
-| Cost | Per-token output | Free locally | Free | Free | ~$0.00012 per ranked feed |
+| Latency | Seconds | Milliseconds after indexing | Milliseconds | Instant | 220–340 ms, cached 5 min |
+| Cost | Per-token output | Free locally | Free | Free | ~$0.00013 per ranked feed |
 | Demo-day risk | Key, rate limit, hallucination | Extra install on every laptop | Seed data has a handful of users, so results are noise | None | Key or network; falls back to rules automatically |
 | Verdict | No | Deferred until likes/watch time exist | Deferred: backlog item #21 assumed signals we do not have | **Kept as the fallback** | **Shipped in CAP-45** |
 
@@ -118,9 +119,9 @@ Not built yet, so not used (each would be one more field in Jev's state, not a r
 ## Known limits
 
 - Jev is two weeks old; the model is pinned to `typesafe/jev-1.13` so it cannot change before the demo.
-- **Studio-only viewers get ordering but no "Similar" labels.** The app can only create studio follows today (nothing writes `user_follows_game`), so this is the common real case. Both Jev questions compare against "a game the viewer follows", so with no followed games the similarity answer stays low. Next step if wanted: treat games by followed studios as the reference set in both questions, then re-run `compare_rankers.py` and re-check the cut-offs.
+- **Studio-only viewers rarely get "Similar" labels on the seed catalog.** The app can only create studio follows today (nothing writes `user_follows_game`). Their studios' games are reference games, so the mechanism works, but no seed game is similar enough to clear the cut-offs. More games in the catalog should fix this without code changes.
 - Nothing in code forces followed items to the top. The live check script is how we verify it.
 - Games that are only somewhat similar can still move a little in the order between cache refreshes; the labels are the stable part.
-- The whole catalog goes into one Jev request, and OpenRouter caps a request at 32k tokens. With the five levels and the similarity question repeated for every game, that tops out somewhere around 50–100 games. Past that the call fails and the feed quietly uses the rules ranker. The fix then is to shortlist candidates (for example the newest 50 plus all followed) before calling Jev.
+- The whole catalog goes into one Jev request, and OpenRouter caps a request at 32k tokens. At about 390 tokens per game (three questions each), that tops out around 80 games. Past that the call fails and the feed quietly uses the rules ranker. The fix then is to shortlist candidates (for example the newest 50 plus all followed) before calling Jev.
 - The homepage sections stay newest-first; they have no viewer.
 - The viewer is identified by `localStorage.currentUserId` until sign-in (CAP-46) exists.

@@ -12,7 +12,8 @@ Three rankers, tried in order:
 
 Reason labels for follows come from the data, never from the model: a clip
 only says "Because you follow @x" if the viewer really follows @x. "Similar
-to ..." needs Jev's yes/no similarity answer and its score to agree.
+to ..." needs Jev's yes/no similarity answer and its score to agree, and
+names the reference game Jev says it is closest to.
 
 See docs/recommendation-system.md.
 """
@@ -139,13 +140,18 @@ def _by_jev(
         found = scores.get(str(clip.game_id))
         return found.score if found else 0.0
 
+    references = jev.reference_games(
+        sorted(viewer.followed_developers.values()),
+        sorted(viewer.followed_games.values()),
+        _catalog(clips),
+    )
     ordered = sorted(clips, key=lambda c: (score(c), c.uploaded_at), reverse=True)
     ranked = []
     for clip in ordered:
         reason = _follow_reason(clip, viewer)
         found = scores.get(str(clip.game_id))
         if reason is None and found and _looks_similar(found):
-            reason = _similar_reason(viewer)
+            reason = _similar_reason(viewer, references, found)
         ranked.append(RankedClip(clip.clip_id, reason))
     return ranked
 
@@ -165,13 +171,14 @@ def _looks_similar(found: JevScore) -> bool:
     return found.similar >= SIMILAR_MIN_PROBABILITY and found.score >= SIMILAR_MIN_SCORE
 
 
-def _similar_reason(viewer: Viewer) -> str:
-    if len(viewer.followed_games) == 1:
-        (title,) = viewer.followed_games.values()
-        return f"Similar to {title}"
+def _similar_reason(viewer: Viewer, references: list[str], found: JevScore) -> str:
+    """Name the reference game: Jev's pick, or the only one there is."""
+    if found.closest:
+        return f"Similar to {found.closest}"
+    if len(references) == 1:
+        return f"Similar to {references[0]}"
     if viewer.followed_games:
         return "Similar to games you follow"
-    # Follows studios only: name the studio when there is exactly one.
     if len(viewer.followed_developers) == 1:
         (username,) = viewer.followed_developers.values()
         return f"Similar to games by @{username}"
