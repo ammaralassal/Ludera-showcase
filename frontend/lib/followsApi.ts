@@ -193,3 +193,42 @@ export async function getFriendsPlayingBatch(
   return res.json() as Promise<Record<string, FriendsPlayingData>>;
 }
 
+
+/**
+ * Follow a game. Feeds the discovery ranker (CAP-45).
+ * @param gameId - The game to follow
+ * @param currentUserId - The current user (in production, this comes from auth token)
+ */
+export async function followGame(gameId: string, currentUserId: string): Promise<void> {
+  const url = new URL(`${API_BASE}/follows/games/${gameId}`);
+  url.searchParams.set("current_user_id", currentUserId);
+  const res = await fetch(url.toString(), { method: "POST" });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.detail ?? `Failed to follow game (${res.status})`);
+  }
+}
+
+/** Unfollow a game. Idempotent. */
+export async function unfollowGame(gameId: string, currentUserId: string): Promise<void> {
+  const url = new URL(`${API_BASE}/follows/games/${gameId}`);
+  url.searchParams.set("current_user_id", currentUserId);
+  const res = await fetch(url.toString(), { method: "DELETE" });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.detail ?? `Failed to unfollow game (${res.status})`);
+  }
+}
+
+/** Whether the current user follows a game. */
+export async function getGameFollowStatus(
+  gameId: string,
+  currentUserId: string
+): Promise<boolean> {
+  const url = new URL(`${API_BASE}/follows/games/${gameId}/status`);
+  url.searchParams.set("current_user_id", currentUserId);
+  const res = await fetch(url.toString());
+  if (!res.ok) throw new Error(`Failed to load follow status (${res.status})`);
+  const body = (await res.json()) as { is_following: boolean };
+  return body.is_following;
+}
