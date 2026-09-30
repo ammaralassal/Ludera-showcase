@@ -10,6 +10,7 @@ Every test gets:
 """
 
 import os
+import uuid
 
 # Always use the test database, never the dev DB or Neon.
 # This must happen BEFORE the app is imported.
@@ -31,6 +32,7 @@ from models.game import Game
 from models.role import Role
 from models.user import User
 from models.user_roles import UserRole
+from models.video_clip import VideoClip
 
 DEVELOPER_ROLE_ID = 2
 
@@ -111,3 +113,25 @@ def auth_headers():
         return {"X-Developer-Id": str(user.user_id)}
 
     return _auth_headers
+
+@pytest.fixture
+def make_clip(db):
+    def _make_clip(game, title="Test Clip", status="active", uploaded_at=None):
+        clip = VideoClip(
+            game_id=game.game_id,
+            developer_id=game.developer_id,
+            title=title,
+            s3_key=f"clips/{uuid.uuid4()}/gameplay.mp4",
+            playback_url="https://example.com/clip.mp4",
+            file_size_bytes=1000,
+            duration_seconds=30,
+            status=status,
+        )
+        if uploaded_at is not None:
+            clip.uploaded_at = uploaded_at
+        db.add(clip)
+        db.commit()
+        db.refresh(clip)
+        return clip
+
+    return _make_clip
