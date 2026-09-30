@@ -20,5 +20,12 @@ dependencies = [
 [project.scripts]
 dev = "uvicorn main:app --reload"
 
-[tool.uv]
-dev-dependencies = []
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.1.1",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
