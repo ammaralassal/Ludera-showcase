@@ -15,11 +15,13 @@ export default function SiteHeader() {
   const [devOpen, setDevOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [devUsername, setDevUsername] = useState<string | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setDevUsername(localStorage.getItem("developer_username"));
+    setSignedIn(!!localStorage.getItem("currentUserId"));
   }, []);
 
   function handleSearchSubmit(e: { preventDefault(): void }) {
@@ -69,6 +71,11 @@ export default function SiteHeader() {
         {devUsername && (
           <Link href={`/dev/${devUsername}`} style={navLinkStyle}>
             My Profile
+          </Link>
+        )}
+        {signedIn && (
+          <Link href="/settings/profile" style={navLinkStyle}>
+            Edit Profile
           </Link>
         )}
 
