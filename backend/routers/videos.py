@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import io
 import logging
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, UploadFile, File, status
@@ -50,9 +51,26 @@ DEV_VISIBLE_CLIP_STATUSES = (
 from models.follows import UserFollowsGame, UserFollowsUser
 from models.game import Game
 from models.user import User
-from schemas.video_clip import FeedClipResponse, FeedListResponse, VideoClipListResponse, VideoClipResponse
+from schemas.video_clip import (
+    FeedClipResponse,
+    FeedListResponse,
+    FeedTrace,
+    TraceGame,
+    TraceStudio,
+    VideoClipListResponse,
+    VideoClipResponse,
+)
 from services import s3 as s3_service
-from services.recommendations import RankInput, Viewer, recommend
+from services import jev
+from services.recommendations import (
+    RANKER_JEV,
+    RANKER_RULES,
+    SIMILAR_MIN_PROBABILITY,
+    SIMILAR_MIN_SCORE,
+    RankInput,
+    Viewer,
+    recommend,
+)
 from services.video_validation import validate_clip
 
 logger = logging.getLogger(__name__)
@@ -182,7 +200,8 @@ def _clip_response(clip: VideoClip, fresh_url: bool = False) -> VideoClipRespons
     description=(
         "Returns all active clips for the public feed. No auth required. "
         "Pass `viewer_id` to rank the feed for that user (Jev, with a rules "
-        "fallback). Without it, or with `game_id`, the feed is newest-first."
+        "fallback). Without it, or with `game_id`, the feed is newest-first. "
+        "`explain=true` adds a ranking trace; `fresh=true` skips the Jev cache."
     ),
 )
 def public_feed(
@@ -190,9 +209,15 @@ def public_feed(
     offset: int = 0,
     game_id: UUID | None = None,
     viewer_id: UUID | None = None,
+    explain: bool = False,
+    fresh: bool = False,
     db: Session = Depends(get_db),
 ) -> FeedListResponse:
-    """Public feed of all active clips, personalized when ``viewer_id`` is set."""
+    """Public feed of all active clips, personalized when ``viewer_id`` is set.
+
+    ``explain`` adds a ``trace`` of how the feed was ranked (the Jev demo
+    drawer). ``fresh`` skips the Jev cache so the drawer shows a live call.
+    """
     query = (
         db.query(VideoClip, User.username, Game.title, Game.description)
         .join(User, User.user_id == VideoClip.developer_id)
@@ -207,7 +232,7 @@ def public_feed(
 
     viewer = _load_viewer(db, viewer_id) if viewer_id and game_id is None else None
 
-    if viewer is None or not viewer.follows_anything:
+    if viewer is None or not (viewer.follows_anything or explain):
         total = query.count()
         rows = query.offset(offset).limit(limit).all()
         return FeedListResponse(
@@ -232,6 +257,7 @@ def public_feed(
             for clip, username, title, description in rows
         ],
         viewer,
+        fresh=fresh,
     )
     page = ranking.clips[offset : offset + limit]
     return FeedListResponse(
@@ -241,6 +267,89 @@ def public_feed(
         total=len(rows),
         personalized=ranking.personalized,
         ranker=ranking.ranker,
+        trace=_build_trace(db, viewer_id, viewer, rows, ranking) if explain else None,
+    )
+
+
+def _build_trace(db: Session, viewer_id: UUID, viewer: Viewer, rows, ranking) -> FeedTrace:
+    """Per-game view of the ranking: Jev's answers, labels, and rank moves."""
+    game_of_clip = {clip.clip_id: clip.game_id for clip, _u, _t, _d in rows}
+    info = {}  # game_id -> (title, developer_id, username), newest-first order
+    for clip, username, title, _d in rows:
+        info.setdefault(clip.game_id, (title, clip.developer_id, username))
+    baseline = {gid: i + 1 for i, gid in enumerate(info)}
+
+    ranked_games, reasons = [], {}
+    for ranked in ranking.clips:
+        gid = game_of_clip[ranked.clip_id]
+        if gid not in reasons:
+            ranked_games.append(gid)
+            reasons[gid] = ranked.reason
+
+    scores = ranking.jev.scores if ranking.jev else {}
+    games = []
+    for rank, gid in enumerate(ranked_games, start=1):
+        title, developer_id, username = info[gid]
+        found = scores.get(str(gid))
+        reason = reasons[gid]
+        if gid in viewer.followed_games:
+            bucket = "followed_game"
+        elif developer_id in viewer.followed_developers:
+            bucket = "followed_studio"
+        elif reason and reason.startswith("Similar"):
+            bucket = "similar"
+        else:
+            bucket = "other"
+        games.append(TraceGame(
+            game_id=gid,
+            title=title,
+            developer_id=developer_id,
+            developer_username=username,
+            followed=gid in viewer.followed_games,
+            rank=rank,
+            baseline_rank=baseline[gid],
+            bucket=bucket,
+            reason=reason,
+            score=found.score if found else None,
+            level=found.level if found else None,
+            level_probabilities=list(found.level_probabilities) if found else [],
+            similar=found.similar if found else None,
+            closest=found.closest if found else None,
+            closest_probabilities=found.closest_probabilities if found else {},
+        ))
+
+    studios = {developer_id: username for _t, developer_id, username in info.values()}
+    studios.update(viewer.followed_developers)
+    studios.pop(viewer_id, None)
+
+    if ranking.ranker == RANKER_JEV:
+        source = "cached" if ranking.cached else "live"
+    elif ranking.ranker == RANKER_RULES:
+        source = "fallback"
+    else:
+        source = "recency"
+    call = ranking.jev
+    viewer_username = db.query(User.username).filter(User.user_id == viewer_id).scalar()
+
+    return FeedTrace(
+        source=source,
+        ranker=ranking.ranker,
+        model=call.model if call else None,
+        latency_ms=call.latency_ms if call else None,
+        decisions=call.decisions if call else None,
+        cost_usd=call.cost_usd if call else None,
+        fallback_reason=ranking.fallback_reason,
+        viewer_username=viewer_username,
+        references=ranking.references,
+        level_names=jev.LEVEL_NAMES,
+        similar_min_probability=SIMILAR_MIN_PROBABILITY,
+        similar_min_score=SIMILAR_MIN_SCORE,
+        studios=[
+            TraceStudio(user_id=uid, username=name, followed=uid in viewer.followed_developers)
+            for uid, name in sorted(studios.items(), key=lambda kv: kv[1])
+        ],
+        games=games,
+        generated_at=datetime.now(timezone.utc),
     )
 
 

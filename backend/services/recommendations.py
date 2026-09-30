@@ -23,12 +23,12 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
 from services import jev
-from services.jev import CatalogGame, JevScore, JevUnavailable
+from services.jev import CatalogGame, JevResult, JevScore, JevUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ SIMILAR_MIN_SCORE = 1.2
 CACHE_TTL_SECONDS = 300
 _CACHE_MAX_ENTRIES = 256
 
-Scorer = Callable[[list[str], list[str], list[CatalogGame]], dict[str, JevScore]]
+Scorer = Callable[[list[str], list[str], list[CatalogGame]], JevResult]
 
 
 @dataclass(frozen=True)
@@ -81,13 +81,19 @@ class RankedClip:
 class FeedRanking:
     clips: list[RankedClip]
     ranker: str
+    # Set when Jev ranked the feed: the call behind it and whether it came
+    # from the cache. Set when it fell back: why.
+    jev: JevResult | None = None
+    cached: bool = False
+    fallback_reason: str | None = None
+    references: list[str] = field(default_factory=list)
 
     @property
     def personalized(self) -> bool:
         return self.ranker != RANKER_RECENCY and any(c.reason for c in self.clips)
 
 
-_cache: dict[tuple, tuple[float, dict[str, JevScore]]] = {}
+_cache: dict[tuple, tuple[float, JevResult]] = {}
 
 
 def clear_cache() -> None:
@@ -98,18 +104,34 @@ def recommend(
     clips: list[RankInput],
     viewer: Viewer,
     scorer: Scorer = jev.score_games,
+    fresh: bool = False,
 ) -> FeedRanking:
-    """Rank the whole candidate pool for one viewer. Callers paginate after."""
+    """Rank the whole candidate pool for one viewer. Callers paginate after.
+
+    ``fresh`` skips the cache read so the demo can show a live Jev decision.
+    """
     if not viewer.follows_anything or not clips:
         return FeedRanking(_by_recency(clips), RANKER_RECENCY)
 
+    references = _references(clips, viewer)
     try:
-        scores = _cached_scores(clips, viewer, scorer)
+        result, cached = _cached_scores(clips, viewer, scorer, fresh)
     except JevUnavailable as exc:
         logger.warning("Jev unavailable, using rules ranker: %s", exc)
-        return FeedRanking(_by_rules(clips, viewer), RANKER_RULES)
+        return FeedRanking(
+            _by_rules(clips, viewer),
+            RANKER_RULES,
+            fallback_reason=str(exc),
+            references=references,
+        )
 
-    return FeedRanking(_by_jev(clips, viewer, scores), RANKER_JEV)
+    return FeedRanking(
+        _by_jev(clips, viewer, result.scores, references),
+        RANKER_JEV,
+        jev=result,
+        cached=cached,
+        references=references,
+    )
 
 
 # ── Rankers ──────────────────────────────────────────────────────────────────
@@ -134,17 +156,15 @@ def _by_rules(clips: list[RankInput], viewer: Viewer) -> list[RankedClip]:
 
 
 def _by_jev(
-    clips: list[RankInput], viewer: Viewer, scores: dict[str, JevScore]
+    clips: list[RankInput],
+    viewer: Viewer,
+    scores: dict[str, JevScore],
+    references: list[str],
 ) -> list[RankedClip]:
     def score(clip: RankInput) -> float:
         found = scores.get(str(clip.game_id))
         return found.score if found else 0.0
 
-    references = jev.reference_games(
-        sorted(viewer.followed_developers.values()),
-        sorted(viewer.followed_games.values()),
-        _catalog(clips),
-    )
     ordered = sorted(clips, key=lambda c: (score(c), c.uploaded_at), reverse=True)
     ranked = []
     for clip in ordered:
@@ -188,9 +208,17 @@ def _similar_reason(viewer: Viewer, references: list[str], found: JevScore) -> s
 # ── Jev call + cache ─────────────────────────────────────────────────────────
 
 
+def _references(clips: list[RankInput], viewer: Viewer) -> list[str]:
+    return jev.reference_games(
+        sorted(viewer.followed_developers.values()),
+        sorted(viewer.followed_games.values()),
+        _catalog(clips),
+    )
+
+
 def _cached_scores(
-    clips: list[RankInput], viewer: Viewer, scorer: Scorer
-) -> dict[str, JevScore]:
+    clips: list[RankInput], viewer: Viewer, scorer: Scorer, fresh: bool = False
+) -> tuple[JevResult, bool]:
     catalog = _catalog(clips)
     key = (
         frozenset(viewer.followed_developers),
@@ -199,18 +227,18 @@ def _cached_scores(
     )
     now = time.monotonic()
     hit = _cache.get(key)
-    if hit and hit[0] > now:
-        return hit[1]
+    if hit and hit[0] > now and not fresh:
+        return hit[1], True
 
-    scores = scorer(
+    result = scorer(
         sorted(viewer.followed_developers.values()),
         sorted(viewer.followed_games.values()),
         catalog,
     )
     if len(_cache) >= _CACHE_MAX_ENTRIES:
         _cache.clear()
-    _cache[key] = (now + CACHE_TTL_SECONDS, scores)
-    return scores
+    _cache[key] = (now + CACHE_TTL_SECONDS, result)
+    return result, False
 
 
 def _catalog(clips: list[RankInput]) -> list[CatalogGame]:

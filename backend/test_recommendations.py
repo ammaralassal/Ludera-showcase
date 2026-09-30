@@ -13,7 +13,7 @@ import pytest
 
 from services import jev
 from services import recommendations as rec
-from services.jev import CatalogGame, JevScore, JevUnavailable
+from services.jev import CatalogGame, JevResult, JevScore, JevUnavailable
 from services.recommendations import RankInput, Viewer, recommend
 
 T0 = datetime(2026, 9, 1)
@@ -65,7 +65,7 @@ class FakeScorer:
         self.calls += 1
         if self.error:
             raise self.error
-        return self.scores
+        return JevResult(self.scores, decisions=3 * len(catalog), latency_ms=250, cost_usd=0.0001)
 
 
 @pytest.fixture(autouse=True)
@@ -232,7 +232,7 @@ def test_catalog_has_one_entry_per_game():
 
     def scorer(developers, games, catalog):
         seen.extend(catalog)
-        return {}
+        return JevResult({})
 
     extra = clip(GLYPH, DEV_NEON, "Glyph Quest", "neon_games", 0)
     recommend(POOL + [extra], VIEWER_A, scorer)
@@ -264,6 +264,24 @@ def test_jev_unavailable_falls_back_to_rules():
     got = reasons(ranking)
     assert got[STARFALL_CLIP.clip_id] == "Because you follow @aurora_studio"
     assert got[GLYPH_CLIP.clip_id] == "Because you follow Glyph Quest"
+
+
+def test_ranking_reports_the_call_and_whether_it_was_cached():
+    scorer = FakeScorer(SCORES_A)
+    first = recommend(POOL, VIEWER_A, scorer)
+    second = recommend(POOL, VIEWER_A, scorer)
+    fresh = recommend(POOL, VIEWER_A, scorer, fresh=True)
+
+    assert (first.cached, second.cached, fresh.cached) == (False, True, False)
+    assert scorer.calls == 2
+    assert first.jev.latency_ms == 250
+    assert first.references == ["Glyph Quest", "Circuit Breaker"]
+
+
+def test_fallback_reports_why():
+    ranking = recommend(POOL, VIEWER_A, FakeScorer(error=JevUnavailable("HTTP 402")))
+    assert ranking.fallback_reason == "HTTP 402"
+    assert ranking.jev is None
 
 
 def test_failed_jev_call_is_not_cached():
@@ -307,7 +325,7 @@ def test_client_parses_score_answers(monkeypatch):
         )
 
     monkeypatch.setattr(jev.httpx, "post", fake_post)
-    scores = jev.score_games(["neon_games"], ["Glyph Quest"], CATALOG, api_key="k")
+    scores = jev.score_games(["neon_games"], ["Glyph Quest"], CATALOG, api_key="k").scores
 
     assert scores == {
         "some-uuid": JevScore(
@@ -351,7 +369,7 @@ def test_client_asks_which_reference_game_is_closest(monkeypatch):
         )
 
     monkeypatch.setattr(jev.httpx, "post", fake_post)
-    scores = jev.score_games(["neon_games"], ["Glyph Quest"], catalog, api_key="k")
+    scores = jev.score_games(["neon_games"], ["Glyph Quest"], catalog, api_key="k").scores
 
     assert scores["u3"].closest == "Glyph Quest"
     assert scores["u3"].closest_probabilities == {"Glyph Quest": 0.8, "Circuit Breaker": 0.2}

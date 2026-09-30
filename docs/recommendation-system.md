@@ -54,6 +54,21 @@ Jev results are cached in memory for 5 minutes per follow set and catalog, so sc
 
 The frontend (`app/feed/page.tsx`) sends `localStorage.currentUserId` as `viewer_id`. If that request fails, it retries without `viewer_id` and still renders clips. Posts are slotted in after every second clip instead of re-sorting the merged feed by date, which would undo the ranking.
 
+## Demo drawer (`/feed`)
+
+The "✦ Jev" button (bottom right of `/feed`) opens a drawer that shows the exact Jev call behind the feed on screen:
+
+- **Status:** live, cached, fallback or newest-first, plus latency, number of decisions and cost. "Ask Jev again" repeats the call without the cache.
+- **Follows:** every studio and game as a toggle. A toggle writes a real follow, then re-ranks with a fresh Jev call. The feed and the drawer reorder together, and changed labels flash.
+- **Ranking:** each game's score (blue = you follow it, amber = Jev says similar, gray = placed by score) and its move against the newest-first feed.
+- **One decision opened up:** the level mix, the similarity answer against its threshold, Jev's closest-game pick, and the rule that produced (or withheld) the label.
+
+It reads `GET /videos/feed?viewer_id=…&explain=true` (add `fresh=true` to skip the cache). The feed also refreshes when the tab regains focus, so following someone on a profile page and coming back shows the new decision.
+
+Game follows are now writable: `POST` / `DELETE /follows/games/{game_id}?current_user_id=…` and `GET /follows/games/{game_id}/status`, with a Follow game button on the game page.
+
+**Demo script:** open `/feed` as `demo_player`, then open the drawer. *Starfall Valley* shows "Similar to Glyph Quest" with its reasoning. Tap "+ @aurora_studio": Jev answers live in about 300 ms, and *Tide Keeper* and *Starfall Valley* jump up. Tap it again to put it back.
+
 ## Measured results (seed catalog, 29 Sept 2026)
 
 `uv run python scripts/compare_rankers.py` calls the live API with five viewer profiles and fails if a followed game or studio ever ranks below an unfollowed one.
@@ -99,7 +114,7 @@ The two rankers agree on follows; that part is simple. The difference is everyth
 Used now:
 
 - `user_follows_user`: follow button on profiles
-- `user_follows_game`: read by ranking and "friends are playing". **Nothing in the app writes it yet**; the demo viewer's game follow comes from `seed.py`.
+- `user_follows_game`: the Follow game button on the game page and the demo drawer write it; ranking and "friends are playing" read it. The demo viewer's starting follows come from `seed.py`.
 - Game title, description and developer on each clip
 
 Not built yet, so not used (each would be one more field in Jev's state, not a redesign):
@@ -119,9 +134,10 @@ Not built yet, so not used (each would be one more field in Jev's state, not a r
 ## Known limits
 
 - Jev is two weeks old; the model is pinned to `typesafe/jev-1.13` so it cannot change before the demo.
-- **Studio-only viewers rarely get "Similar" labels on the seed catalog.** The app can only create studio follows today (nothing writes `user_follows_game`). Their studios' games are reference games, so the mechanism works, but no seed game is similar enough to clear the cut-offs. More games in the catalog should fix this without code changes.
+- **Studio-only viewers rarely get "Similar" labels on the seed catalog.** Their studios' games are reference games, so the mechanism works, but no seed game is similar enough to clear the cut-offs. More games in the catalog should fix this without code changes.
 - Nothing in code forces followed items to the top. The live check script is how we verify it.
+- The drawer's "Fallback" state only appears when Jev fails (no key, no network). Rehearse it once by blanking `JEV_API_KEY` if the venue's Wi-Fi is doubtful.
 - Games that are only somewhat similar can still move a little in the order between cache refreshes; the labels are the stable part.
 - The whole catalog goes into one Jev request, and OpenRouter caps a request at 32k tokens. At about 390 tokens per game (three questions each), that tops out around 80 games. Past that the call fails and the feed quietly uses the rules ranker. The fix then is to shortlist candidates (for example the newest 50 plus all followed) before calling Jev.
 - The homepage sections stay newest-first; they have no viewer.
-- The viewer is identified by `localStorage.currentUserId` until sign-in (CAP-46) exists.
+- The viewer is identified by `localStorage.currentUserId` until sign-in (CAP-46) exists. The `explain` trace is unauthenticated like the rest of the feed.

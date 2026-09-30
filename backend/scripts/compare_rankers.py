@@ -76,8 +76,9 @@ def main() -> int:
         captured: dict[str, jev.JevScore] = {}
 
         def scorer(devs, followed, catalog):
-            captured.update(jev.score_games(devs, followed, catalog))
-            return captured
+            result = jev.score_games(devs, followed, catalog)
+            captured.update(result.scores)
+            return result
 
         rec.clear_cache()
         rules = rec._by_rules(pool, viewer)

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from dataclasses import dataclass, field
 
 import httpx
@@ -47,6 +48,9 @@ LEVELS = [
     "Is a game the viewer follows.",
 ]
 
+# Short names for LEVELS, for display.
+LEVEL_NAMES = ["Unrelated", "Loosely related", "Similar", "Followed studio", "Followed game"]
+
 
 class JevUnavailable(Exception):
     """Jev could not answer: no key, network error, non-200, or bad payload."""
@@ -70,6 +74,17 @@ class JevScore:
     closest_probabilities: dict[str, float] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class JevResult:
+    """One Jev call: per-game answers plus what the call cost."""
+
+    scores: dict[str, JevScore]
+    decisions: int = 0  # questions Jev answered
+    latency_ms: int = 0
+    cost_usd: float = 0.0
+    model: str = MODEL
+
+
 def reference_games(
     followed_developers: list[str], followed_games: list[str], catalog: list[CatalogGame]
 ) -> list[str]:
@@ -87,13 +102,13 @@ def score_games(
     followed_games: list[str],
     catalog: list[CatalogGame],
     api_key: str | None = None,
-) -> dict[str, JevScore]:
+) -> JevResult:
     """Score every catalog game for one viewer in a single Jev call."""
     key = api_key or os.getenv("JEV_API_KEY")
     if not key:
         raise JevUnavailable("JEV_API_KEY is not set")
     if not catalog:
-        return {}
+        return JevResult(scores={})
 
     # Same request on every machine: games in title order under positional
     # keys. Database UUIDs differ per install and their order nudged the
@@ -158,6 +173,7 @@ def score_games(
                 "criteria": reference_slots,
             }
 
+    started = time.monotonic()
     try:
         response = httpx.post(
             DECISIONS_URL,
@@ -168,11 +184,13 @@ def score_games(
     except httpx.HTTPError as exc:
         raise JevUnavailable(f"request failed: {exc}") from exc
 
+    latency_ms = round((time.monotonic() - started) * 1000)
     if response.status_code != 200:
         raise JevUnavailable(f"HTTP {response.status_code}")
 
     try:
-        answers = response.json()["answers"]
+        body = response.json()
+        answers = body["answers"]
         scores = {}
         for slot, game in slots.items():
             answer = answers[slot]
@@ -196,7 +214,15 @@ def score_games(
                 ),
                 closest_probabilities=closest_probabilities,
             )
+        usage = body.get("usage") or {}
+        result = JevResult(
+            scores=scores,
+            decisions=len(questions),
+            latency_ms=latency_ms,
+            cost_usd=float(usage.get("cost") or 0.0),
+            model=str(body.get("model") or MODEL),
+        )
     except (KeyError, TypeError, ValueError) as exc:
         raise JevUnavailable(f"unexpected response shape: {exc}") from exc
 
-    return scores
+    return result
