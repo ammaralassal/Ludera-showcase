@@ -12,6 +12,9 @@ app.setName(APP_NAME);
 
 let mainWindow;
 let serverProcess;
+// Memoized so a second createWindow() (macOS dock reopen after the window is
+// closed) reuses the already-running server instead of forking another one.
+let serverUrlPromise;
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -43,7 +46,8 @@ function waitForServer(url, timeoutMs = 20000) {
 }
 
 // Packaged app: run the Next standalone server (bundled in resources/next)
-// on a free localhost port and point the window at it.
+// on a free localhost port and point the window at it. Only ever forked
+// once per app launch - callers should go through getServerUrl().
 async function startNextServer() {
   const port = await getFreePort();
   const serverDir = path.join(process.resourcesPath, 'next');
@@ -54,6 +58,18 @@ async function startNextServer() {
   const url = `http://127.0.0.1:${port}`;
   await waitForServer(url);
   return url;
+}
+
+function getServerUrl() {
+  if (!serverUrlPromise) {
+    serverUrlPromise = startNextServer().catch((err) => {
+      // Let the next createWindow() try again instead of being stuck on a
+      // rejected promise forever.
+      serverUrlPromise = undefined;
+      throw err;
+    });
+  }
+  return serverUrlPromise;
 }
 
 const errorPage = (message) =>
@@ -77,14 +93,27 @@ async function createWindow() {
     },
   });
 
-  // Open external links in the user's browser, not inside the app window.
+  // Open external links (window.open / target="_blank") in the user's
+  // browser, not inside the app window.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: 'deny' };
   });
 
+  // Same for a plain in-page navigation (an <a href> click, not just a new
+  // window/tab) to anything outside the app's own server - otherwise it
+  // navigates the Ludera window itself away to the external site.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    const target = new URL(url);
+    const current = new URL(mainWindow.webContents.getURL());
+    if (target.origin !== current.origin) {
+      event.preventDefault();
+      shell.openExternal(url);
+    }
+  });
+
   try {
-    const url = isDev ? NEXT_DEV_URL : await startNextServer();
+    const url = isDev ? NEXT_DEV_URL : await getServerUrl();
     await mainWindow.loadURL(url);
   } catch (err) {
     await mainWindow.loadURL(errorPage(String(err.message || err)));
