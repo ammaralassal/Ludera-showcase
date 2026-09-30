@@ -36,3 +36,24 @@ class VideoClipListResponse(BaseModel):
 
     items: list[VideoClipResponse]
     total: int
+
+
+class FeedClipResponse(VideoClipResponse):
+    """Public feed clip, with optional personalization fields."""
+
+    developer_username: str | None = None
+    recommendation_reason: str | None = None
+
+
+class FeedListResponse(BaseModel):
+    """Public discovery feed.
+
+    ``ranker`` is ``jev``, ``rules`` or ``recency`` (see
+    services/recommendations.py). ``personalized`` is true when at least one
+    clip carries a ``recommendation_reason``.
+    """
+
+    items: list[FeedClipResponse]
+    total: int
+    personalized: bool = False
+    ranker: str = "recency"

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import PostCard from "../components/post-card";
 import GameDetailsModal from "../components/game-details-modal";
 import Link from "next/link";
-import { fetchFeed, type VideoClip } from "../../lib/videosApi";
+import { fetchFeedForViewer, type FeedClip } from "../../lib/videosApi";
 import { fetchPostFeed, type Post } from "../../lib/postsApi";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -22,71 +22,97 @@ interface FeedVideo {
   platform: string;
   releaseStatus: string;
   tags: string[];
+  /** Why this clip was recommended; null when the feed is newest-first */
+  reason: string | null;
 }
 
-/** Raw merged feed — one entry per piece of content, used for data fetching */
+/** Merged feed — one entry per piece of content */
 type FeedItem =
-  | { kind: "video"; data: FeedVideo; sortKey: string }
-  | { kind: "post"; data: Post; sortKey: string };
+  | { kind: "video"; data: FeedVideo }
+  | { kind: "post"; data: Post };
 
 type ViewMode = "desktop" | "phone";
 
+/** One post after every N clips, so posts never push ranked clips off page 1 */
+const CLIPS_PER_POST = 2;
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function clipToFeedVideo(clip: VideoClip): FeedVideo {
+function clipToFeedVideo(clip: FeedClip): FeedVideo {
   return {
     id: clip.clip_id,
     gameId: clip.game_id,
     videoUrl: clip.playback_url,
     gameTitle: clip.title,
-    developerName: "Developer",
-    developerUsername: clip.developer_id,
+    developerName: clip.developer_username ?? "Developer",
+    developerUsername: clip.developer_username ?? clip.developer_id,
     description: "",
     genre: "",
     platform: "",
     releaseStatus: "",
     tags: [],
+    reason: clip.recommendation_reason,
   };
+}
+
+/**
+ * Keep clips in the order the backend ranked them and slot posts
+ * (newest first) in between. Re-sorting everything by date would undo
+ * the personalized ranking.
+ */
+function interleave(videos: FeedVideo[], posts: Post[]): FeedItem[] {
+  const queue = [...posts].sort((a, b) =>
+    a.published_at < b.published_at ? 1 : -1
+  );
+  const items: FeedItem[] = [];
+  videos.forEach((video, i) => {
+    items.push({ kind: "video", data: video });
+    if ((i + 1) % CLIPS_PER_POST === 0 && queue.length > 0) {
+      items.push({ kind: "post", data: queue.shift()! });
+    }
+  });
+  return [...items, ...queue.map((post) => ({ kind: "post" as const, data: post }))];
+}
+
+function ReasonChip({ reason }: { reason: string | null }) {
+  if (!reason) return null;
+  return (
+    <span className="inline-flex items-center gap-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l2.9 6.9L22 10l-5.5 4.8L18.2 22 12 18.3 5.8 22l1.7-7.2L2 10l7.1-1.1z" />
+      </svg>
+      {reason}
+    </span>
+  );
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function FeedPage() {
   const [feedItems, setFeedItems] = useState<FeedItem[]>([]);
+  const [personalized, setPersonalized] = useState(false);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [selectedGame, setSelectedGame] = useState<FeedVideo | null>(null);
 
   // ── Side effects ────────────────────────────────────────────────────────────
 
-  // Fetch videos + posts in parallel, merge newest-first.
-  // allSettled so a backend outage still shows mock posts (and vice versa).
+  // Fetch ranked videos + posts in parallel. allSettled so a backend outage
+  // still shows mock posts (and vice versa).
   useEffect(() => {
-    Promise.allSettled([fetchFeed(20, 0), fetchPostFeed()])
+    const viewerId = localStorage.getItem("currentUserId");
+    Promise.allSettled([fetchFeedForViewer(viewerId), fetchPostFeed()])
       .then(([videoResult, postResult]) => {
-        const videoItems: FeedItem[] =
+        const videos =
           videoResult.status === "fulfilled"
-            ? videoResult.value.items.map((clip) => ({
-                kind: "video" as const,
-                data: clipToFeedVideo(clip),
-                sortKey: clip.uploaded_at,
-              }))
+            ? videoResult.value.items.map(clipToFeedVideo)
             : [];
+        const posts = postResult.status === "fulfilled" ? postResult.value : [];
 
-        const postItems: FeedItem[] =
-          postResult.status === "fulfilled"
-            ? postResult.value.map((post) => ({
-                kind: "post" as const,
-                data: post,
-                sortKey: post.published_at,
-              }))
-            : [];
-
-        // ISO 8601 strings sort lexicographically — no Date parsing needed
-        const merged = [...videoItems, ...postItems].sort(
-          (a, b) => (a.sortKey < b.sortKey ? 1 : -1)
+        setPersonalized(
+          videoResult.status === "fulfilled" && videoResult.value.personalized
         );
-        setFeedItems(merged);
+        setFeedItems(interleave(videos, posts));
       })
       .finally(() => setLoading(false));
   }, []);
@@ -139,7 +165,9 @@ export default function FeedPage() {
             <div>
               <h1>Feed</h1>
               <p className="text-sm text-[var(--text-muted)] mt-1">
-                Latest from developers you follow
+                {personalized
+                  ? "Picked for you from the studios and games you follow"
+                  : "Newest clips from indie developers"}
               </p>
             </div>
             <button
@@ -167,10 +195,14 @@ export default function FeedPage() {
                   />
                   <div className="mt-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
+                      <ReasonChip reason={item.data.reason} />
                       <p className="font-medium truncate">{item.data.gameTitle}</p>
-                      <p className="text-sm text-[var(--text-muted)] truncate">
+                      <Link
+                        href={`/user/${item.data.developerUsername}`}
+                        className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent-primary)] truncate"
+                      >
                         @{item.data.developerUsername}
-                      </p>
+                      </Link>
                     </div>
                     <button
                       className="btn btn-secondary btn-sm flex-shrink-0"
@@ -256,10 +288,14 @@ export default function FeedPage() {
                     />
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <div className="min-w-0">
+                        <ReasonChip reason={item.data.reason} />
                         <p className="font-medium text-sm truncate">{item.data.gameTitle}</p>
-                        <p className="text-xs text-[var(--text-muted)] truncate">
+                        <Link
+                          href={`/user/${item.data.developerUsername}`}
+                          className="block text-xs text-[var(--text-muted)] hover:text-[var(--accent-primary)] truncate"
+                        >
                           @{item.data.developerUsername}
-                        </p>
+                        </Link>
                       </div>
                       <button
                         className="btn btn-secondary btn-sm flex-shrink-0 text-xs"

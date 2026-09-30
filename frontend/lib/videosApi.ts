@@ -36,6 +36,22 @@ export interface VideoClipListResponse {
   total: number;
 }
 
+/** Public feed clip. Reason is set only when the feed was personalized. */
+export interface FeedClip extends VideoClip {
+  developer_username: string | null;
+  recommendation_reason: string | null;
+}
+
+/** Which ranker produced the feed (see backend/services/recommendations.py). */
+export type FeedRanker = "jev" | "rules" | "recency";
+
+export interface FeedListResponse {
+  items: FeedClip[];
+  total: number;
+  personalized: boolean;
+  ranker: FeedRanker;
+}
+
 export interface UploadProgress {
   /** 0–100 percentage */
   percent: number;
@@ -169,19 +185,39 @@ export async function deleteClip(developerId: string, clipId: string): Promise<v
 
 /**
  * Fetch the public video feed (all active clips, no auth required).
+ * Pass `viewerId` to get it ranked for that user (CAP-45).
  */
 export async function fetchFeed(
   limit = 20,
   offset = 0,
   gameId?: string,
-): Promise<VideoClipListResponse> {
+  viewerId?: string,
+): Promise<FeedListResponse> {
   const url = new URL(`${API_BASE}/videos/feed`);
   url.searchParams.set("limit", String(limit));
   url.searchParams.set("offset", String(offset));
   if (gameId) url.searchParams.set("game_id", gameId);
+  if (viewerId) url.searchParams.set("viewer_id", viewerId);
   const res = await fetch(url.toString());
   if (!res.ok) throw new Error(`Failed to load feed (${res.status})`);
-  return res.json() as Promise<VideoClipListResponse>;
+  return res.json() as Promise<FeedListResponse>;
+}
+
+/**
+ * Personalized feed with a safety net: if the ranked request fails (bad
+ * viewer id, backend error), retry as the plain newest-first feed.
+ */
+export async function fetchFeedForViewer(
+  viewerId: string | null,
+  limit = 20,
+  offset = 0,
+): Promise<FeedListResponse> {
+  if (!viewerId) return fetchFeed(limit, offset);
+  try {
+    return await fetchFeed(limit, offset, undefined, viewerId);
+  } catch {
+    return fetchFeed(limit, offset);
+  }
 }
 
 // ─── Formatting helpers ───────────────────────────────────────────────────────

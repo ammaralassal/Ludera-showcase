@@ -15,11 +15,24 @@ from models.user import User
 from models.role import Role
 from models.user_roles import UserRole
 from models.developer_profile import DeveloperProfile
+from models.follows import UserFollowsGame, UserFollowsUser
 from models.game import Game
 from models.video_clip import VideoClip
 
+PLAYER_ROLE_ID = 1
 DEVELOPER_ROLE_ID = 2
 ADMIN_ROLE_ID = 3
+
+# Demo gamer for the personalized feed (CAP-45). The feed then shows every
+# label: followed game (Glyph Quest), followed studio (Circuit Breaker), and a
+# Jev "Similar to Glyph Quest" pick (Starfall Valley), stable across runs.
+_DEMO_VIEWER = {
+    "username": "demo_player",
+    "email": "player@ludera.dev",
+    "password_hash": "seed",
+}
+_DEMO_VIEWER_FOLLOWS_DEVELOPER = "neon_games"
+_DEMO_VIEWER_FOLLOWS_GAME = "Glyph Quest"
 
 _ADMIN_USERNAME = "ludera_admin"
 _ADMIN_USER = {
@@ -132,6 +145,35 @@ def seed_admin_user(db: Session) -> uuid.UUID:
 
     db.commit()
     return admin.user_id
+
+
+def seed_demo_viewer(db: Session) -> uuid.UUID | None:
+    """Ensure `demo_player` exists and follows the demo studio and game.
+
+    Idempotent: runs every startup, after seed_homepage_data. Returns the
+    viewer's UUID, or None if the seed studio/game are missing.
+    """
+    developer = (
+        db.query(User).filter(User.username == _DEMO_VIEWER_FOLLOWS_DEVELOPER).first()
+    )
+    game = db.query(Game).filter(Game.title == _DEMO_VIEWER_FOLLOWS_GAME).first()
+    if developer is None or game is None:
+        return None
+
+    viewer = db.query(User).filter(User.username == _DEMO_VIEWER["username"]).first()
+    if viewer is None:
+        viewer = User(user_id=uuid.uuid4(), **_DEMO_VIEWER)
+        db.add(viewer)
+        db.flush()
+        db.add(UserRole(user_id=viewer.user_id, role_id=PLAYER_ROLE_ID))
+
+    if db.get(UserFollowsUser, (viewer.user_id, developer.user_id)) is None:
+        db.add(UserFollowsUser(follower_id=viewer.user_id, followed_id=developer.user_id))
+    if db.get(UserFollowsGame, (viewer.user_id, game.game_id)) is None:
+        db.add(UserFollowsGame(user_id=viewer.user_id, game_id=game.game_id))
+
+    db.commit()
+    return viewer.user_id
 
 
 def seed_homepage_data(db: Session) -> None:

@@ -47,9 +47,12 @@ DEV_VISIBLE_CLIP_STATUSES = (
     CLIP_STATUS_PENDING_APPROVAL,
     CLIP_STATUS_REJECTED,
 )
+from models.follows import UserFollowsGame, UserFollowsUser
 from models.game import Game
-from schemas.video_clip import VideoClipListResponse, VideoClipResponse
+from models.user import User
+from schemas.video_clip import FeedClipResponse, FeedListResponse, VideoClipListResponse, VideoClipResponse
 from services import s3 as s3_service
+from services.recommendations import RankInput, Viewer, recommend
 from services.video_validation import validate_clip
 
 logger = logging.getLogger(__name__)
@@ -174,29 +177,100 @@ def _clip_response(clip: VideoClip, fresh_url: bool = False) -> VideoClipRespons
 
 @router.get(
     "/feed",
-    response_model=VideoClipListResponse,
+    response_model=FeedListResponse,
     summary="Public video feed",
-    description="Returns all active clips for the public feed. No auth required.",
+    description=(
+        "Returns all active clips for the public feed. No auth required. "
+        "Pass `viewer_id` to rank the feed for that user (Jev, with a rules "
+        "fallback). Without it, or with `game_id`, the feed is newest-first."
+    ),
 )
 def public_feed(
     limit: int = 20,
     offset: int = 0,
     game_id: UUID | None = None,
+    viewer_id: UUID | None = None,
     db: Session = Depends(get_db),
-) -> VideoClipListResponse:
-    """Public feed of all active clips, newest first."""
+) -> FeedListResponse:
+    """Public feed of all active clips, personalized when ``viewer_id`` is set."""
     query = (
-        db.query(VideoClip)
+        db.query(VideoClip, User.username, Game.title, Game.description)
+        .join(User, User.user_id == VideoClip.developer_id)
+        .join(Game, Game.game_id == VideoClip.game_id)
         .filter(VideoClip.status == CLIP_STATUS_ACTIVE)
+        # clip_id breaks upload-time ties (seed clips share one timestamp) so
+        # pages never repeat or skip a clip.
+        .order_by(VideoClip.uploaded_at.desc(), VideoClip.clip_id)
     )
     if game_id is not None:
         query = query.filter(VideoClip.game_id == game_id)
-    query = query.order_by(VideoClip.uploaded_at.desc())
-    total = query.count()
-    clips = query.offset(offset).limit(limit).all()
-    return VideoClipListResponse(
-        items=[_clip_response(c) for c in clips],
-        total=total,
+
+    viewer = _load_viewer(db, viewer_id) if viewer_id and game_id is None else None
+
+    if viewer is None or not viewer.follows_anything:
+        total = query.count()
+        rows = query.offset(offset).limit(limit).all()
+        return FeedListResponse(
+            items=[_feed_clip(clip, username) for clip, username, _t, _d in rows],
+            total=total,
+        )
+
+    # Rank the whole pool, then paginate, so page 1 holds the best matches.
+    rows = query.all()
+    by_id = {clip.clip_id: (clip, username) for clip, username, _t, _d in rows}
+    ranking = recommend(
+        [
+            RankInput(
+                clip_id=clip.clip_id,
+                game_id=clip.game_id,
+                developer_id=clip.developer_id,
+                uploaded_at=clip.uploaded_at,
+                developer_username=username,
+                game_title=title,
+                game_description=description or "",
+            )
+            for clip, username, title, description in rows
+        ],
+        viewer,
+    )
+    page = ranking.clips[offset : offset + limit]
+    return FeedListResponse(
+        items=[
+            _feed_clip(*by_id[ranked.clip_id], reason=ranked.reason) for ranked in page
+        ],
+        total=len(rows),
+        personalized=ranking.personalized,
+        ranker=ranking.ranker,
+    )
+
+
+def _load_viewer(db: Session, viewer_id: UUID) -> Viewer:
+    """Follow sets for the feed ranker. An unknown viewer follows nothing."""
+    developers = (
+        db.query(User.user_id, User.username)
+        .join(UserFollowsUser, UserFollowsUser.followed_id == User.user_id)
+        .filter(UserFollowsUser.follower_id == viewer_id)
+        .all()
+    )
+    games = (
+        db.query(Game.game_id, Game.title)
+        .join(UserFollowsGame, UserFollowsGame.game_id == Game.game_id)
+        .filter(UserFollowsGame.user_id == viewer_id)
+        .all()
+    )
+    return Viewer(
+        followed_developers={user_id: username for user_id, username in developers},
+        followed_games={gid: title for gid, title in games},
+    )
+
+
+def _feed_clip(
+    clip: VideoClip, developer_username: str, reason: str | None = None
+) -> FeedClipResponse:
+    return FeedClipResponse(
+        **_clip_response(clip).model_dump(),
+        developer_username=developer_username,
+        recommendation_reason=reason,
     )
 
 
