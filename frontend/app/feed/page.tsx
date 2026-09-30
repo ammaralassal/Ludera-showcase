@@ -142,9 +142,11 @@ export default function FeedPage() {
       const seq = ++requestSeq.current;
       setBusy(true);
       try {
+        // With the drawer open every load is a live Jev call: the drawer is a
+        // demo tool, and a cached answer undersells a follow made elsewhere.
         const res = await fetchFeedForViewer(viewer, 20, 0, {
           explain: drawerOpenRef.current,
-          fresh: options.fresh,
+          fresh: options.fresh ?? drawerOpenRef.current,
         });
         if (seq !== requestSeq.current) return;
         const next = res.items.map(clipToFeedVideo);
@@ -162,8 +164,15 @@ export default function FeedPage() {
         setFlashIds(changed);
         setVideos(next);
         setPersonalized(res.personalized);
-        if (res.trace) setTrace(res.trace);
-        setJevError(null);
+        if (res.trace || !drawerOpenRef.current || !viewer) {
+          if (res.trace) setTrace(res.trace);
+          setJevError(null);
+        } else {
+          // The ranked request failed and the feed fell back to newest-first;
+          // never leave the drawer describing a ranking that isn't on screen.
+          setTrace(null);
+          setJevError("Ranking unavailable, showing newest first.");
+        }
       } catch {
         if (seq === requestSeq.current) {
           setJevError("Couldn't reach the backend. Showing the last result.");
