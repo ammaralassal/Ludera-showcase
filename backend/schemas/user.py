@@ -5,7 +5,7 @@ from datetime import datetime
 class UserCreate(BaseModel):
     username: str
     email: EmailStr
-    password: str   # raw password (hash will be added later)
+    password: str   # hashed before it is stored
     is_developer: bool = False  # If true, assigns Developer role
 
 class UserResponse(BaseModel):
