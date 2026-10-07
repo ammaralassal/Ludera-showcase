@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AccountSwitcher from "./AccountSwitcher";
+
+import { clearSession, useSession } from "@/lib/auth";
 
 const navLinkStyle = {
   color: "var(--text-muted)",
@@ -17,6 +19,7 @@ export default function SiteHeader() {
   const [searchQuery, setSearchQuery] = useState("");
   const [devUsername, setDevUsername] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  const { user, ready } = useSession();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -24,6 +27,19 @@ export default function SiteHeader() {
     setDevUsername(localStorage.getItem("developer_username"));
     setSignedIn(!!localStorage.getItem("currentUserId"));
   }, []);
+
+  const profileHref = user
+    ? user.roles.includes("developer")
+      ? `/dev/${user.username}`
+      : `/user/${user.username}`
+    : devUsername
+      ? `/dev/${devUsername}`
+      : null;
+
+  function handleLogout() {
+    clearSession();
+    router.push("/");
+  }
 
   function handleSearchSubmit(e: { preventDefault(): void }) {
     e.preventDefault();
@@ -72,8 +88,8 @@ export default function SiteHeader() {
         <Link href="/library" style={navLinkStyle}>
           Library
         </Link>
-        {devUsername && (
-          <Link href={`/dev/${devUsername}`} style={navLinkStyle}>
+        {profileHref && (
+          <Link href={profileHref} style={navLinkStyle}>
             My Profile
           </Link>
         )}
@@ -283,6 +299,31 @@ export default function SiteHeader() {
         <Link href="/admin/moderation" className="btn btn-secondary btn-sm">
           Admin
         </Link>
+
+        {/* Render nothing until localStorage has been read, to avoid a flash. */}
+        {ready && user && (
+          <>
+            <span
+              style={{ ...navLinkStyle, color: "var(--text-primary)" }}
+              data-testid="header-username"
+            >
+              {user.username}
+            </span>
+            <button type="button" onClick={handleLogout} className="btn btn-secondary btn-sm">
+              Logout
+            </button>
+          </>
+        )}
+        {ready && !user && (
+          <>
+            <Link href="/login" className="btn btn-secondary btn-sm">
+              Log in
+            </Link>
+            <Link href="/signup" className="btn btn-primary btn-sm">
+              Sign up
+            </Link>
+          </>
+        )}
       </div>
     </header>
   );
