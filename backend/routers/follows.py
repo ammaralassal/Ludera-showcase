@@ -6,7 +6,7 @@ from db.deps import get_db
 from models.follows import UserFollowsUser, UserFollowsGame
 from models.user import User
 from models.game import Game
-from schemas.follows import FollowResponse, FollowUserResponse, FollowersCountResponse
+from schemas.follows import FollowResponse, FollowUserResponse, FollowersCountResponse, GameFollowResponse
 
 router = APIRouter(prefix="/follows", tags=["follows"])
 
@@ -335,3 +335,60 @@ def get_friends_playing_batch(
             result[game_id_str] = {"friends_playing": [], "count": 0}
 
     return result
+
+
+@router.post("/games/{game_id}", response_model=GameFollowResponse)
+def follow_game(
+    game_id: UUID,
+    current_user_id: UUID,  # In production, this would come from auth token
+    db: Session = Depends(get_db)
+):
+    """Follow a game. Idempotent: following twice returns the existing row."""
+    if db.query(Game).filter(Game.game_id == game_id).first() is None:
+        raise HTTPException(status_code=404, detail="Game not found")
+    if db.query(User).filter(User.user_id == current_user_id).first() is None:
+        raise HTTPException(status_code=404, detail="Current user not found")
+
+    existing = db.query(UserFollowsGame).filter(
+        UserFollowsGame.user_id == current_user_id,
+        UserFollowsGame.game_id == game_id
+    ).first()
+    if existing:
+        return existing
+
+    follow = UserFollowsGame(user_id=current_user_id, game_id=game_id)
+    db.add(follow)
+    db.commit()
+    db.refresh(follow)
+    return follow
+
+
+@router.delete("/games/{game_id}")
+def unfollow_game(
+    game_id: UUID,
+    current_user_id: UUID,  # In production, this would come from auth token
+    db: Session = Depends(get_db)
+):
+    """Unfollow a game. Idempotent."""
+    follow = db.query(UserFollowsGame).filter(
+        UserFollowsGame.user_id == current_user_id,
+        UserFollowsGame.game_id == game_id
+    ).first()
+    if follow:
+        db.delete(follow)
+        db.commit()
+    return {"message": "Game unfollowed successfully"}
+
+
+@router.get("/games/{game_id}/status")
+def get_game_follow_status(
+    game_id: UUID,
+    current_user_id: UUID,  # In production, this would come from auth token
+    db: Session = Depends(get_db)
+):
+    """Check if the current user follows a game."""
+    follow = db.query(UserFollowsGame).filter(
+        UserFollowsGame.user_id == current_user_id,
+        UserFollowsGame.game_id == game_id
+    ).first()
+    return {"is_following": follow is not None}

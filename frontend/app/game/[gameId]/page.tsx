@@ -21,6 +21,7 @@ import {
   type Post,
 } from "../../../lib/postsApi";
 import FollowButton from "../../components/follow-button";
+import FollowGameButton from "../../components/follow-game-button";
 import FriendsPlayingTag from "../../components/friends-playing-tag";
 
 // ─────────────────────────────────────────────────────────
@@ -1427,6 +1428,7 @@ export default function GameDetailPage() {
                     >
                       {statusLabel(game.status)}
                     </span>
+                    <FollowGameButton gameId={gameId} currentUserId={currentUserId} />
                   </div>
                   <p
                     style={{
