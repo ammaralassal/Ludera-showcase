@@ -22,3 +22,12 @@ class FollowUserResponse(BaseModel):
 class FollowersCountResponse(BaseModel):
     followers_count: int
     following_count: int
+
+
+class GameFollowResponse(BaseModel):
+    user_id: UUID
+    game_id: UUID
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

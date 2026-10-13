@@ -60,3 +60,6 @@ build/
 # Desktop packaging
 .desktop-server/
 !frontend/build/
+
+# Local Claude Code settings (machine-specific)
+/.claude/

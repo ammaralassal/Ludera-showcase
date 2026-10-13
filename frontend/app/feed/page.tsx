@@ -1,11 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import PostCard from "../components/post-card";
 import GameDetailsModal from "../components/game-details-modal";
+import JevButton from "../components/jev/JevButton";
+import JevDrawer from "../components/jev/JevDrawer";
+import { useFlip } from "../components/jev/useFlip";
 import Link from "next/link";
-import { fetchFeed, type VideoClip } from "../../lib/videosApi";
+import {
+  fetchFeedForViewer,
+  type FeedClip,
+  type FeedTrace,
+  type TraceGame,
+  type TraceStudio,
+} from "../../lib/videosApi";
+import { followGame, followUser, unfollowGame, unfollowUser } from "../../lib/followsApi";
 import { fetchPostFeed, type Post } from "../../lib/postsApi";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -22,74 +32,188 @@ interface FeedVideo {
   platform: string;
   releaseStatus: string;
   tags: string[];
+  /** Why this clip was recommended; null when the feed is newest-first */
+  reason: string | null;
 }
 
-/** Raw merged feed — one entry per piece of content, used for data fetching */
+/** Merged feed — one entry per piece of content */
 type FeedItem =
-  | { kind: "video"; data: FeedVideo; sortKey: string }
-  | { kind: "post"; data: Post; sortKey: string };
+  | { kind: "video"; data: FeedVideo }
+  | { kind: "post"; data: Post };
 
 type ViewMode = "desktop" | "phone";
 
+/** One post after every N clips, so posts never push ranked clips off page 1 */
+const CLIPS_PER_POST = 2;
+
+/** localStorage key remembering whether the Jev drawer is open */
+const JEV_DRAWER_KEY = "jev-drawer-open";
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function clipToFeedVideo(clip: VideoClip): FeedVideo {
+function clipToFeedVideo(clip: FeedClip): FeedVideo {
   return {
     id: clip.clip_id,
     gameId: clip.game_id,
     videoUrl: clip.playback_url,
     gameTitle: clip.title,
-    developerName: "Developer",
-    developerUsername: clip.developer_id,
+    developerName: clip.developer_username ?? "Developer",
+    developerUsername: clip.developer_username ?? clip.developer_id,
     description: "",
     genre: "",
     platform: "",
     releaseStatus: "",
     tags: [],
+    reason: clip.recommendation_reason,
   };
+}
+
+/**
+ * Keep clips in the order the backend ranked them and slot posts
+ * (newest first) in between. Re-sorting everything by date would undo
+ * the personalized ranking.
+ */
+function interleave(videos: FeedVideo[], posts: Post[]): FeedItem[] {
+  const queue = [...posts].sort((a, b) =>
+    a.published_at < b.published_at ? 1 : -1
+  );
+  const items: FeedItem[] = [];
+  videos.forEach((video, i) => {
+    items.push({ kind: "video", data: video });
+    if ((i + 1) % CLIPS_PER_POST === 0 && queue.length > 0) {
+      items.push({ kind: "post", data: queue.shift()! });
+    }
+  });
+  return [...items, ...queue.map((post) => ({ kind: "post" as const, data: post }))];
+}
+
+function itemKey(item: FeedItem): string {
+  return item.kind === "video" ? item.data.id : item.data.post_id;
+}
+
+function ReasonChip({ reason, flash }: { reason: string | null; flash?: boolean }) {
+  if (!reason) return null;
+  return (
+    <span
+      key={reason}
+      className={`inline-flex items-center gap-1 mb-1 px-2 py-0.5 rounded-full text-xs bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] ${flash ? "jev-flash" : ""}`}
+    >
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l2.9 6.9L22 10l-5.5 4.8L18.2 22 12 18.3 5.8 22l1.7-7.2L2 10l7.1-1.1z" />
+      </svg>
+      {reason}
+    </span>
+  );
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function FeedPage() {
-  const [feedItems, setFeedItems] = useState<FeedItem[]>([]);
+  const [videos, setVideos] = useState<FeedVideo[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [personalized, setPersonalized] = useState(false);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [selectedGame, setSelectedGame] = useState<FeedVideo | null>(null);
 
-  // ── Side effects ────────────────────────────────────────────────────────────
+  // Jev demo drawer
+  const [viewerId, setViewerId] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [trace, setTrace] = useState<FeedTrace | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [jevError, setJevError] = useState<string | null>(null);
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  const [flashIds, setFlashIds] = useState<Set<string>>(new Set());
 
-  // Fetch videos + posts in parallel, merge newest-first.
-  // allSettled so a backend outage still shows mock posts (and vice versa).
+  const drawerOpenRef = useRef(false);
+  const requestSeq = useRef(0);
+  const reasonsRef = useRef(new Map<string, string | null>());
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const feedItems = useMemo(() => interleave(videos, posts), [videos, posts]);
+  useFlip(listRef, feedItems.map(itemKey).join());
+
+  // ── Data ────────────────────────────────────────────────────────────────────
+
+  // Ranked clips (plus the Jev trace while the drawer is open). Only the
+  // latest request wins, so fast follow toggles never show a stale order.
+  const loadVideos = useCallback(
+    async (viewer: string | null, options: { fresh?: boolean } = {}) => {
+      const seq = ++requestSeq.current;
+      setBusy(true);
+      try {
+        // With the drawer open every load is a live Jev call: the drawer is a
+        // demo tool, and a cached answer undersells a follow made elsewhere.
+        const res = await fetchFeedForViewer(viewer, 20, 0, {
+          explain: drawerOpenRef.current,
+          fresh: options.fresh ?? drawerOpenRef.current,
+        });
+        if (seq !== requestSeq.current) return;
+        const next = res.items.map(clipToFeedVideo);
+
+        // Flash labels that changed since the last load
+        const previous = reasonsRef.current;
+        const changed = new Set<string>();
+        if (previous.size > 0) {
+          next.forEach((v) => {
+            if (v.reason && previous.get(v.id) !== v.reason) changed.add(v.id);
+          });
+        }
+        reasonsRef.current = new Map(next.map((v) => [v.id, v.reason]));
+
+        setFlashIds(changed);
+        setVideos(next);
+        setPersonalized(res.personalized);
+        if (res.trace || !drawerOpenRef.current || !viewer) {
+          if (res.trace) setTrace(res.trace);
+          setJevError(null);
+        } else {
+          // The ranked request failed and the feed fell back to newest-first;
+          // never leave the drawer describing a ranking that isn't on screen.
+          setTrace(null);
+          setJevError("Ranking unavailable, showing newest first.");
+        }
+      } catch {
+        if (seq === requestSeq.current) {
+          setJevError("Couldn't reach the backend. Showing the last result.");
+        }
+      } finally {
+        if (seq === requestSeq.current) setBusy(false);
+      }
+    },
+    []
+  );
+
+  // First load: ranked videos + posts in parallel. allSettled so a backend
+  // outage still shows mock posts (and vice versa).
   useEffect(() => {
-    Promise.allSettled([fetchFeed(20, 0), fetchPostFeed()])
-      .then(([videoResult, postResult]) => {
-        const videoItems: FeedItem[] =
-          videoResult.status === "fulfilled"
-            ? videoResult.value.items.map((clip) => ({
-                kind: "video" as const,
-                data: clipToFeedVideo(clip),
-                sortKey: clip.uploaded_at,
-              }))
-            : [];
+    const viewer = localStorage.getItem("currentUserId");
+    let open = false;
+    try {
+      open = localStorage.getItem(JEV_DRAWER_KEY) === "1";
+    } catch {
+      // storage unavailable: drawer starts closed
+    }
+    drawerOpenRef.current = open;
+    setViewerId(viewer);
+    setDrawerOpen(open);
+    Promise.allSettled([loadVideos(viewer), fetchPostFeed().then(setPosts)]).finally(() =>
+      setLoading(false)
+    );
+  }, [loadVideos]);
 
-        const postItems: FeedItem[] =
-          postResult.status === "fulfilled"
-            ? postResult.value.map((post) => ({
-                kind: "post" as const,
-                data: post,
-                sortKey: post.published_at,
-              }))
-            : [];
-
-        // ISO 8601 strings sort lexicographically — no Date parsing needed
-        const merged = [...videoItems, ...postItems].sort(
-          (a, b) => (a.sortKey < b.sortKey ? 1 : -1)
-        );
-        setFeedItems(merged);
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  // Re-rank when the tab comes back, e.g. after following someone elsewhere
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadVideos(viewerId);
+    };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [loadVideos, viewerId]);
 
   // Persist view mode across sessions
   useEffect(() => {
@@ -102,6 +226,65 @@ export default function FeedPage() {
     setViewMode(newMode);
     localStorage.setItem("feed-view-mode", newMode);
   };
+
+  // ── Jev drawer actions ──────────────────────────────────────────────────────
+
+  const setDrawer = (open: boolean) => {
+    drawerOpenRef.current = open;
+    setDrawerOpen(open);
+    try {
+      localStorage.setItem(JEV_DRAWER_KEY, open ? "1" : "0");
+    } catch {
+      // storage unavailable: state just won't survive a reload
+    }
+    if (open) loadVideos(viewerId);
+  };
+
+  // Change a follow, then ask Jev again (fresh) so the drawer shows a live call
+  const changeFollow = async (id: string, action: (viewer: string) => Promise<void>) => {
+    if (!viewerId) return;
+    setPending((p) => new Set(p).add(id));
+    try {
+      await action(viewerId);
+      await loadVideos(viewerId, { fresh: true });
+    } catch (error) {
+      setJevError(error instanceof Error ? error.message : "Couldn't change that follow.");
+    } finally {
+      setPending((p) => {
+        const next = new Set(p);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
+
+  const toggleStudio = (studio: TraceStudio) =>
+    changeFollow(studio.user_id, (viewer) =>
+      studio.followed ? unfollowUser(studio.user_id, viewer) : followUser(studio.user_id, viewer)
+    );
+
+  const toggleGame = (game: TraceGame) =>
+    changeFollow(game.game_id, (viewer) =>
+      game.followed ? unfollowGame(game.game_id, viewer) : followGame(game.game_id, viewer)
+    );
+
+  const jevUi = (
+    <>
+      {!drawerOpen && <JevButton trace={trace} busy={busy} onClick={() => setDrawer(true)} />}
+      <JevDrawer
+        open={drawerOpen}
+        trace={trace}
+        busy={busy}
+        error={jevError}
+        hasViewer={!!viewerId}
+        pending={pending}
+        onClose={() => setDrawer(false)}
+        onAskAgain={() => loadVideos(viewerId, { fresh: true })}
+        onToggleStudio={toggleStudio}
+        onToggleGame={toggleGame}
+      />
+    </>
+  );
 
   // ── Loading / empty states ──────────────────────────────────────────────────
 
@@ -132,14 +315,16 @@ export default function FeedPage() {
   // ── Desktop view: regular scrollable column (same layout as game page) ──────
   if (viewMode === "desktop") {
     return (
-      <div className="min-h-screen">
+      <div className={`min-h-screen jev-shift ${drawerOpen ? "jev-open" : ""}`}>
         <div className="max-w-3xl mx-auto px-6 py-12 space-y-8">
           {/* Header */}
           <div className="flex items-start justify-between gap-4">
             <div>
               <h1>Feed</h1>
               <p className="text-sm text-[var(--text-muted)] mt-1">
-                Latest from developers you follow
+                {personalized
+                  ? "Picked for you from the studios and games you follow"
+                  : "Newest clips from indie developers"}
               </p>
             </div>
             <button
@@ -156,9 +341,10 @@ export default function FeedPage() {
           </div>
 
           {/* Feed items */}
-          <div className="space-y-4">
-            {feedItems.map((item) =>
-              item.kind === "video" ? (
+          <div className="space-y-4" ref={listRef}>
+            {feedItems.map((item) => (
+              <div key={itemKey(item)} data-flip-id={itemKey(item)}>
+              {item.kind === "video" ? (
                 <div key={item.data.id} className="card overflow-hidden">
                   <video
                     src={item.data.videoUrl}
@@ -167,10 +353,14 @@ export default function FeedPage() {
                   />
                   <div className="mt-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
+                      <ReasonChip reason={item.data.reason} flash={flashIds.has(item.data.id)} />
                       <p className="font-medium truncate">{item.data.gameTitle}</p>
-                      <p className="text-sm text-[var(--text-muted)] truncate">
+                      <Link
+                        href={`/user/${item.data.developerUsername}`}
+                        className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent-primary)] truncate"
+                      >
                         @{item.data.developerUsername}
-                      </p>
+                      </Link>
                     </div>
                     <button
                       className="btn btn-secondary btn-sm flex-shrink-0"
@@ -188,8 +378,9 @@ export default function FeedPage() {
                   viewMode="desktop"
                   standalone={false}
                 />
-              )
-            )}
+              )}
+              </div>
+            ))}
           </div>
 
           <Link
@@ -199,6 +390,8 @@ export default function FeedPage() {
             &larr; Back to Home
           </Link>
         </div>
+
+        {jevUi}
 
         <GameDetailsModal
           game={selectedGame}
@@ -211,7 +404,9 @@ export default function FeedPage() {
 
   // ── Phone view: scrollable column inside phone mockup ───────────────────────
   return (
-    <div className="h-screen bg-[var(--bg-primary)] flex items-center justify-center">
+    <div
+      className={`h-screen bg-[var(--bg-primary)] flex items-center justify-center jev-shift ${drawerOpen ? "jev-open" : ""}`}
+    >
       {/* Fixed controls */}
       <Link
         href="/"
@@ -245,9 +440,10 @@ export default function FeedPage() {
 
           {/* Scrollable content */}
           <div className="h-full w-full overflow-y-auto pt-14 pb-6">
-            <div className="px-3 space-y-3">
-              {feedItems.map((item) =>
-                item.kind === "video" ? (
+            <div className="px-3 space-y-3" ref={listRef}>
+              {feedItems.map((item) => (
+                <div key={itemKey(item)} data-flip-id={itemKey(item)}>
+                {item.kind === "video" ? (
                   <div key={item.data.id} className="card overflow-hidden !p-3">
                     <video
                       src={item.data.videoUrl}
@@ -256,10 +452,14 @@ export default function FeedPage() {
                     />
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <div className="min-w-0">
+                        <ReasonChip reason={item.data.reason} flash={flashIds.has(item.data.id)} />
                         <p className="font-medium text-sm truncate">{item.data.gameTitle}</p>
-                        <p className="text-xs text-[var(--text-muted)] truncate">
+                        <Link
+                          href={`/user/${item.data.developerUsername}`}
+                          className="block text-xs text-[var(--text-muted)] hover:text-[var(--accent-primary)] truncate"
+                        >
                           @{item.data.developerUsername}
-                        </p>
+                        </Link>
                       </div>
                       <button
                         className="btn btn-secondary btn-sm flex-shrink-0 text-xs"
@@ -277,12 +477,15 @@ export default function FeedPage() {
                     viewMode="phone"
                     standalone={false}
                   />
-                )
-              )}
+                )}
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </div>
+
+      {jevUi}
 
       <GameDetailsModal
         game={selectedGame}
