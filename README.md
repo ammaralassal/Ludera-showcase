@@ -146,7 +146,44 @@ This starts Next.js on `localhost:3000` and opens an Electron window that loads 
 | Dev (Electron) | `pnpm run dev:electron` | Runs Next.js + Electron together |
 | Dev (Browser) | `pnpm run dev` | Runs Next.js only (open http://localhost:3000) |
 | Build | `pnpm run build` | Builds Next.js for production |
+| Package | `pnpm run dist:mac` / `dist:win` / `dist:linux` | Builds the installer for the current OS in `frontend/dist/` |
 | Lint | `pnpm run lint` | Runs ESLint |
+
+#### Desktop app (packaged demo build)
+
+Classmates do **not** need Docker, UV, or pnpm to run the packaged app; they only need the `.dmg`/`.zip` and internet access to the demo backend.
+
+**Build it** (maintainer, Node >= 20.19 / 22 / 24). Each installer must be built **on its own OS** (the bundled server contains platform-specific binaries):
+
+| OS | Command | Output in `frontend/dist/` |
+|----|---------|----------------------------|
+| macOS | `pnpm run dist:mac` | `Ludera-<version>-mac-<arch>.dmg` + `.zip` |
+| Windows | `pnpm run dist:win` | `Ludera-<version>-win-x64.exe` (NSIS installer) |
+| Linux | `pnpm run dist:linux` | `Ludera-<version>-linux-x64.AppImage` + `.deb` |
+
+```bash
+cd frontend
+pnpm install
+NEXT_PUBLIC_API_URL=https://<demo-backend-url> pnpm run dist:mac      # macOS / Linux shell
+# PowerShell: $env:NEXT_PUBLIC_API_URL="https://<demo-backend-url>"; pnpm run dist:win
+```
+`NEXT_PUBLIC_API_URL` is baked in at build time; omit it to target `http://localhost:8000`.
+
+**Install and run** (teammate):
+
+*macOS*
+1. Open `Ludera-<version>-mac-arm64.dmg` and drag **Ludera** to Applications (or unzip the `.zip`).
+2. The build is unsigned, so macOS will refuse the first launch. Run once:
+   `xattr -dr com.apple.quarantine /Applications/Ludera.app`
+   (or System Settings > Privacy & Security > **Open Anyway**), then open Ludera.
+
+*Windows*: run the `.exe`. The installer is unsigned, so SmartScreen shows a warning: click **More info > Run anyway**.
+
+*Linux*: `chmod +x Ludera-*.AppImage && ./Ludera-*.AppImage`, or `sudo apt install ./Ludera-*.deb`.
+
+Needs internet to reach the demo backend. See [docs/desktop-packaging.md](docs/desktop-packaging.md) for design notes.
+
+If nothing opens and you launch from a terminal, run `unset ELECTRON_RUN_AS_NODE` first.
 
 #### Troubleshooting
 
