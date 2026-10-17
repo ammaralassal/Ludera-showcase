@@ -23,7 +23,7 @@ from routers import videos as videos_router
 from routers import profiles, users, games, homepage, follows, user_profiles
 from routers import admin as admin_router
 
-from seed import seed_admin_user, seed_homepage_data
+from seed import seed_admin_user, seed_demo_viewer, seed_homepage_data
 import logging
 
 def seed_roles(db: Session):
@@ -50,8 +50,13 @@ async def lifespan(app: FastAPI):
         seed_roles(db)
         admin_id = seed_admin_user(db)
         seed_homepage_data(db)
+        viewer_id = seed_demo_viewer(db)
         logging.getLogger("uvicorn").info(
             "Seed admin UUID (paste into /admin/moderation): %s", admin_id
+        )
+        logging.getLogger("uvicorn").info(
+            "Demo viewer UUID (set localStorage currentUserId for a personalized /feed): %s",
+            viewer_id,
         )
     finally:
         db.close()
