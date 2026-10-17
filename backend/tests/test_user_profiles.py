@@ -3,7 +3,7 @@ API tests for public-profile customisation (routers/user_profiles.py).
 
 Runs against in-memory SQLite, so no Docker/Postgres is needed:
 
-    cd backend && uv run python -m pytest test_user_profiles.py -q
+    cd backend && uv run python -m pytest tests/test_user_profiles.py -q
 """
 
 import uuid
