@@ -1,6 +1,6 @@
 """Unit tests for the discovery ranker (CAP-45). No network, no database.
 
-Run: cd backend && uv run pytest test_recommendations.py
+Run: cd backend && uv run pytest tests/test_recommendations.py
 """
 
 from __future__ import annotations
