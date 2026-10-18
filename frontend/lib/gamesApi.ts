@@ -1,3 +1,5 @@
+import type { Genre } from "./genres";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export interface Game {
@@ -6,6 +8,8 @@ export interface Game {
   title: string;
   description: string | null;
   platform: string;
+  /** Null for games created before genres existed */
+  genre: string | null;
   demo_url: string | null;
   cover_image_url: string | null;
   status: string;
@@ -22,6 +26,7 @@ export interface GameCreate {
   title: string;
   description?: string;
   platform: string;
+  genre: Genre;
   demo_url?: string;
   cover_image_url?: string;
   status?: string;
@@ -94,6 +99,7 @@ export interface GameSearchResult {
   title: string;
   description: string | null;
   platform: string;
+  genre: string | null;
   demo_url: string | null;
   cover_image_url: string | null;
   status: string;
@@ -105,10 +111,12 @@ export interface GameSearchResult {
 export async function searchGames(
   q?: string,
   platform?: string,
+  genre?: Genre,
 ): Promise<GameSearchResult[]> {
   const url = new URL(`${API_BASE}/games/search`);
   if (q) url.searchParams.set("q", q);
   if (platform) url.searchParams.set("platform", platform);
+  if (genre) url.searchParams.set("genre", genre);
   const res = await fetch(url.toString());
   if (!res.ok) throw new Error(`Search failed (${res.status})`);
   return res.json() as Promise<GameSearchResult[]>;

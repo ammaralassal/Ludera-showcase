@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createGame, type Game } from "../../../../lib/gamesApi";
+import { GENRES, parseGenre } from "../../../../lib/genres";
 
 const PLATFORMS = ["PC", "Console", "Mobile", "Web", "Multi-platform"];
 
@@ -13,6 +14,7 @@ export default function CreateGamePage() {
   const [formData, setFormData] = useState({
     title: "",
     platform: "",
+    genre: "",
     description: "",
     demo_url: "",
     cover_image_url: "",
@@ -38,10 +40,18 @@ export default function CreateGamePage() {
       return;
     }
 
+    const genre = parseGenre(formData.genre);
+    if (!genre) {
+      setError("Pick a genre for your game.");
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
       const game = await createGame(developerId, {
         title: formData.title,
         platform: formData.platform,
+        genre,
         description: formData.description || undefined,
         demo_url: formData.demo_url || undefined,
         cover_image_url: formData.cover_image_url || undefined,
@@ -98,7 +108,9 @@ export default function CreateGamePage() {
           >
             <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: "4px" }}>Game</div>
             <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>{submittedGame.title}</div>
-            <div style={{ fontSize: "0.8125rem", color: "var(--text-muted)", marginTop: "4px" }}>{submittedGame.platform}</div>
+            <div style={{ fontSize: "0.8125rem", color: "var(--text-muted)", marginTop: "4px" }}>
+              {[submittedGame.platform, submittedGame.genre].filter(Boolean).join(" · ")}
+            </div>
             <div style={{ marginTop: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
               <span style={{
                 padding: "2px 10px",
@@ -179,6 +191,28 @@ export default function CreateGamePage() {
               {PLATFORMS.map((p) => (
                 <option key={p} value={p}>
                   {p}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="genre">
+              Genre <span className="text-red-400">*</span>
+            </label>
+            <select
+              id="genre"
+              name="genre"
+              required
+              value={formData.genre}
+              onChange={handleChange}
+            >
+              <option value="" disabled>
+                Select a genre
+              </option>
+              {GENRES.map((g) => (
+                <option key={g} value={g}>
+                  {g}
                 </option>
               ))}
             </select>
