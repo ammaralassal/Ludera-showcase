@@ -36,6 +36,78 @@ export interface VideoClipListResponse {
   total: number;
 }
 
+/** Public feed clip. Reason is set only when the feed was personalized. */
+export interface FeedClip extends VideoClip {
+  developer_username: string | null;
+  recommendation_reason: string | null;
+  /** Live count from the comments table */
+  comments_count: number;
+}
+
+/** Which ranker produced the feed (see backend/services/recommendations.py). */
+export type FeedRanker = "jev" | "rules" | "recency";
+
+export interface FeedListResponse {
+  items: FeedClip[];
+  total: number;
+  personalized: boolean;
+  ranker: FeedRanker;
+  /** Present when requested with `explain` (the Jev demo drawer) */
+  trace: FeedTrace | null;
+}
+
+/** Why a game sits where it does in the ranked feed */
+export type TraceBucket = "followed_game" | "followed_studio" | "similar" | "other";
+
+export interface TraceGame {
+  game_id: string;
+  title: string;
+  developer_id: string;
+  developer_username: string;
+  followed: boolean;
+  rank: number;
+  baseline_rank: number;
+  bucket: TraceBucket;
+  reason: string | null;
+  score: number | null;
+  level: number | null;
+  level_probabilities: number[];
+  similar: number | null;
+  closest: string | null;
+  closest_probabilities: Record<string, number>;
+}
+
+export interface TraceStudio {
+  user_id: string;
+  username: string;
+  followed: boolean;
+}
+
+export interface FeedTrace {
+  source: "live" | "cached" | "fallback" | "recency";
+  ranker: FeedRanker;
+  model: string | null;
+  latency_ms: number | null;
+  decisions: number | null;
+  cost_usd: number | null;
+  fallback_reason: string | null;
+  viewer_username: string | null;
+  references: string[];
+  level_names: string[];
+  similar_min_probability: number;
+  similar_min_score: number;
+  studios: TraceStudio[];
+  games: TraceGame[];
+  generated_at: string;
+}
+
+export interface FeedOptions {
+  /** Include a ranking trace */
+  explain?: boolean;
+  /** Skip the backend's Jev cache (a live call) */
+  fresh?: boolean;
+}
+
 export interface UploadProgress {
   /** 0–100 percentage */
   percent: number;
@@ -169,19 +241,43 @@ export async function deleteClip(developerId: string, clipId: string): Promise<v
 
 /**
  * Fetch the public video feed (all active clips, no auth required).
+ * Pass `viewerId` to get it ranked for that user (CAP-45).
  */
 export async function fetchFeed(
   limit = 20,
   offset = 0,
   gameId?: string,
-): Promise<VideoClipListResponse> {
+  viewerId?: string,
+  options: FeedOptions = {},
+): Promise<FeedListResponse> {
   const url = new URL(`${API_BASE}/videos/feed`);
   url.searchParams.set("limit", String(limit));
   url.searchParams.set("offset", String(offset));
   if (gameId) url.searchParams.set("game_id", gameId);
+  if (viewerId) url.searchParams.set("viewer_id", viewerId);
+  if (options.explain) url.searchParams.set("explain", "true");
+  if (options.fresh) url.searchParams.set("fresh", "true");
   const res = await fetch(url.toString());
   if (!res.ok) throw new Error(`Failed to load feed (${res.status})`);
-  return res.json() as Promise<VideoClipListResponse>;
+  return res.json() as Promise<FeedListResponse>;
+}
+
+/**
+ * Personalized feed with a safety net: if the ranked request fails (bad
+ * viewer id, backend error), retry as the plain newest-first feed.
+ */
+export async function fetchFeedForViewer(
+  viewerId: string | null,
+  limit = 20,
+  offset = 0,
+  options: FeedOptions = {},
+): Promise<FeedListResponse> {
+  if (!viewerId) return fetchFeed(limit, offset);
+  try {
+    return await fetchFeed(limit, offset, undefined, viewerId, options);
+  } catch {
+    return fetchFeed(limit, offset);
+  }
 }
 
 // ─── Formatting helpers ───────────────────────────────────────────────────────

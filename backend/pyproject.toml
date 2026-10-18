@@ -15,6 +15,7 @@ dependencies = [
     "boto3>=1.35.0",
     # Video duration probing (wraps system ffprobe)
     "ffmpeg-python>=0.2.0",
+    "httpx>=0.28.1",
 ]
 
 [project.scripts]
@@ -27,5 +28,6 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
+# backend/ has an __init__.py, so put it on sys.path for `services.*` imports.
 pythonpath = ["."]
 testpaths = ["tests"]
