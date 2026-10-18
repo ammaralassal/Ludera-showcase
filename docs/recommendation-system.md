@@ -11,7 +11,7 @@ Code: `backend/services/recommendations.py` (ranking), `backend/services/jev.py`
 ## How a ranked feed is built
 
 1. Load every active clip with its game title, description and developer username.
-2. Load what the viewer follows: studios (`user_follows_user`) and games (`user_follows_game`).
+2. Load what the viewer follows: studios (`user_follows_user`) and games (`user_follows_game`). Also load games they saved (`users_game_list`).
 3. Send Jev one request. The state is the viewer's follows, their **reference games** (games they follow, then games by studios they follow), and the catalog (one entry per game, not per clip). Games are listed in title order under positional keys (`g0`, `g1`, …), so the request is identical on every machine; database UUIDs differ per install and their order nudged borderline answers. Each game gets up to three questions:
    - **`score`**: where it sits on five levels that encode our rules. The instructions add that similarity means theme, setting and genre, and that a shared studio only counts if the viewer follows that studio. Without that line, Jev ranked the cozy *Greenhouse* high for a horror fan just because it shares a studio with *Hollow Signal*.
 
@@ -46,8 +46,8 @@ Why two signals: the score moves by about ±0.15 between identical calls, so any
 
 | Situation | `ranker` in the response | Order |
 |---|---|---|
-| No `viewer_id`, unknown viewer, viewer follows nothing, or `game_id` filter | `recency` | `uploaded_at DESC` |
-| Jev fails: no `JEV_API_KEY`, timeout (2 s), non-200 (401 key, 402 credits, 429, 5xx), bad payload | `rules` | followed game, then followed studio, then newest (same precedence as Jev's levels) |
+| No `viewer_id`, unknown viewer, viewer follows nothing and has saved nothing, or `game_id` filter | `recency` | `uploaded_at DESC` |
+| Jev fails: no `JEV_API_KEY`, timeout (2 s), non-200 (401 key, 402 credits, 429, 5xx), bad payload | `rules` | followed game, then saved game, then followed studio, then newest |
 | Jev answers | `jev` | Jev score, then newest |
 
 Jev results are cached in memory for 5 minutes per follow set and catalog, so scrolling and reloads do not call the API again. Failed calls are not cached.
