@@ -201,6 +201,43 @@ lsof -ti:3000 | xargs kill -9
 
 ---
 
+## Running Tests
+
+### Backend (pytest)
+
+Backend tests use a separate throwaway database called `capstone_test`. Tests empty it before every test, so they never touch your dev data or Neon.
+
+One-time setup (with Docker running):
+
+```bash
+docker compose up -d
+docker exec capstone-db createdb -U capstone capstone_test
+```
+
+Run the tests:
+
+```bash
+cd backend
+uv run pytest
+```
+
+Tests live in `backend/tests/` as `test_*.py`. Shared helpers (`make_user`, `make_game`, `make_clip`, `auth_headers`) are in `backend/tests/conftest.py`.
+
+### Frontend (Vitest)
+
+```bash
+cd frontend
+pnpm test
+```
+
+Tests live next to the code they test as `*.test.ts` / `*.test.tsx`. Backend calls are faked, so the backend does not need to be running.
+
+### Continuous Integration
+
+`.github/workflows/tests.yaml` runs both test suites automatically on every pull request to `main`. A pull request with failing tests shows a red ❌ and must be fixed before merging.
+
+---
+
 ## Switching to Neon (Production Database)
 
 The backend can easily migrate from local Docker PostgreSQL to [Neon](https://neon.tech) (serverless PostgreSQL).

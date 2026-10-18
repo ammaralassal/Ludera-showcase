@@ -21,11 +21,13 @@ dependencies = [
 [project.scripts]
 dev = "uvicorn main:app --reload"
 
-[tool.uv]
-dev-dependencies = [
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
     "pytest>=9.1.1",
 ]
 
 [tool.pytest.ini_options]
 # backend/ has an __init__.py, so put it on sys.path for `services.*` imports.
 pythonpath = ["."]
+testpaths = ["tests"]
