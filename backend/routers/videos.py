@@ -62,6 +62,8 @@ from schemas.video_clip import (
 )
 from services import s3 as s3_service
 from services import jev
+from services.clip_likes import counts_for_clips as like_counts_for_clips
+from services.clip_likes import liked_ids_for_user
 from services.comments import count_for_clips
 from services.recommendations import (
     RANKER_JEV,
@@ -237,8 +239,12 @@ def public_feed(
         total = query.count()
         rows = query.offset(offset).limit(limit).all()
         return FeedListResponse(
-            items=_with_comment_counts(
-                db, [_feed_clip(clip, username) for clip, username, _t, _d in rows]
+            items=_with_likes(
+                db,
+                _with_comment_counts(
+                    db, [_feed_clip(clip, username) for clip, username, _t, _d in rows]
+                ),
+                viewer_id,
             ),
             total=total,
         )
@@ -264,9 +270,13 @@ def public_feed(
     )
     page = ranking.clips[offset : offset + limit]
     return FeedListResponse(
-        items=_with_comment_counts(
+        items=_with_likes(
             db,
-            [_feed_clip(*by_id[ranked.clip_id], reason=ranked.reason) for ranked in page],
+            _with_comment_counts(
+                db,
+                [_feed_clip(*by_id[ranked.clip_id], reason=ranked.reason) for ranked in page],
+            ),
+            viewer_id,
         ),
         total=len(rows),
         personalized=ranking.personalized,
@@ -394,6 +404,24 @@ def _with_comment_counts(
     counts = count_for_clips(db, (item.clip_id for item in items))
     for item in items:
         item.comments_count = counts.get(item.clip_id, 0)
+    return items
+
+
+def _with_likes(db: Session, items: list[FeedClipResponse], viewer_id: UUID | None):
+    """Fill like_count, and liked when the feed knows who is watching."""
+    ids = [item.clip_id for item in items]
+    counts = like_counts_for_clips(db, ids)
+    liked = liked_ids_for_user(db, viewer_id, ids) if viewer_id else set()
+    for item in items:
+        item.like_count = counts.get(item.clip_id, 0)
+        item.liked = item.clip_id in liked
+    return items
+
+
+def _attach_like_counts(db: Session, items: list[VideoClipResponse]) -> list[VideoClipResponse]:
+    counts = like_counts_for_clips(db, [item.clip_id for item in items])
+    for item in items:
+        item.like_count = counts.get(item.clip_id, 0)
     return items
 
 
@@ -540,9 +568,10 @@ def list_clips(
         query = query.filter(VideoClip.game_id == game_id)
 
     clips = query.order_by(VideoClip.uploaded_at.desc()).all()
+    items = _attach_like_counts(db, [_clip_response(c) for c in clips])
 
     return VideoClipListResponse(
-        items=[_clip_response(c) for c in clips],
+        items=items,
         total=len(clips),
     )
 
@@ -567,7 +596,7 @@ def get_clip(
 ) -> VideoClipResponse:
     """Fetch a single clip by ID (developer must be the owner)."""
     clip = _get_owned_clip(db, clip_id, developer_id, exclude_deleted=True)
-    return _clip_response(clip, fresh_url=True)
+    return _attach_like_counts(db, [_clip_response(clip, fresh_url=True)])[0]
 
 
 # ---------------------------------------------------------------------------
