@@ -49,9 +49,10 @@ class FeedClipResponse(VideoClipResponse):
 class FeedListResponse(BaseModel):
     """Public discovery feed.
 
-    ``ranker`` is ``jev``, ``rules`` or ``recency`` (see
-    services/recommendations.py). ``personalized`` is true when at least one
-    clip carries a ``recommendation_reason``.
+    ``ranker`` is ``jev``, ``rules``, ``watch``, or ``recency``. ``watch`` is
+    recent watch volume on the public feed. The others are the personalized
+    rankers in services/recommendations.py. ``personalized`` is true when at
+    least one clip carries a ``recommendation_reason``.
     """
 
     items: list[FeedClipResponse]

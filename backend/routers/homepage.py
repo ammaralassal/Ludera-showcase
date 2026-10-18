@@ -19,6 +19,7 @@ from schemas.homepage import (
     GameWithDeveloper,
     HomepageResponse,
 )
+from services.watch_time import with_recent_watch_order
 
 router = APIRouter(tags=["homepage"])
 
@@ -53,16 +54,14 @@ def _game_with_dev(game: Game, user: User, profile: DeveloperProfile | None, cli
 
 @router.get("/homepage", response_model=HomepageResponse, summary="Homepage data")
 def get_homepage(db: Session = Depends(get_db)) -> HomepageResponse:
-    # ── Trending clips (10 newest active) ────────────────────────────────
-    clip_rows = (
+    # ── Trending clips (watch volume, then newest) ───────────────────────
+    clip_rows = with_recent_watch_order(
         db.query(VideoClip, Game, User)
         .join(Game, VideoClip.game_id == Game.game_id)
         .join(User, VideoClip.developer_id == User.user_id)
-        .filter(VideoClip.status == "active")
-        .order_by(VideoClip.uploaded_at.desc())
-        .limit(10)
-        .all()
-    )
+        .filter(VideoClip.status == "active"),
+        db,
+    ).limit(10).all()
 
     trending_clips = [
         ClipWithGame(

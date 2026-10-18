@@ -72,6 +72,7 @@ from services.recommendations import (
     Viewer,
     recommend,
 )
+from services.watch_time import RANKER_WATCH, has_recent_watch, with_recent_watch_order
 from services.video_validation import validate_clip
 
 logger = logging.getLogger(__name__)
@@ -200,8 +201,9 @@ def _clip_response(clip: VideoClip, fresh_url: bool = False) -> VideoClipRespons
     summary="Public video feed",
     description=(
         "Returns all active clips for the public feed. No auth required. "
-        "Pass `viewer_id` to rank the feed for that user (Jev, with a rules "
-        "fallback). Without it, or with `game_id`, the feed is newest-first. "
+        "Pass `viewer_id` to rank the feed for that user when they follow a "
+        "game or a studio (Jev, with a rules fallback). Otherwise the feed "
+        "sorts by recent watch volume, then by upload time. "
         "`explain=true` adds a ranking trace; `fresh=true` skips the Jev cache."
     ),
 )
@@ -235,12 +237,13 @@ def public_feed(
 
     if viewer is None or not (viewer.follows_anything or explain):
         total = query.count()
-        rows = query.offset(offset).limit(limit).all()
+        rows = with_recent_watch_order(query, db).offset(offset).limit(limit).all()
         return FeedListResponse(
             items=_with_comment_counts(
                 db, [_feed_clip(clip, username) for clip, username, _t, _d in rows]
             ),
             total=total,
+            ranker=RANKER_WATCH if has_recent_watch(db) else "recency",
         )
 
     # Rank the whole pool, then paginate, so page 1 holds the best matches.

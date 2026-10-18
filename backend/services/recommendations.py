@@ -10,6 +10,11 @@ Three rankers, tried in order:
                 followed developer, then everything else, newest first.
 3. ``recency``  Viewer follows nothing. Plain ``uploaded_at DESC``.
 
+The public feed (no followed game or studio) does not use these rankers.
+It sorts by recent watch volume, then ``uploaded_at`` (see
+``services/watch_time.py``). Pass ``explain=true`` with a ``viewer_id`` and
+this module still answers, including the recency fallback above.
+
 Reason labels for follows come from the data, never from the model: a clip
 only says "Because you follow @x" if the viewer really follows @x. "Similar
 to ..." needs Jev's yes/no similarity answer and its score to agree, and
