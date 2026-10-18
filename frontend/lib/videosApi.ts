@@ -29,6 +29,8 @@ export interface VideoClip {
   status: string;
   rejection_reason: string | null;
   uploaded_at: string;
+  like_count: number;
+  liked: boolean;
 }
 
 export interface VideoClipListResponse {
