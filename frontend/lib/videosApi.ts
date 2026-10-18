@@ -40,6 +40,8 @@ export interface VideoClipListResponse {
 export interface FeedClip extends VideoClip {
   developer_username: string | null;
   recommendation_reason: string | null;
+  /** Live count from the comments table */
+  comments_count: number;
 }
 
 /** Which ranker produced the feed (see backend/services/recommendations.py). */

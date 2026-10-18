@@ -11,6 +11,7 @@
   --accent-primary-hover: #00AEFF;
   --accent-secondary: #FFB400;
   --accent-secondary-hover: #FFD400;
+  --accent-on: #ffffff; /* text on --accent-primary; profile themes override */
 
   /* Semantic colors */
   --background: var(--bg-primary);
@@ -85,12 +86,12 @@ input::placeholder, textarea::placeholder {
 
 .btn-primary {
   background: var(--accent-primary);
-  color: white;
+  color: var(--accent-on);
 }
 
 .btn-primary:hover {
   background: var(--accent-primary-hover);
-  color: white;
+  color: var(--accent-on);
 }
 
 .btn-secondary {
@@ -141,6 +142,12 @@ label {
   margin-bottom: 8px;
   color: var(--text-muted);
   font-size: 0.875rem;
+}
+
+/* Card-style radio options (profile theme picker) */
+.theme-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
 }
 
 /* Reduced motion */

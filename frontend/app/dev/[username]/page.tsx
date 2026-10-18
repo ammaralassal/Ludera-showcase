@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { listGames, getMyGames, resubmitGame, type Game } from "../../../lib/gamesApi";
+import DeveloperPosts from "../../components/developer-posts";
 import {
   getFollowersCount,
   type FollowersCount,
@@ -428,6 +429,12 @@ export default function ProfilePage() {
             </div>
           )}
         </div>
+
+        {/* Posts Section */}
+        <section className="mt-12" aria-labelledby="dev-posts-heading">
+          <h2 id="dev-posts-heading" className="mb-6">Posts</h2>
+          <DeveloperPosts developerId={profile.user_id} isOwner={isOwnProfile} />
+        </section>
       </div>
     </div>
   );

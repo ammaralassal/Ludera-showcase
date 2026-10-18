@@ -1,27 +1,24 @@
 /**
  * postsApi.ts
  *
- * Types and data layer for developer posts.
+ * Typed client for the /posts FastAPI endpoints (backend/routers/posts.py).
  *
- * Currently returns mock data so the feed feature can be developed and tested
- * without a running backend. When the /posts/feed endpoint is ready, replace
- * the body of fetchPostFeed() with a real fetch call — the rest of the
- * codebase stays unchanged.
- *
- * TODO (backend integration):
- *   const res = await fetch(`${API_BASE}/posts/feed?limit=${limit}&offset=${offset}`);
- *   const data = await res.json();
- *   return data.items as Post[];
+ * Auth note: creating and deleting posts identify the developer via the
+ * `X-Developer-Id` header, the same demo-auth pattern as videosApi.ts.
+ * Replace with a Bearer token once authentication is implemented.
  */
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-export interface PollOption {
-  label: string;
-  votes: number;
-}
+// ─── Types (mirror backend/schemas/post.py) ───────────────────────────────────
+
+/** Images only for now; keep in sync with PostMediaType in the backend. */
+export type PostMediaType = "image";
+
+export const POST_BODY_MAX_LENGTH = 2000;
 
 export interface PostAuthor {
+  user_id: string;
   studio_name: string; // display name shown on the card
   username: string; // @handle
   avatar_url: string | null;
@@ -30,117 +27,115 @@ export interface PostAuthor {
 export interface Post {
   post_id: string;
   body: string;
-  /** URL for the attached media — image or video thumbnail */
   media_url: string | null;
-  /** Declares how to render media_url */
-  media_type: "image" | "video" | null;
-  /** Present only on poll posts */
-  poll: { options: PollOption[] } | null;
-  /** ISO 8601 timestamp — used for chronological merge with video feed */
+  media_type: PostMediaType | null;
+  /** ISO 8601 timestamp with offset, used to merge posts into the video feed */
   published_at: string;
-  likes_count: number;
+  updated_at: string;
+  /** Live count from the comments table */
   comments_count: number;
   author: PostAuthor;
 }
 
-// ─── Mock data ────────────────────────────────────────────────────────────────
-// Timestamps computed at module load time so posts always appear "recent"
-// and interleave naturally with real DB videos at the top of the feed.
-
-function _hoursAgo(n: number): string {
-  return new Date(Date.now() - n * 60 * 60 * 1000).toISOString();
+export interface PostListResponse {
+  items: Post[];
+  total: number;
 }
 
-const MOCK_POSTS: Post[] = [
-  // ── 1. Text post ──────────────────────────────────────────────────────────
-  {
-    post_id: "mock-post-text",
-    body: "Circuit Breaker just crossed 10,000 players. Started as a 48-hour jam entry two years ago — almost didn't ship it.\n\nIf you're sitting on a finished jam game wondering if it's worth it: it is. Ship it.\n\n#indiegames #CircuitBreaker #indiedev",
-    media_url: null,
-    media_type: null,
-    poll: null,
-    published_at: _hoursAgo(2),
-    likes_count: 1847,
-    comments_count: 94,
-    author: {
-      studio_name: "Neon Games",
-      username: "neon_games",
-      avatar_url: "https://api.dicebear.com/7.x/initials/svg?seed=Neon",
-    },
-  },
+export interface PostCreateInput {
+  body: string;
+  /** Optional image URL; blank or null means a text-only post */
+  media_url: string | null;
+}
 
-  // ── 2. Photo post ─────────────────────────────────────────────────────────
-  {
-    post_id: "mock-post-photo",
-    body: "New area reveal — The Crystal Caverns. Dynamic lighting now reacts to everything: torch flicker, bioluminescent fungi, even the player's footsteps disturb the glow pools.\n\nVideo dropping tomorrow. 🌿\n\n#StarfallValley #indiedev",
-    media_url:
-      "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=1200&h=675&fit=crop&q=80",
-    media_type: "image",
-    poll: null,
-    published_at: _hoursAgo(8),
-    likes_count: 2841,
-    comments_count: 183,
-    author: {
-      studio_name: "Aurora Studio",
-      username: "aurora_studio",
-      avatar_url: "https://api.dicebear.com/7.x/initials/svg?seed=Aurora",
-    },
-  },
+export type PostField = keyof PostCreateInput | "media_type";
+export type PostFieldErrors = Partial<Record<PostField, string>>;
 
-  // ── 3. Poll post ──────────────────────────────────────────────────────────
-  {
-    post_id: "mock-post-poll",
-    body: "We're designing the final boss for Chrono Blade and can't agree internally — so we're letting you decide. Which version sounds more interesting to fight?\n\n#ChronoBlade #gamedev #indiegames",
-    media_url: null,
-    media_type: null,
-    poll: {
-      options: [
-        { label: "Version A — Armored Titan (brute force)", votes: 1340 },
-        { label: "Version B — Time Phantom (mirrors your moves)", votes: 2180 },
-      ],
-    },
-    published_at: _hoursAgo(20),
-    likes_count: 4102,
-    comments_count: 312,
-    author: {
-      studio_name: "Pixel Forge",
-      username: "pixel_forge",
-      avatar_url: "https://api.dicebear.com/7.x/initials/svg?seed=Pixel",
-    },
-  },
-
-  // ── 4. Video post ─────────────────────────────────────────────────────────
-  {
-    post_id: "mock-post-video",
-    body: "Greenhouse — Official Announcement Trailer. Coming to Steam and Web, 2026. Wishlist now and help a tiny team of two get noticed. 🌱\n\n#Greenhouse #cozygames #indiedev",
-    media_url:
-      "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=1200&h=675&fit=crop&q=80",
-    media_type: "video",
-    poll: null,
-    published_at: _hoursAgo(36),
-    likes_count: 3215,
-    comments_count: 241,
-    author: {
-      studio_name: "Ember Works",
-      username: "ember_works",
-      avatar_url: "https://api.dicebear.com/7.x/initials/svg?seed=Ember",
-    },
-  },
-];
+export class PostSaveError extends Error {
+  constructor(
+    message: string,
+    public fieldErrors: PostFieldErrors = {},
+  ) {
+    super(message);
+  }
+}
 
 // ─── API helpers ──────────────────────────────────────────────────────────────
 
 /**
- * Fetch the public post feed.
- *
- * Returns mock data today. Swap the body for a real fetch() call once the
- * backend /posts/feed endpoint is live.
+ * Fetch the public post feed, newest first.
+ * Pass `developerId` to get only that studio's posts (game page Posts tab).
  */
 export async function fetchPostFeed(
-  _limit = 20,
-  _offset = 0,
+  limit = 20,
+  offset = 0,
+  options: { developerId?: string } = {},
 ): Promise<Post[]> {
-  return Promise.resolve(MOCK_POSTS);
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  });
+  if (options.developerId) params.set("developer_id", options.developerId);
+
+  const res = await fetch(`${API_BASE}/posts/feed?${params}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Failed to load posts (${res.status})`);
+  const data = (await res.json()) as PostListResponse;
+  return data.items;
+}
+
+export async function createPost(
+  developerId: string,
+  input: PostCreateInput,
+): Promise<Post> {
+  const res = await fetch(`${API_BASE}/posts`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Developer-Id": developerId,
+    },
+    body: JSON.stringify(input),
+  });
+  if (res.ok) return res.json() as Promise<Post>;
+
+  const body = await res.json().catch(() => null);
+
+  // FastAPI validation errors: { detail: [{ loc: ["body", "media_url"], msg }] }
+  if (res.status === 422 && Array.isArray(body?.detail)) {
+    const fieldErrors: PostFieldErrors = {};
+    for (const issue of body.detail) {
+      const field = issue?.loc?.[issue.loc.length - 1] as PostField;
+      if (field && !fieldErrors[field]) {
+        fieldErrors[field] = String(issue.msg).replace(/^Value error, /, "");
+      }
+    }
+    throw new PostSaveError("Please fix the highlighted fields.", fieldErrors);
+  }
+
+  throw new PostSaveError(
+    typeof body?.detail === "string"
+      ? body.detail
+      : `Failed to publish post (${res.status})`,
+  );
+}
+
+export async function deletePost(
+  developerId: string,
+  postId: string,
+): Promise<void> {
+  const res = await fetch(`${API_BASE}/posts/${encodeURIComponent(postId)}`, {
+    method: "DELETE",
+    headers: { "X-Developer-Id": developerId },
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(
+      typeof body?.detail === "string"
+        ? body.detail
+        : `Failed to delete post (${res.status})`,
+    );
+  }
 }
 
 // ─── Formatting helpers ───────────────────────────────────────────────────────

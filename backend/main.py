@@ -16,11 +16,11 @@ from db.deps import get_db
 from db.migrations import run_migrations
 
 # Import all models to register them with Base (order matters for FK resolution)
-from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile  # noqa: F401
+from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment  # noqa: F401
 
 # Routers
 from routers import videos as videos_router
-from routers import profiles, users, games, homepage, follows
+from routers import profiles, users, games, homepage, follows, user_profiles, posts, comments
 from routers import admin as admin_router
 
 from seed import seed_admin_user, seed_demo_viewer, seed_homepage_data
@@ -104,8 +104,11 @@ def db_health(db: Session = Depends(get_db)):
 
 # Include routers
 app.include_router(profiles.router)
+app.include_router(user_profiles.router)
 app.include_router(users.router)
 app.include_router(games.router)
 app.include_router(homepage.router)
 app.include_router(follows.router)
+app.include_router(posts.router)
+app.include_router(comments.router)
 app.include_router(admin_router.router)
