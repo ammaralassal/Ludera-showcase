@@ -45,7 +45,7 @@ export interface FeedClip extends VideoClip {
 }
 
 /** Which ranker produced the feed (see backend/services/recommendations.py). */
-export type FeedRanker = "jev" | "rules" | "recency";
+export type FeedRanker = "jev" | "rules" | "recency" | "watch";
 
 export interface FeedListResponse {
   items: FeedClip[];
