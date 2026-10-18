@@ -49,6 +49,7 @@ DEV_VISIBLE_CLIP_STATUSES = (
     CLIP_STATUS_REJECTED,
 )
 from models.follows import UserFollowsGame, UserFollowsUser
+from models.users_game_list import UsersGameList
 from models.game import Game
 from models.user import User
 from schemas.video_clip import (
@@ -233,7 +234,7 @@ def public_feed(
 
     viewer = _load_viewer(db, viewer_id) if viewer_id and game_id is None else None
 
-    if viewer is None or not (viewer.follows_anything or explain):
+    if viewer is None or not (viewer.has_signal or explain):
         total = query.count()
         rows = query.offset(offset).limit(limit).all()
         return FeedListResponse(
@@ -298,6 +299,8 @@ def _build_trace(db: Session, viewer_id: UUID, viewer: Viewer, rows, ranking) ->
         reason = reasons[gid]
         if gid in viewer.followed_games:
             bucket = "followed_game"
+        elif gid in viewer.saved_games:
+            bucket = "saved"
         elif developer_id in viewer.followed_developers:
             bucket = "followed_studio"
         elif reason and reason.startswith("Similar"):
@@ -371,9 +374,16 @@ def _load_viewer(db: Session, viewer_id: UUID) -> Viewer:
         .filter(UserFollowsGame.user_id == viewer_id)
         .all()
     )
+    saved = (
+        db.query(Game.game_id, Game.title)
+        .join(UsersGameList, UsersGameList.game_id == Game.game_id)
+        .filter(UsersGameList.user_id == viewer_id)
+        .all()
+    )
     return Viewer(
         followed_developers={user_id: username for user_id, username in developers},
         followed_games={gid: title for gid, title in games},
+        saved_games={gid: title for gid, title in saved},
     )
 
 

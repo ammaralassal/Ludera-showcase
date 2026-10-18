@@ -7,11 +7,14 @@ Three rankers, tried in order:
                 similar > loosely related > unrelated). The feed sorts by that
                 score, newest first on ties. Jev decides the order.
 2. ``rules``    Jev unavailable (no key, timeout, error). Followed game, then
-                followed developer, then everything else, newest first.
-3. ``recency``  Viewer follows nothing. Plain ``uploaded_at DESC``.
+                saved game, then followed developer, then everything else,
+                newest first.
+3. ``recency``  Viewer follows nothing and has saved nothing. Plain
+                ``uploaded_at DESC``.
 
-Reason labels for follows come from the data, never from the model: a clip
-only says "Because you follow @x" if the viewer really follows @x. "Similar
+Reason labels for follows and saves come from the data, never from the
+model. A clip says "Because you follow @x" or "Because you saved Y" only
+when that row exists. A follow label wins when both are true. "Similar
 to ..." needs Jev's yes/no similarity answer and its score to agree, and
 names the reference game Jev says it is closest to.
 
@@ -61,14 +64,19 @@ class RankInput:
 
 @dataclass(frozen=True)
 class Viewer:
-    """What the viewer follows, keyed by id with display names as values."""
+    """Explicit interests, keyed by id with display names as values."""
 
     followed_developers: dict[UUID, str]  # user_id -> username
     followed_games: dict[UUID, str]  # game_id -> title
+    saved_games: dict[UUID, str] = field(default_factory=dict)  # game_id -> title
 
     @property
     def follows_anything(self) -> bool:
         return bool(self.followed_developers or self.followed_games)
+
+    @property
+    def has_signal(self) -> bool:
+        return self.follows_anything or bool(self.saved_games)
 
 
 @dataclass(frozen=True)
@@ -110,7 +118,7 @@ def recommend(
 
     ``fresh`` skips the cache read so the demo can show a live Jev decision.
     """
-    if not viewer.follows_anything or not clips:
+    if not viewer.has_signal or not clips:
         return FeedRanking(_by_recency(clips), RANKER_RECENCY)
 
     references = _references(clips, viewer)
@@ -143,16 +151,18 @@ def _by_recency(clips: list[RankInput]) -> list[RankedClip]:
 
 
 def _by_rules(clips: list[RankInput], viewer: Viewer) -> list[RankedClip]:
-    # Same precedence as Jev's levels, so a fallback does not reshuffle the top.
+    # Followed game, then a save, then a followed studio. Newest first inside a tier.
     def tier(clip: RankInput) -> int:
         if clip.game_id in viewer.followed_games:
+            return 3
+        if clip.game_id in viewer.saved_games:
             return 2
         if clip.developer_id in viewer.followed_developers:
             return 1
         return 0
 
     ordered = sorted(clips, key=lambda c: (tier(c), c.uploaded_at), reverse=True)
-    return [RankedClip(c.clip_id, _follow_reason(c, viewer)) for c in ordered]
+    return [RankedClip(c.clip_id, _explicit_reason(c, viewer)) for c in ordered]
 
 
 def _by_jev(
@@ -168,7 +178,7 @@ def _by_jev(
     ordered = sorted(clips, key=lambda c: (score(c), c.uploaded_at), reverse=True)
     ranked = []
     for clip in ordered:
-        reason = _follow_reason(clip, viewer)
+        reason = _explicit_reason(clip, viewer)
         found = scores.get(str(clip.game_id))
         if reason is None and found and _looks_similar(found):
             reason = _similar_reason(viewer, references, found)
@@ -179,9 +189,11 @@ def _by_jev(
 # ── Labels ───────────────────────────────────────────────────────────────────
 
 
-def _follow_reason(clip: RankInput, viewer: Viewer) -> str | None:
+def _explicit_reason(clip: RankInput, viewer: Viewer) -> str | None:
     if clip.game_id in viewer.followed_games:
         return f"Because you follow {clip.game_title}"
+    if clip.game_id in viewer.saved_games:
+        return f"Because you saved {clip.game_title}"
     if clip.developer_id in viewer.followed_developers:
         return f"Because you follow @{clip.developer_username}"
     return None
@@ -223,6 +235,7 @@ def _cached_scores(
     key = (
         frozenset(viewer.followed_developers),
         frozenset(viewer.followed_games),
+        frozenset(viewer.saved_games),
         frozenset(game.key for game in catalog),
     )
     now = time.monotonic()
@@ -234,6 +247,7 @@ def _cached_scores(
         sorted(viewer.followed_developers.values()),
         sorted(viewer.followed_games.values()),
         catalog,
+        saved_games=sorted(viewer.saved_games.values()),
     )
     if len(_cache) >= _CACHE_MAX_ENTRIES:
         _cache.clear()

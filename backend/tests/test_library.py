@@ -110,6 +110,31 @@ def test_newer_save_is_listed_first(client, db, make_user, make_game, auth_heade
     assert titles == ["Second", "First"]
 
 
+def test_a_saved_game_is_labeled_on_the_feed(
+    client, make_user, make_game, make_clip, auth_headers
+):
+    dev = make_user("aurora", developer=True)
+    player = make_user("player")
+    saved = make_game(dev, title="Glyph Quest")
+    other = make_game(dev, title="Greenhouse")
+    make_clip(saved)
+    make_clip(other)
+    assert client.put(
+        f"/library/games/{saved.game_id}", headers=auth_headers(player)
+    ).status_code == 201
+
+    feed = client.get("/videos/feed", params={"viewer_id": str(player.user_id)})
+
+    assert feed.status_code == 200
+    body = feed.json()
+    assert body["ranker"] == "rules"
+    assert body["personalized"] is True
+    assert body["items"][0]["game_id"] == str(saved.game_id)
+    reasons = {item["game_id"]: item["recommendation_reason"] for item in body["items"]}
+    assert reasons[str(saved.game_id)] == "Because you saved Glyph Quest"
+    assert reasons[str(other.game_id)] is None
+
+
 def test_old_library_table_is_rebuilt_for_players(db, make_user):
     dev = make_user("aurora", developer=True)
     db.execute(text("DROP TABLE users_game_list"))

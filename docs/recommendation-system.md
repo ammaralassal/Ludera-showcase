@@ -115,13 +115,13 @@ Used now:
 
 - `user_follows_user`: follow button on profiles
 - `user_follows_game`: the Follow game button on the game page and the demo drawer write it; ranking and "friends are playing" read it. The demo viewer's starting follows come from `seed.py`.
+- `users_game_list`: a saved game. The rules ranker places it under a followed game and above a followed studio, and the label is "Because you saved {title}". Jev sees the titles on `viewer.saved_games`. A follow label wins when the viewer both follows and saved the game.
 - Game title, description and developer on each clip
 
 Not built yet, so not used (each would be one more field in Jev's state, not a redesign):
 
 - Likes (CAP-47)
 - Watch time (CAP-54)
-- Saved library (CAP-50)
 
 ## Running it
 
