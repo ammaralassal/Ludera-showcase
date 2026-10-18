@@ -404,6 +404,7 @@ export default function FeedPage() {
           game={selectedGame}
           isOpen={!!selectedGame}
           onClose={() => setSelectedGame(null)}
+          currentUserId={viewerId}
         />
       </div>
     );
@@ -503,6 +504,7 @@ export default function FeedPage() {
         game={selectedGame}
         isOpen={!!selectedGame}
         onClose={() => setSelectedGame(null)}
+        currentUserId={viewerId}
       />
     </div>
   );

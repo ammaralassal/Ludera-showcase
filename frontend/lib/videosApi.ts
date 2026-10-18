@@ -57,7 +57,7 @@ export interface FeedListResponse {
 }
 
 /** Why a game sits where it does in the ranked feed */
-export type TraceBucket = "followed_game" | "followed_studio" | "similar" | "other";
+export type TraceBucket = "followed_game" | "saved" | "followed_studio" | "similar" | "other";
 
 export interface TraceGame {
   game_id: string;
