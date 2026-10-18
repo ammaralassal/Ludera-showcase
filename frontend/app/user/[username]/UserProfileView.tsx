@@ -13,6 +13,13 @@ import {
   profileThemeStyle,
 } from "../../../lib/profileThemes";
 import { loadProfilePageData, type ProfilePageData } from "./loadProfilePageData";
+import DeveloperPosts from "../../components/developer-posts";
+
+const PROFILE_TABS = [
+  { id: "games", label: "Games" },
+  { id: "posts", label: "Posts" },
+] as const;
+type ProfileTabId = (typeof PROFILE_TABS)[number]["id"];
 
 // ─────────────────────────────────────────────────────────
 // Constants
@@ -385,6 +392,7 @@ export default function UserProfileView({
     initialData?.followCounts ?? { followers_count: 0, following_count: 0 }
   );
   const [games, setGames] = useState<Game[]>(initialData?.games ?? []);
+  const [activeTab, setActiveTab] = useState<ProfileTabId>("games");
   const [loading, setLoading] = useState(initial === null);
   const [error, setError] = useState<string | null>(
     initial === "not_found" ? "User not found" : null
@@ -753,6 +761,8 @@ export default function UserProfileView({
             }}
           >
             <div
+              role="tablist"
+              aria-label="Profile sections"
               style={{
                 maxWidth: "1100px",
                 margin: "0 auto",
@@ -760,29 +770,62 @@ export default function UserProfileView({
                 display: "flex",
               }}
             >
-              <div
-                style={{
-                  padding: "13px 20px",
-                  fontWeight: 500,
-                  borderBottom: "2px solid var(--accent-primary)",
-                  color: "var(--text-primary)",
-                  fontSize: "0.875rem",
-                  userSelect: "none",
-                }}
-              >
-                Games
-              </div>
+              {PROFILE_TABS.map((tab) => {
+                const selected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    id={`profile-tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    aria-controls={`profile-panel-${tab.id}`}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => setActiveTab(tab.id)}
+                    onKeyDown={(e) => {
+                      // Arrow keys move between tabs (WAI-ARIA tabs pattern).
+                      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                      e.preventDefault();
+                      const i = PROFILE_TABS.findIndex((t) => t.id === tab.id);
+                      const step = e.key === "ArrowRight" ? 1 : -1;
+                      const next = PROFILE_TABS[(i + step + PROFILE_TABS.length) % PROFILE_TABS.length];
+                      setActiveTab(next.id);
+                      document.getElementById(`profile-tab-${next.id}`)?.focus();
+                    }}
+                    style={{
+                      padding: "13px 20px",
+                      fontWeight: 500,
+                      background: "none",
+                      border: "none",
+                      borderBottom: `2px solid ${selected ? "var(--accent-primary)" : "transparent"}`,
+                      color: selected ? "var(--text-primary)" : "var(--text-muted)",
+                      fontSize: "0.875rem",
+                      cursor: "pointer",
+                      userSelect: "none",
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div
+            id={`profile-panel-${activeTab}`}
+            role="tabpanel"
+            aria-labelledby={`profile-tab-${activeTab}`}
             style={{
               maxWidth: "1100px",
               margin: "0 auto",
               padding: "28px 24px 64px",
             }}
           >
-            <GamesTab games={games} />
+            {activeTab === "games" ? (
+              <GamesTab games={games} />
+            ) : (
+              <DeveloperPosts developerId={user.user_id} isOwner={isOwnProfile} />
+            )}
           </div>
         </>
       )}

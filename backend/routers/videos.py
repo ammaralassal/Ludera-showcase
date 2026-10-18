@@ -62,6 +62,7 @@ from schemas.video_clip import (
 )
 from services import s3 as s3_service
 from services import jev
+from services.comments import count_for_clips
 from services.recommendations import (
     RANKER_JEV,
     RANKER_RULES,
@@ -236,7 +237,9 @@ def public_feed(
         total = query.count()
         rows = query.offset(offset).limit(limit).all()
         return FeedListResponse(
-            items=[_feed_clip(clip, username) for clip, username, _t, _d in rows],
+            items=_with_comment_counts(
+                db, [_feed_clip(clip, username) for clip, username, _t, _d in rows]
+            ),
             total=total,
         )
 
@@ -261,9 +264,10 @@ def public_feed(
     )
     page = ranking.clips[offset : offset + limit]
     return FeedListResponse(
-        items=[
-            _feed_clip(*by_id[ranked.clip_id], reason=ranked.reason) for ranked in page
-        ],
+        items=_with_comment_counts(
+            db,
+            [_feed_clip(*by_id[ranked.clip_id], reason=ranked.reason) for ranked in page],
+        ),
         total=len(rows),
         personalized=ranking.personalized,
         ranker=ranking.ranker,
@@ -381,6 +385,16 @@ def _feed_clip(
         developer_username=developer_username,
         recommendation_reason=reason,
     )
+
+
+def _with_comment_counts(
+    db: Session, items: list[FeedClipResponse]
+) -> list[FeedClipResponse]:
+    """Fill comments_count for one feed page with a single grouped query."""
+    counts = count_for_clips(db, (item.clip_id for item in items))
+    for item in items:
+        item.comments_count = counts.get(item.clip_id, 0)
+    return items
 
 
 # ---------------------------------------------------------------------------

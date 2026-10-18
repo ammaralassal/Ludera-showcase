@@ -43,6 +43,7 @@ class FeedClipResponse(VideoClipResponse):
 
     developer_username: str | None = None
     recommendation_reason: str | None = None
+    comments_count: int = 0
 
 
 class FeedListResponse(BaseModel):

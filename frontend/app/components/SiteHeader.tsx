@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import AccountSwitcher from "./AccountSwitcher";
 
 const navLinkStyle = {
   color: "var(--text-muted)",
@@ -199,6 +200,28 @@ export default function SiteHeader() {
                   Upload MP4 gameplay clips
                 </span>
               </Link>
+              <Link
+                href="/developer/posts"
+                style={{
+                  display: "block",
+                  padding: "8px 16px",
+                  fontSize: "0.85rem",
+                  color: "var(--text-primary)",
+                  textDecoration: "none",
+                }}
+              >
+                Write Posts
+                <span
+                  style={{
+                    display: "block",
+                    fontSize: "0.75rem",
+                    color: "var(--text-muted)",
+                    marginTop: "2px",
+                  }}
+                >
+                  Share studio updates in the feed
+                </span>
+              </Link>
             </div>
             </div>
           )}
@@ -252,7 +275,8 @@ export default function SiteHeader() {
         </button>
       </form>
 
-      <div>
+      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <AccountSwitcher />
         <Link href="/admin/moderation" className="btn btn-secondary btn-sm">
           Admin
         </Link>

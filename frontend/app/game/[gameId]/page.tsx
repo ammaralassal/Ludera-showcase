@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { getGame, type Game } from "../../../lib/gamesApi";
-import { fetchFeed, type VideoClip } from "../../../lib/videosApi";
+import { fetchFeed, type FeedClip } from "../../../lib/videosApi";
+import type { CommentTarget } from "../../../lib/commentsApi";
 import {
   getDeveloperProfile,
   type DeveloperProfile,
@@ -23,6 +24,7 @@ import {
 import FollowButton from "../../components/follow-button";
 import FollowGameButton from "../../components/follow-game-button";
 import FriendsPlayingTag from "../../components/friends-playing-tag";
+import CommentSection, { CommentThread } from "../../components/comment-section";
 
 // ─────────────────────────────────────────────────────────
 // Helpers
@@ -83,7 +85,12 @@ function formatDuration(sec: number | null): string {
 // Lightbox
 // ─────────────────────────────────────────────────────────
 
-type LightboxState = { url: string; type: "image" | "video" } | null;
+type LightboxState = {
+  url: string;
+  type: "image" | "video";
+  /** Clip detail view: loop the clip next to its comment thread. */
+  comments?: { target: CommentTarget; onCountChange: (count: number) => void };
+} | null;
 
 function Lightbox({
   media,
@@ -147,6 +154,51 @@ function Lightbox({
       >
         ✕
       </button>
+      {media.comments ? (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: "16px",
+            width: "min(1200px, 92vw)",
+            maxHeight: "92vh",
+            overflowY: "auto",
+          }}
+        >
+          <video
+            src={media.url}
+            controls
+            autoPlay
+            loop
+            playsInline
+            style={{
+              flex: "1 1 520px",
+              minWidth: 0,
+              maxHeight: "86vh",
+              backgroundColor: "#000",
+              borderRadius: "6px",
+            }}
+          />
+          <aside
+            aria-label="Comments"
+            style={{
+              flex: "1 1 320px",
+              maxWidth: "100%",
+              maxHeight: "86vh",
+              overflowY: "auto",
+              backgroundColor: "var(--bg-secondary)",
+              borderRadius: "10px",
+              padding: "16px",
+            }}
+          >
+            <CommentThread
+              target={media.comments.target}
+              onCountChange={media.comments.onCountChange}
+            />
+          </aside>
+        </div>
+      ) : (
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
@@ -181,6 +233,7 @@ function Lightbox({
           />
         )}
       </div>
+      )}
     </div>
   );
 }
@@ -222,79 +275,16 @@ function Tag({
 }
 
 // ─────────────────────────────────────────────────────────
-// ActionBtn (post engagement)
-// ─────────────────────────────────────────────────────────
-
-function ActionBtn({
-  icon,
-  count,
-  onClick,
-  active = false,
-  activeColor = "var(--accent-primary)",
-}: {
-  icon: string;
-  count: number;
-  onClick: () => void;
-  active?: boolean;
-  activeColor?: string;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "5px",
-        background: "none",
-        border: "none",
-        color: active ? activeColor : "var(--text-muted)",
-        cursor: "pointer",
-        fontSize: "0.875rem",
-        transition: "color 150ms ease",
-        fontFamily: "var(--font-geist-mono), monospace",
-        padding: 0,
-        userSelect: "none",
-      }}
-    >
-      <span
-        style={{
-          display: "inline-block",
-          width: "1.1em",
-          textAlign: "center",
-          lineHeight: 1,
-          fontSize: "1rem",
-          flexShrink: 0,
-        }}
-      >
-        {icon}
-      </span>
-      <span style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(count)}</span>
-    </button>
-  );
-}
-
-// ─────────────────────────────────────────────────────────
 // PostCard (works against postsApi.Post shape)
 // ─────────────────────────────────────────────────────────
 
 function PostCard({
   post,
-  liked,
-  onLike,
-  pollVote,
-  onVote,
   onMediaClick,
 }: {
   post: Post;
-  liked: boolean;
-  onLike: () => void;
-  pollVote: number | undefined;
-  onVote: (idx: number) => void;
   onMediaClick: (url: string, type: "image" | "video") => void;
 }) {
-  const totalVotes = post.poll
-    ? post.poll.options.reduce((s, o) => s + o.votes, 0)
-    : 0;
   const handle = `@${post.author.username}`;
 
   return (
@@ -364,22 +354,6 @@ function PostCard({
             {handle} · {formatRelativeTime(post.published_at)}
           </span>
         </div>
-        {post.media_type === "video" && (
-          <span
-            style={{
-              fontSize: "0.6875rem",
-              fontWeight: 700,
-              padding: "2px 8px",
-              borderRadius: "4px",
-              backgroundColor: "rgba(0,138,255,0.12)",
-              color: "var(--accent-primary)",
-              letterSpacing: "0.05em",
-              flexShrink: 0,
-            }}
-          >
-            VIDEO
-          </span>
-        )}
       </div>
 
       <p
@@ -394,31 +368,26 @@ function PostCard({
         {post.body}
       </p>
 
-      {post.media_url && (
-        <div
-          onClick={() =>
-            onMediaClick(
-              post.media_url!,
-              (post.media_type ?? "image") as "image" | "video",
-            )
-          }
-          title={
-            post.media_type === "video"
-              ? "Click to preview video"
-              : "Click to view full image"
-          }
+      {post.media_type === "image" && post.media_url && (
+        <button
+          type="button"
+          onClick={() => onMediaClick(post.media_url!, "image")}
+          title="Click to view full image"
+          aria-label="View full image"
           style={{
+            display: "block",
+            width: "100%",
+            padding: 0,
+            border: "none",
             borderRadius: "8px",
             overflow: "hidden",
-            marginBottom: post.poll ? "14px" : "0",
-            position: "relative",
             backgroundColor: "var(--bg-elevated)",
             cursor: "pointer",
           }}
         >
           <img
             src={post.media_url}
-            alt="Post media"
+            alt=""
             style={{
               width: "100%",
               display: "block",
@@ -426,149 +395,13 @@ function PostCard({
               objectFit: "cover",
             }}
           />
-          {post.media_type === "video" && (
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: "rgba(0,0,0,0.28)",
-                pointerEvents: "none",
-              }}
-            >
-              <div
-                style={{
-                  width: "52px",
-                  height: "52px",
-                  borderRadius: "50%",
-                  backgroundColor: "rgba(255,255,255,0.12)",
-                  backdropFilter: "blur(4px)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "1.2rem",
-                  color: "#fff",
-                }}
-              >
-                ▶
-              </div>
-            </div>
-          )}
-        </div>
+        </button>
       )}
 
-      {post.poll && (
-        <div
-          style={{
-            borderRadius: "8px",
-            border: "1px solid var(--bg-elevated)",
-            overflow: "hidden",
-          }}
-        >
-          {post.poll.options.map((opt, idx) => {
-            const pct =
-              totalVotes > 0
-                ? Math.round((opt.votes / totalVotes) * 100)
-                : 0;
-            const voted = pollVote === idx;
-            const hasVoted = pollVote !== undefined;
-            return (
-              <button
-                key={idx}
-                onClick={() => !hasVoted && onVote(idx)}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "11px 14px",
-                  background: hasVoted
-                    ? `linear-gradient(to right, ${
-                        voted
-                          ? "rgba(0,138,255,0.2)"
-                          : "rgba(132,126,126,0.1)"
-                      } ${pct}%, transparent ${pct}%)`
-                    : "var(--bg-elevated)",
-                  border: "none",
-                  borderBottom:
-                    idx === 0 ? "1px solid var(--bg-primary)" : "none",
-                  cursor: hasVoted ? "default" : "pointer",
-                  color: "var(--text-primary)",
-                  fontFamily: "var(--font-geist-mono), monospace",
-                  fontSize: "0.875rem",
-                  transition: "background 200ms ease",
-                }}
-              >
-                <span
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                  }}
-                >
-                  <span>
-                    {voted && (
-                      <span
-                        style={{
-                          color: "var(--accent-primary)",
-                          marginRight: "6px",
-                        }}
-                      >
-                        ✓
-                      </span>
-                    )}
-                    {opt.label}
-                  </span>
-                  {hasVoted && (
-                    <span
-                      style={{
-                        color: "var(--text-muted)",
-                        fontSize: "0.8125rem",
-                        fontVariantNumeric: "tabular-nums",
-                      }}
-                    >
-                      {pct}%
-                    </span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-          {pollVote !== undefined && (
-            <div
-              style={{
-                padding: "6px 14px",
-                fontSize: "0.75rem",
-                color: "var(--text-muted)",
-                backgroundColor: "var(--bg-elevated)",
-              }}
-            >
-              {fmt(totalVotes)} votes total
-            </div>
-          )}
-        </div>
-      )}
-
-      <div
-        style={{
-          display: "flex",
-          gap: "20px",
-          marginTop: "16px",
-          paddingTop: "14px",
-          borderTop: "1px solid var(--bg-elevated)",
-          alignItems: "center",
-        }}
-      >
-        <ActionBtn
-          icon={liked ? "♥" : "♡"}
-          count={post.likes_count + (liked ? 1 : 0)}
-          onClick={onLike}
-          active={liked}
-          activeColor="#e03f6a"
-        />
-        <ActionBtn icon="💬" count={post.comments_count} onClick={() => {}} />
-      </div>
+      <CommentSection
+        target={{ kind: "post", id: post.post_id }}
+        initialCount={post.comments_count}
+      />
     </article>
   );
 }
@@ -579,10 +412,11 @@ function PostCard({
 
 function ClipsTab({
   clips,
-  onMediaClick,
+  onOpenClip,
 }: {
-  clips: VideoClip[];
-  onMediaClick: (url: string, type: "image" | "video") => void;
+  clips: FeedClip[];
+  /** Opens the clip detail view (looping clip + comment thread). */
+  onOpenClip: (clip: FeedClip) => void;
 }) {
   if (clips.length === 0) {
     return (
@@ -612,7 +446,16 @@ function ClipsTab({
           }}
         >
           <div
-            onClick={() => onMediaClick(clip.playback_url, "video")}
+            role="button"
+            tabIndex={0}
+            aria-label={`Play ${clip.title} and view comments`}
+            onClick={() => onOpenClip(clip)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onOpenClip(clip);
+              }
+            }}
             style={{
               position: "relative",
               backgroundColor: "#000",
@@ -696,6 +539,14 @@ function ClipsTab({
                 {new Date(clip.uploaded_at).toLocaleDateString()}
               </p>
             </div>
+            <button
+              type="button"
+              onClick={() => onOpenClip(clip)}
+              className="btn btn-secondary btn-sm"
+              style={{ flexShrink: 0, fontVariantNumeric: "tabular-nums" }}
+            >
+              💬 {clip.comments_count === 1 ? "1 comment" : `${clip.comments_count} comments`}
+            </button>
           </div>
         </article>
       ))}
@@ -705,30 +556,48 @@ function ClipsTab({
 
 function FeedTab({
   posts,
-  likedPosts,
-  onLike,
-  pollVotes,
-  onVote,
+  error,
+  isOwner,
   onMediaClick,
 }: {
-  posts: Post[];
-  likedPosts: Set<string>;
-  onLike: (id: string) => void;
-  pollVotes: Record<string, number>;
-  onVote: (postId: string, optIdx: number) => void;
+  /** null while loading */
+  posts: Post[] | null;
+  error: string | null;
+  isOwner: boolean;
   onMediaClick: (url: string, type: "image" | "video") => void;
 }) {
+  const messageStyle = {
+    padding: "48px 0",
+    textAlign: "center",
+    color: "var(--text-muted)",
+    fontSize: "0.9rem",
+  } as const;
+
+  if (error) {
+    return (
+      <div role="alert" style={messageStyle}>
+        {error}
+      </div>
+    );
+  }
+
+  if (posts === null) {
+    return <div style={messageStyle}>Loading posts…</div>;
+  }
+
   if (posts.length === 0) {
     return (
-      <div
-        style={{
-          padding: "48px 0",
-          textAlign: "center",
-          color: "var(--text-muted)",
-          fontSize: "0.9rem",
-        }}
-      >
-        No posts yet.
+      <div style={messageStyle}>
+        <p style={{ margin: 0 }}>No posts yet.</p>
+        {isOwner && (
+          <Link
+            href="/developer/posts"
+            className="btn btn-primary btn-sm"
+            style={{ display: "inline-flex", marginTop: "16px" }}
+          >
+            Write your first post
+          </Link>
+        )}
       </div>
     );
   }
@@ -739,10 +608,6 @@ function FeedTab({
         <PostCard
           key={post.post_id}
           post={post}
-          liked={likedPosts.has(post.post_id)}
-          onLike={() => onLike(post.post_id)}
-          pollVote={pollVotes[post.post_id]}
-          onVote={(idx) => onVote(post.post_id, idx)}
           onMediaClick={onMediaClick}
         />
       ))}
@@ -1132,8 +997,9 @@ export default function GameDetailPage() {
   const [game, setGame] = useState<Game | null>(null);
   const [devProfile, setDevProfile] = useState<DeveloperProfile | null>(null);
   const [followCount, setFollowCount] = useState<FollowersCount | null>(null);
-  const [clips, setClips] = useState<VideoClip[]>([]);
-  const [posts, setPosts] = useState<Post[]>([]);
+  const [clips, setClips] = useState<FeedClip[]>([]);
+  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [postsError, setPostsError] = useState<string | null>(null);
   const [friendsPlaying, setFriendsPlaying] =
     useState<FriendsPlayingData | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -1144,11 +1010,24 @@ export default function GameDetailPage() {
   const [activeTab, setActiveTab] = useState<
     "clips" | "posts" | "demos" | "about"
   >("clips");
-  const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
-  const [pollVotes, setPollVotes] = useState<Record<string, number>>({});
   const [lightbox, setLightbox] = useState<LightboxState>(null);
 
   const closeLightbox = useCallback(() => setLightbox(null), []);
+
+  // Clip detail view; keeps the card's comment count in sync with the thread.
+  const openClip = useCallback((clip: FeedClip) => {
+    setLightbox({
+      url: clip.playback_url,
+      type: "video",
+      comments: {
+        target: { kind: "clip", id: clip.clip_id },
+        onCountChange: (count) =>
+          setClips((prev) =>
+            prev.map((c) => (c.clip_id === clip.clip_id ? { ...c, comments_count: count } : c)),
+          ),
+      },
+    });
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1204,24 +1083,25 @@ export default function GameDetailPage() {
     };
   }, [game?.developer_username, game?.developer_id]);
 
-  // Posts — currently mocked from postsApi; filter by author username so the
-  // page only shows posts attributed to this game's developer.
+  // Posts by this game's developer, fetched server-side by developer id.
   useEffect(() => {
-    if (!game?.developer_username) return;
+    const devId = game?.developer_id;
+    if (!devId) return;
     let cancelled = false;
-    fetchPostFeed()
-      .then((all) => {
-        if (cancelled) return;
-        const username = game.developer_username;
-        setPosts(all.filter((p) => p.author.username === username));
+    setPosts(null);
+    setPostsError(null);
+    fetchPostFeed(20, 0, { developerId: devId })
+      .then((items) => {
+        if (!cancelled) setPosts(items);
       })
       .catch(() => {
-        // Non-fatal.
+        // Never show "No posts yet." for a request that failed.
+        if (!cancelled) setPostsError("Couldn't load posts. Please try again later.");
       });
     return () => {
       cancelled = true;
     };
-  }, [game?.developer_username]);
+  }, [game?.developer_id]);
 
   // Friends-playing badge data
   useEffect(() => {
@@ -1247,14 +1127,6 @@ export default function GameDetailPage() {
 
   const sc = useMemo(() => (game ? statusColor(game.status) : "#008AFF"), [game]);
 
-  const toggleLike = useCallback((id: string) => {
-    setLikedPosts((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
 
   const handleFollowChange = useCallback((isFollowing: boolean) => {
     setFollowCount((prev) =>
@@ -1626,7 +1498,7 @@ export default function GameDetailPage() {
                   {clips.length}
                 </span>
               )}
-              {tab === "posts" && posts.length > 0 && (
+              {tab === "posts" && posts && posts.length > 0 && (
                 <span style={{ marginLeft: 6, color: "var(--text-muted)" }}>
                   {posts.length}
                 </span>
@@ -1654,20 +1526,13 @@ export default function GameDetailPage() {
         >
           <main>
             {activeTab === "clips" && (
-              <ClipsTab
-                clips={clips}
-                onMediaClick={(url, type) => setLightbox({ url, type })}
-              />
+              <ClipsTab clips={clips} onOpenClip={openClip} />
             )}
             {activeTab === "posts" && (
               <FeedTab
                 posts={posts}
-                likedPosts={likedPosts}
-                onLike={toggleLike}
-                pollVotes={pollVotes}
-                onVote={(postId, idx) =>
-                  setPollVotes((p) => ({ ...p, [postId]: idx }))
-                }
+                error={postsError}
+                isOwner={isOwner}
                 onMediaClick={(url, type) => setLightbox({ url, type })}
               />
             )}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import PostCard from "../components/post-card";
+import CommentSection from "../components/comment-section";
 import GameDetailsModal from "../components/game-details-modal";
 import JevButton from "../components/jev/JevButton";
 import JevDrawer from "../components/jev/JevDrawer";
@@ -34,6 +35,7 @@ interface FeedVideo {
   tags: string[];
   /** Why this clip was recommended; null when the feed is newest-first */
   reason: string | null;
+  commentsCount: number;
 }
 
 /** Merged feed — one entry per piece of content */
@@ -65,6 +67,7 @@ function clipToFeedVideo(clip: FeedClip): FeedVideo {
     releaseStatus: "",
     tags: [],
     reason: clip.recommendation_reason,
+    commentsCount: clip.comments_count,
   };
 }
 
@@ -369,6 +372,10 @@ export default function FeedPage() {
                       View Details
                     </button>
                   </div>
+                  <CommentSection
+                    target={{ kind: "clip", id: item.data.id }}
+                    initialCount={item.data.commentsCount}
+                  />
                 </div>
               ) : (
                 <PostCard
@@ -468,6 +475,11 @@ export default function FeedPage() {
                         Details
                       </button>
                     </div>
+                    <CommentSection
+                      target={{ kind: "clip", id: item.data.id }}
+                      initialCount={item.data.commentsCount}
+                      compact
+                    />
                   </div>
                 ) : (
                   <PostCard
