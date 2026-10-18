@@ -48,6 +48,7 @@ DEV_VISIBLE_CLIP_STATUSES = (
     CLIP_STATUS_PENDING_APPROVAL,
     CLIP_STATUS_REJECTED,
 )
+from models.clip_like import ClipLike
 from models.follows import UserFollowsGame, UserFollowsUser
 from models.game import Game
 from models.user import User
@@ -235,7 +236,7 @@ def public_feed(
 
     viewer = _load_viewer(db, viewer_id) if viewer_id and game_id is None else None
 
-    if viewer is None or not (viewer.follows_anything or explain):
+    if viewer is None or not (viewer.has_preferences or explain):
         total = query.count()
         rows = query.offset(offset).limit(limit).all()
         return FeedListResponse(
@@ -368,7 +369,7 @@ def _build_trace(db: Session, viewer_id: UUID, viewer: Viewer, rows, ranking) ->
 
 
 def _load_viewer(db: Session, viewer_id: UUID) -> Viewer:
-    """Follow sets for the feed ranker. An unknown viewer follows nothing."""
+    """Follows and likes for the feed ranker. An unknown viewer has neither."""
     developers = (
         db.query(User.user_id, User.username)
         .join(UserFollowsUser, UserFollowsUser.followed_id == User.user_id)
@@ -381,9 +382,21 @@ def _load_viewer(db: Session, viewer_id: UUID) -> Viewer:
         .filter(UserFollowsGame.user_id == viewer_id)
         .all()
     )
+    liked_rows = (
+        db.query(VideoClip.clip_id, VideoClip.game_id, Game.title)
+        .join(ClipLike, ClipLike.clip_id == VideoClip.clip_id)
+        .join(Game, Game.game_id == VideoClip.game_id)
+        .filter(ClipLike.user_id == viewer_id, VideoClip.status == CLIP_STATUS_ACTIVE)
+        .all()
+    )
+    liked_games: dict[UUID, str] = {}
+    for _clip_id, game_id, title in liked_rows:
+        liked_games.setdefault(game_id, title)
     return Viewer(
         followed_developers={user_id: username for user_id, username in developers},
         followed_games={gid: title for gid, title in games},
+        liked_clips={clip_id: title for clip_id, _game_id, title in liked_rows},
+        liked_games=liked_games,
     )
 
 

@@ -145,6 +145,27 @@ def test_inactive_gamer_cannot_like(client, make_user, make_game, make_clip, aut
     assert _like(client, clip.clip_id, auth_headers(gamer)).status_code == 401
 
 
+def test_a_like_ranks_that_clip_ahead_of_a_newer_one(
+    client, make_user, make_game, make_clip, auth_headers
+):
+    dev = make_user("dev", developer=True)
+    gamer = make_user("gamer")
+    liked_clip = make_clip(make_game(dev, title="Glyph Quest"), title="Old")
+    newer = make_clip(make_game(dev, title="Greenhouse"), title="New")
+    _like(client, liked_clip.clip_id, auth_headers(gamer))
+
+    ranked = client.get("/videos/feed", params={"viewer_id": str(gamer.user_id)}).json()
+    assert ranked["personalized"] is True
+    assert ranked["ranker"] != "recency"
+    assert ranked["items"][0]["clip_id"] == str(liked_clip.clip_id)
+    assert ranked["items"][0]["recommendation_reason"] == "Because you liked Glyph Quest"
+    assert ranked["items"][1]["clip_id"] == str(newer.clip_id)
+
+    plain = client.get("/videos/feed").json()
+    assert plain["ranker"] == "recency"
+    assert plain["items"][0]["liked"] is False
+
+
 def test_missing_or_unpublished_clip_is_not_likeable(client, make_user, make_game, make_clip, auth_headers):
     dev = make_user("dev", developer=True)
     gamer = make_user("gamer")
