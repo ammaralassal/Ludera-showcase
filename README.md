@@ -251,3 +251,13 @@ The backend can easily migrate from local Docker PostgreSQL to [Neon](https://ne
 4. Restart the backend - tables will be created automatically
 
 No code changes required.
+
+## Docs
+
+- [Local video uploads](docs/local-video-uploads.md) explains how to upload a clip with local MinIO.
+- [Desktop packaging](docs/desktop-packaging.md) explains how the Electron installers are built.
+- [Discovery ranking](docs/recommendation-system.md) explains how the feed is ranked.
+- [Definition of Done](docs/team/definition-of-done.md) is the team checklist for finished work.
+- [Working agreement](docs/team/working-agreement.md) is the team Scrum agreement.
+
+Repository guidelines for agents are in [AGENTS.md](AGENTS.md).
