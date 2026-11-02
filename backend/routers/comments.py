@@ -9,6 +9,9 @@ GET    /posts/{post_id}/comments    Public thread for a post.
 POST   /posts/{post_id}/comments    Add a comment (signed-in user, X-User-Id).
 DELETE /comments/{comment_id}       Delete your own comment.
 
+A new comment notifies the owner of the clip or post (routers/notifications.py),
+unless the owner wrote it.
+
 Threads accept ?order=newest|oldest plus limit/offset. Ties on created_at are
 broken by comment_id so pages never repeat or skip a comment.
 """
@@ -31,6 +34,7 @@ from schemas.comment import (
     CommentOrder,
     CommentResponse,
 )
+from services.notifications import clip_link, notify_comment, post_link
 
 router = APIRouter(tags=["comments"])
 
@@ -106,9 +110,14 @@ def _thread(
     return CommentListResponse(items=_to_responses(db, comments), total=total, order=order)
 
 
-def _create(db: Session, author: User, payload: CommentCreate, **target) -> CommentResponse:
+def _create(
+    db: Session, author: User, payload: CommentCreate, owner_id: UUID, link: str, **target
+) -> CommentResponse:
     comment = Comment(author_id=author.user_id, body=payload.body, **target)
     db.add(comment)
+    # Flush for comment_id, then commit the comment and its notification together.
+    db.flush()
+    notify_comment(db, comment, owner_id, link)
     db.commit()
     db.refresh(comment)
     return _to_responses(db, [comment])[0]
@@ -151,8 +160,8 @@ def create_clip_comment(
     user: User = Depends(require_current_user),
     db: Session = Depends(get_db),
 ):
-    _active_clip_or_404(db, clip_id)
-    return _create(db, user, payload, clip_id=clip_id)
+    clip = _active_clip_or_404(db, clip_id)
+    return _create(db, user, payload, clip.developer_id, clip_link(clip), clip_id=clip_id)
 
 
 # ---------------------------------------------------------------------------
@@ -187,8 +196,8 @@ def create_post_comment(
     user: User = Depends(require_current_user),
     db: Session = Depends(get_db),
 ):
-    _post_or_404(db, post_id)
-    return _create(db, user, payload, post_id=post_id)
+    post = _post_or_404(db, post_id)
+    return _create(db, user, payload, post.developer_id, post_link(post), post_id=post_id)
 
 
 # ---------------------------------------------------------------------------

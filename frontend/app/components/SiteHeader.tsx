@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AccountSwitcher from "./AccountSwitcher";
+import NotificationBell from "./notification-bell";
 
 const navLinkStyle = {
   color: "var(--text-muted)",
@@ -16,13 +17,26 @@ export default function SiteHeader() {
   const [devOpen, setDevOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [devUsername, setDevUsername] = useState<string | null>(null);
-  const [signedIn, setSignedIn] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const signedIn = !!currentUserId;
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    const signedInAs = localStorage.getItem("currentUserId");
     setDevUsername(localStorage.getItem("developer_username"));
-    setSignedIn(!!localStorage.getItem("currentUserId"));
+    setCurrentUserId(signedInAs);
+
+    // Every tab shares localStorage, so switching account in another tab
+    // changes who this tab's pages and API calls act as. Reload (as a switch
+    // in this tab does) so the header and the page never show two accounts.
+    function onStorage(e: StorageEvent) {
+      if (e.storageArea !== localStorage) return;
+      if (e.key !== null && e.key !== "currentUserId") return;
+      if (localStorage.getItem("currentUserId") !== signedInAs) window.location.reload();
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   function handleSearchSubmit(e: { preventDefault(): void }) {
@@ -276,6 +290,7 @@ export default function SiteHeader() {
       </form>
 
       <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        {currentUserId && <NotificationBell key={currentUserId} userId={currentUserId} />}
         <AccountSwitcher />
         <Link href="/admin/moderation" className="btn btn-secondary btn-sm">
           Admin

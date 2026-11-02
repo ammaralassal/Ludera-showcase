@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -5,5 +6,9 @@ export default defineConfig({
   // to turn JSX into React calls itself.
   oxc: {
     jsx: { runtime: "automatic" },
+  },
+  // Same "@/*" alias as tsconfig.json.
+  resolve: {
+    alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
   },
 });

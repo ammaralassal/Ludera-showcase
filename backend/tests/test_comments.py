@@ -23,6 +23,7 @@ from db.deps import get_db
 from models.comment import Comment
 from models.developer_profile import DeveloperProfile
 from models.game import Game
+from models.notification import Notification
 from models.post import Post
 from models.role import Role
 from models.user import User
@@ -47,6 +48,8 @@ def ctx():
         VideoClip.__table__,
         Post.__table__,
         Comment.__table__,
+        # A new comment notifies the clip/post owner.
+        Notification.__table__,
     ]
     Base.metadata.create_all(engine, tables=tables)
     Session = sessionmaker(bind=engine)

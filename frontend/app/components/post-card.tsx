@@ -20,6 +20,8 @@ interface PostCardProps {
    * grid.
    */
   standalone?: boolean;
+  /** Show the comment thread expanded (the single-post page). */
+  commentsOpen?: boolean;
 }
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
@@ -42,9 +44,11 @@ function MediaImage({ url, isPhone }: { url: string; isPhone: boolean }) {
 function PostCardContent({
   post,
   isPhone,
+  commentsOpen = false,
 }: {
   post: Post;
   isPhone: boolean;
+  commentsOpen?: boolean;
 }) {
   return (
     <div
@@ -106,6 +110,7 @@ function PostCardContent({
         target={{ kind: "post", id: post.post_id }}
         initialCount={post.comments_count}
         compact={isPhone}
+        defaultOpen={commentsOpen}
       />
     </div>
   );
@@ -117,12 +122,13 @@ export default function PostCard({
   post,
   viewMode = "desktop",
   standalone = true,
+  commentsOpen = false,
 }: PostCardProps) {
   const isPhone = viewMode === "phone";
 
   // Non-standalone: just the card, parent owns the snap wrapper + positioning
   if (!standalone) {
-    return <PostCardContent post={post} isPhone={isPhone} />;
+    return <PostCardContent post={post} isPhone={isPhone} commentsOpen={commentsOpen} />;
   }
 
   // Standalone: full-height snap-scroll wrapper (phone view or single-post stop)
@@ -133,7 +139,7 @@ export default function PostCard({
       }`}
     >
       <div className={isPhone ? "mx-3 w-full" : "mx-4 w-full max-w-[580px]"}>
-        <PostCardContent post={post} isPhone={isPhone} />
+        <PostCardContent post={post} isPhone={isPhone} commentsOpen={commentsOpen} />
       </div>
     </div>
   );
