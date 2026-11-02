@@ -14,6 +14,7 @@ from models.follows import UserFollowsUser, UserFollowsGame
 from models.user import User
 from models.game import Game
 from schemas.follows import FollowResponse, FollowUserResponse, FollowersCountResponse, GameFollowResponse
+from services.notifications import notify_follow
 
 router = APIRouter(prefix="/follows", tags=["follows"])
 
@@ -60,6 +61,7 @@ def follow_user(
         followed_id=user_id
     )
     db.add(follow)
+    notify_follow(db, current_user, user_id)
     db.commit()
     db.refresh(follow)
 

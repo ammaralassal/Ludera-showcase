@@ -1138,6 +1138,19 @@ export default function GameDetailPage() {
     });
   }, []);
 
+  // Comment notifications link to ?clip=<id>: open that clip and its thread
+  // once, after the clips load (not again when its comment count updates).
+  const clipParam = useSearchParams().get("clip");
+  const openedClipParam = useRef<string | null>(null);
+  useEffect(() => {
+    if (!clipParam || loading || openedClipParam.current === clipParam) return;
+    const clip = clips.find((c) => c.clip_id === clipParam);
+    if (!clip) return;
+    openedClipParam.current = clipParam;
+    setActiveTab("clips");
+    openClip(clip);
+  }, [clipParam, loading, clips, openClip]);
+
   useEffect(() => {
     if (!gameId) return;
     let cancelled = false;

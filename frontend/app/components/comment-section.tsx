@@ -309,6 +309,8 @@ interface CommentSectionProps {
   /** comments_count from the feed response */
   initialCount: number;
   compact?: boolean;
+  /** Start expanded (e.g. a post opened from a notification). */
+  defaultOpen?: boolean;
   onCountChange?: (count: number) => void;
 }
 
@@ -317,9 +319,10 @@ export default function CommentSection({
   target,
   initialCount,
   compact = false,
+  defaultOpen = false,
   onCountChange,
 }: CommentSectionProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [count, setCount] = useState(initialCount);
   const threadId = useId();
 

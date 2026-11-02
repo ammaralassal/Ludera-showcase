@@ -65,7 +65,11 @@ export default function TrendingClips({ clips }: Props) {
                     muted
                     preload="metadata"
                     className="w-full h-full object-cover"
-                    onMouseEnter={(e) => (e.target as HTMLVideoElement).play()}
+                    onMouseEnter={(e) => {
+                      // play() rejects when the source can't load or autoplay
+                      // is blocked; a hover preview just stays on its poster.
+                      (e.target as HTMLVideoElement).play().catch(() => {});
+                    }}
                     onMouseLeave={(e) => {
                       const v = e.target as HTMLVideoElement;
                       v.pause();
