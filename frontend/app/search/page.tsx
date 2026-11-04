@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { searchGames, type GameSearchResult } from "../../lib/gamesApi";
+import { GENRES, parseGenre, type Genre } from "../../lib/genres";
 
 const PLATFORMS = ["PC", "Console", "Mobile", "Web", "Multi-platform"];
 
@@ -99,6 +100,20 @@ function GameCard({ game }: { game: GameSearchResult }) {
         >
           {statusLabel}
         </span>
+        {game.genre && (
+          <span
+            style={{
+              fontSize: "0.7rem",
+              fontWeight: 500,
+              padding: "2px 8px",
+              borderRadius: "999px",
+              background: "var(--bg-elevated)",
+              color: "var(--text-primary)",
+            }}
+          >
+            {game.genre}
+          </span>
+        )}
       </div>
 
       {game.description && (
@@ -144,19 +159,21 @@ function SearchPageContent() {
 
   const initialQ = searchParams.get("q") ?? "";
   const initialPlatform = searchParams.get("platform") ?? "";
+  const initialGenre = parseGenre(searchParams.get("genre"));
 
   const [query, setQuery] = useState(initialQ);
   const [activePlatform, setActivePlatform] = useState(initialPlatform);
+  const [activeGenre, setActiveGenre] = useState<Genre | null>(initialGenre);
   const [results, setResults] = useState<GameSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
 
-  const runSearch = useCallback(async (q: string, platform: string) => {
+  const runSearch = useCallback(async (q: string, platform: string, genre: Genre | null) => {
     setLoading(true);
     setError("");
     try {
-      const data = await searchGames(q || undefined, platform || undefined);
+      const data = await searchGames(q || undefined, platform || undefined, genre ?? undefined);
       setResults(data);
       setSearched(true);
     } catch {
@@ -170,28 +187,38 @@ function SearchPageContent() {
   useEffect(() => {
     const q = searchParams.get("q") ?? "";
     const platform = searchParams.get("platform") ?? "";
+    const genre = parseGenre(searchParams.get("genre"));
     setQuery(q);
     setActivePlatform(platform);
-    if (q || platform) {
-      runSearch(q, platform);
+    setActiveGenre(genre);
+    if (q || platform || genre) {
+      runSearch(q, platform, genre);
     }
   }, [searchParams, runSearch]);
 
-  function handleSubmit(e: { preventDefault(): void }) {
-    e.preventDefault();
+  function pushSearch(platform: string, genre: Genre | null) {
     const params = new URLSearchParams();
     if (query.trim()) params.set("q", query.trim());
-    if (activePlatform) params.set("platform", activePlatform);
+    if (platform) params.set("platform", platform);
+    if (genre) params.set("genre", genre);
     router.push(`/search?${params.toString()}`);
+  }
+
+  function handleSubmit(e: { preventDefault(): void }) {
+    e.preventDefault();
+    pushSearch(activePlatform, activeGenre);
   }
 
   function handlePlatformToggle(platform: string) {
     const next = activePlatform === platform ? "" : platform;
     setActivePlatform(next);
-    const params = new URLSearchParams();
-    if (query.trim()) params.set("q", query.trim());
-    if (next) params.set("platform", next);
-    router.push(`/search?${params.toString()}`);
+    pushSearch(next, activeGenre);
+  }
+
+  function handleGenreToggle(genre: Genre | null) {
+    const next = activeGenre === genre ? null : genre;
+    setActiveGenre(next);
+    pushSearch(activePlatform, next);
   }
 
   const showEmptyState = searched && !loading && results.length === 0;
@@ -203,7 +230,7 @@ function SearchPageContent() {
       <div style={{ marginBottom: "32px" }}>
         <h1 style={{ marginBottom: "4px" }}>Browse Games</h1>
         <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>
-          Search by title or filter by platform
+          Search by title or filter by platform and genre
         </p>
       </div>
 
@@ -244,7 +271,7 @@ function SearchPageContent() {
       </form>
 
       {/* Platform filter chips */}
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "32px" }}>
+      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "12px" }}>
         <button
           type="button"
           onClick={() => handlePlatformToggle("")}
@@ -260,6 +287,27 @@ function SearchPageContent() {
             className={activePlatform === p ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
           >
             {p}
+          </button>
+        ))}
+      </div>
+
+      {/* Genre filter chips */}
+      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "32px" }}>
+        <button
+          type="button"
+          onClick={() => handleGenreToggle(null)}
+          className={activeGenre === null ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+        >
+          All Genres
+        </button>
+        {GENRES.map((g) => (
+          <button
+            key={g}
+            type="button"
+            onClick={() => handleGenreToggle(g)}
+            className={activeGenre === g ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+          >
+            {g}
           </button>
         ))}
       </div>
@@ -292,9 +340,9 @@ function SearchPageContent() {
           <p style={{ fontSize: "1.1rem", color: "var(--text-muted)", marginBottom: "8px" }}>
             No games found matching your search
           </p>
-          {(query || activePlatform) && (
+          {(query || activePlatform || activeGenre) && (
             <p style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
-              Try a different title or clear the platform filter
+              Try a different title or clear the platform and genre filters
             </p>
           )}
         </div>
@@ -335,7 +383,7 @@ function SearchPageContent() {
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
-          <p>Search for a game title above, or use the platform filters to browse</p>
+          <p>Search for a game title above, or use the platform and genre filters to browse</p>
         </div>
       )}
     </div>

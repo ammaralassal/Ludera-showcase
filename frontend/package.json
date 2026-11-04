@@ -11,7 +11,7 @@
     "lint": "next lint",
     "test": "vitest run",
     "electron": "electron .",
-    "build:desktop": "next build && node scripts/prepare-desktop.js",
+    "build:desktop": "node scripts/check-api-url.js && next build && node scripts/prepare-desktop.js",
     "dist:mac": "pnpm run build:desktop && electron-builder --mac",
     "dist:win": "pnpm run build:desktop && electron-builder --win",
     "dist:dir": "pnpm run build:desktop && electron-builder --dir",
@@ -58,6 +58,7 @@
     },
     "files": [
       "electron/**/*",
+      "!electron/**/*.test.js",
       "build/icon.png",
       "package.json",
       "!**/node_modules/**"

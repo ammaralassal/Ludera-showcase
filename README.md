@@ -167,15 +167,20 @@ pnpm install
 NEXT_PUBLIC_API_URL=https://<demo-backend-url> pnpm run dist:mac      # macOS / Linux shell
 # PowerShell: $env:NEXT_PUBLIC_API_URL="https://<demo-backend-url>"; pnpm run dist:win
 ```
-`NEXT_PUBLIC_API_URL` is baked in at build time; omit it to target `http://localhost:8000`.
+`NEXT_PUBLIC_API_URL` is baked in at build time. The `dist:*` scripts stop with an error if it is missing, so a demo installer can't accidentally point at `localhost`. For a build against your own local backend, set `LUDERA_ALLOW_LOCAL_API=1` instead.
+
+Share the `.dmg` (or `.zip`) from `frontend/dist/` with classmates, for example as a GitHub release asset or a shared-drive link. They don't need the repo.
 
 **Install and run** (teammate):
 
 *macOS*
-1. Open `Ludera-<version>-mac-arm64.dmg` and drag **Ludera** to Applications (or unzip the `.zip`).
-2. The build is unsigned, so macOS will refuse the first launch. Run once:
-   `xattr -dr com.apple.quarantine /Applications/Ludera.app`
-   (or System Settings > Privacy & Security > **Open Anyway**), then open Ludera.
+1. Open `Ludera-<version>-mac-arm64.dmg` and drag **Ludera** to Applications (or unzip the `.zip`). The build is Apple Silicon only.
+2. The build is unsigned, so macOS refuses the first launch ("Ludera is damaged" or "cannot be verified"). Open Terminal and run once:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Ludera.app
+   ```
+   (or try to open Ludera, then go to System Settings > Privacy & Security and click **Open Anyway**).
+3. Open Ludera from Applications. Closing the window keeps it running in the Dock; click the Dock icon to bring it back.
 
 *Windows*: run the `.exe`. The installer is unsigned, so SmartScreen shows a warning: click **More info > Run anyway**.
 
@@ -251,3 +256,13 @@ The backend can easily migrate from local Docker PostgreSQL to [Neon](https://ne
 4. Restart the backend - tables will be created automatically
 
 No code changes required.
+
+## Docs
+
+- [Local video uploads](docs/local-video-uploads.md) explains how to upload a clip with local MinIO.
+- [Desktop packaging](docs/desktop-packaging.md) explains how the Electron installers are built.
+- [Discovery ranking](docs/recommendation-system.md) explains how the feed is ranked.
+- [Definition of Done](docs/team/definition-of-done.md) is the team checklist for finished work.
+- [Working agreement](docs/team/working-agreement.md) is the team Scrum agreement.
+
+Repository guidelines for agents are in [AGENTS.md](AGENTS.md).

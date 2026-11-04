@@ -44,16 +44,27 @@ This is also what fixes the old `loadFile('app/index.html')` bug.
 ## Backend connectivity and offline behaviour
 
 - The API base URL is a **build-time** value (`NEXT_PUBLIC_API_URL`, inlined in the client bundle). Build the demo with the hosted URL:
-  `NEXT_PUBLIC_API_URL=https://<demo-api> pnpm run dist:mac`. Default is `http://localhost:8000` (developer with local stack).
+  `NEXT_PUBLIC_API_URL=https://<demo-api> pnpm run dist:mac`. `scripts/check-api-url.js` runs first and fails the build if the variable is missing or not a URL. Set `LUDERA_ALLOW_LOCAL_API=1` to build against `http://localhost:8000` on purpose.
 - Backend CORS is `allow_origins=["*"]`, so the packaged app origin (`http://127.0.0.1:<port>`) is accepted.
 - Packaged app needs internet (or a reachable local backend). Offline: the UI shell still loads (it is bundled), but data fetches fail and pages show their own error/empty states. If the bundled server itself fails to start, a "Ludera couldn't start" page is shown.
 - Follow-up (not done): a GitHub Actions matrix (macOS/Windows/Linux runners) to build all installers without needing each OS locally; a friendlier offline banner; and a runtime-configurable API URL if we need to change it without rebuilding.
+
+## Window, server, and link lifecycle
+
+- The bundled Next server is started once per app launch (`getServerUrl()` memoizes it). On macOS, closing the window leaves the app and server running; clicking the Dock icon opens a new window on the same port.
+- If the server process exits, the memo is cleared so the next window starts a fresh server instead of loading a dead port.
+- `app.requestSingleInstanceLock()` makes a second launch (Finder, `open -n`, Start menu) focus the running window instead of starting another app and server.
+- Navigation policy lives in `electron/navigation.js` (unit tested). Same-origin routes stay in the window. Links to any other origin, from `<a href>` or `window.open` / `target="_blank"`, open in the system browser. Only `http:`, `https:`, and `mailto:` are handed to the OS; other schemes are dropped.
+- Electron 40 does not set `event.sender` on `will-navigate`, so the handler reads the URL from the window's own `webContents`.
 
 ## Verified
 
 - `pnpm run dist:mac` produces `frontend/dist/Ludera-0.1.0-mac-arm64.dmg` and `.zip`.
 - Launching the unpacked app with no dev server running serves `/`, `/feed`, `/search`, `/game/<id>` (HTTP 200) and static assets.
-- Not verified here: live calls to a real backend (no backend was reachable from the build machine), Windows and Linux builds (config only, need those OSes), the DMG on a second machine.
+- Packaged app built with `NEXT_PUBLIC_API_URL` pointing at a stub API: homepage and `/feed` render the stub's games and clips, with no dev server running.
+- Closing the window and reopening via `open` reuses the same server port; `open -n` does not start a second instance.
+- An external `<a href>` and `window.open` open in the browser and leave the window on its route; an in-app link navigates inside the window.
+- Not verified here: the hosted demo backend itself, Windows and Linux builds (config only, need those OSes), the DMG on a second machine.
 
 ## Gotchas
 
