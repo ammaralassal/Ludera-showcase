@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import Link from "next/link";
 import type { ClipWithGame } from "@/lib/homepageApi";
+import ClipGameLink from "../clip-game-link";
 
 interface Props {
   clips: ClipWithGame[];
@@ -54,51 +55,60 @@ export default function TrendingClips({ clips }: Props) {
         style={{ scrollbarWidth: "none" }}
       >
         {clips.map((clip) => (
-          <Link
-            key={clip.clip_id}
-            href="/feed"
-            className="snap-start shrink-0 w-[280px] group"
-          >
+          <div key={clip.clip_id} className="snap-start shrink-0 w-[280px] group">
             <div className="card !p-0 overflow-hidden">
-              {/* Video thumbnail */}
-              <div className="relative w-full aspect-video bg-black">
-                <video
-                  src={clip.playback_url}
-                  muted
-                  preload="metadata"
-                  className="w-full h-full object-cover"
-                  onMouseEnter={(e) => (e.target as HTMLVideoElement).play()}
-                  onMouseLeave={(e) => {
-                    const v = e.target as HTMLVideoElement;
-                    v.pause();
-                    v.currentTime = 0;
-                  }}
-                />
-                {/* Play icon overlay */}
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                  <div className="w-10 h-10 rounded-full bg-black/60 flex items-center justify-center">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
-                      <polygon points="5,3 19,12 5,21" />
-                    </svg>
+              <Link href="/feed" className="block" aria-label={`Watch ${clip.title} in the feed`}>
+                {/* Video thumbnail */}
+                <div className="relative w-full aspect-video bg-black">
+                  <video
+                    src={clip.playback_url}
+                    muted
+                    preload="metadata"
+                    className="w-full h-full object-cover"
+                    onMouseEnter={(e) => (e.target as HTMLVideoElement).play()}
+                    onMouseLeave={(e) => {
+                      const v = e.target as HTMLVideoElement;
+                      v.pause();
+                      v.currentTime = 0;
+                    }}
+                  />
+                  {/* Play icon overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                    <div className="w-10 h-10 rounded-full bg-black/60 flex items-center justify-center">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+                        <polygon points="5,3 19,12 5,21" />
+                      </svg>
+                    </div>
                   </div>
+                  {/* Duration badge */}
+                  {clip.duration_seconds && (
+                    <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/70 rounded text-xs text-white">
+                      {Math.floor(clip.duration_seconds / 60)}:{String(clip.duration_seconds % 60).padStart(2, "0")}
+                    </span>
+                  )}
                 </div>
-                {/* Duration badge */}
-                {clip.duration_seconds && (
-                  <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-black/70 rounded text-xs text-white">
-                    {Math.floor(clip.duration_seconds / 60)}:{String(clip.duration_seconds % 60).padStart(2, "0")}
-                  </span>
-                )}
-              </div>
+              </Link>
               <div className="p-3">
-                <p className="text-sm font-medium truncate text-[var(--text-primary)]">
+                <Link
+                  href="/feed"
+                  className="block text-sm font-medium truncate text-[var(--text-primary)]"
+                >
                   {clip.title}
-                </p>
+                </Link>
                 <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
-                  {clip.game_title} &middot; {clip.developer_username}
+                  <ClipGameLink
+                    clipId={clip.clip_id}
+                    gameId={clip.game_id}
+                    source="homepage"
+                    className="text-[var(--text-muted)] hover:text-[var(--accent-primary)] underline-offset-2 hover:underline"
+                  >
+                    {clip.game_title}
+                  </ClipGameLink>{" "}
+                  &middot; {clip.developer_username}
                 </p>
               </div>
             </div>
-          </Link>
+          </div>
         ))}
       </div>
     </section>

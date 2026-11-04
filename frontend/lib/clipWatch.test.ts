@@ -143,4 +143,18 @@ describe("attachClipWatch", () => {
     expect(JSON.parse(String(init.body))).toEqual({ watched_seconds: 1.25 });
     stop();
   });
+
+  it("reports a view when playback starts", () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response())));
+    const reportView = vi.fn();
+    const video = document.createElement("video");
+
+    const stop = attachClipWatch(video, "clip-9", reportView);
+    video.dispatchEvent(new Event("playing"));
+    stop();
+    video.dispatchEvent(new Event("playing"));
+
+    expect(reportView).toHaveBeenCalledTimes(1);
+    expect(reportView).toHaveBeenCalledWith("clip-9");
+  });
 });
