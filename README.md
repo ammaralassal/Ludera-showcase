@@ -156,6 +156,8 @@ This starts Next.js on `localhost:3000` and opens an Electron window that loads 
 | Build | `pnpm run build` | Builds Next.js for production |
 | Package | `pnpm run dist:mac` / `dist:win` / `dist:linux` | Builds the installer for the current OS in `frontend/dist/` |
 | Lint | `pnpm run lint` | Runs ESLint |
+| Unit tests | `pnpm test` | Runs Vitest |
+| E2E tests | `pnpm run test:e2e` | Runs Playwright against a running stack (see [End-to-end tests](#end-to-end-tests-playwright)) |
 
 #### Desktop app (packaged demo build)
 
@@ -266,9 +268,61 @@ pnpm test
 
 Tests live next to the code they test as `*.test.ts` / `*.test.tsx`. Backend calls are faked, so the backend does not need to be running.
 
+### End-to-end tests (Playwright)
+
+Four browser tests in `frontend/e2e/` drive the real app: Next.js, the FastAPI API, Postgres and MinIO.
+
+| Spec | What it checks |
+|------|----------------|
+| `01-auth.spec.ts` | Sign up a fresh user, log out, log back in |
+| `02-feed-playback.spec.ts` | A signed-in player opens the feed and a clip actually plays |
+| `03-game-page.spec.ts` | A feed clip's title opens its game page with the game details |
+| `04-developer-upload.spec.ts` | A developer uploads a clip (stored in MinIO) and sees it in their clip list |
+
+Every test makes its own users, game and clip through the API, with unique names, so tests don't depend on each other or on seeded accounts. The clips use the small committed file `frontend/e2e/fixtures/test-clip.mp4` (VP9 in MP4, which Playwright's Chromium can play). The seeded admin (`admin@ludera.dev`) approves the test games and clips.
+
+Use a **separate, throwaway database** (for example `capstone_e2e`), never your dev database or Neon. The API seeds it on startup. Each run adds a few users, games and clips, so drop and recreate it now and then.
+
+1. Start Postgres and MinIO (`docker compose up -d`), then create the database and the bucket:
+
+   ```bash
+   docker exec capstone-db createdb -U capstone capstone_e2e
+   cd backend && uv run python setup_minio.py
+   ```
+
+2. Start the API on the E2E database. Environment variables override `backend/.env`:
+
+   ```bash
+   cd backend
+   DATABASE_URL=postgresql://capstone:capstone@localhost:5432/capstone_e2e \
+     uv run uvicorn main:app --host 127.0.0.1 --port 8000
+   ```
+
+3. In another terminal, build and start the frontend against that API, then run the tests:
+
+   ```bash
+   cd frontend
+   pnpm exec playwright install chromium   # once
+   NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 pnpm run build
+   pnpm exec next start -H 127.0.0.1 -p 3000 &
+   E2E_BASE_URL=http://127.0.0.1:3000 E2E_API_URL=http://127.0.0.1:8000 pnpm run test:e2e
+   ```
+
+`E2E_BASE_URL` and `E2E_API_URL` default to ports 3100 and 8100. Failed tests keep a trace in `frontend/test-results/`; open it with `pnpm exec playwright show-trace <path>/trace.zip`, or open the HTML report with `pnpm exec playwright show-report`. The key screenshot of each test is saved to `frontend/e2e-screenshots/`.
+
+Vitest ignores `frontend/e2e/`, and Playwright only looks in `frontend/e2e/`.
+
 ### Continuous Integration
 
-`.github/workflows/tests.yaml` runs both test suites automatically on every pull request to `main`. A pull request with failing tests shows a red ❌ and must be fixed before merging.
+`.github/workflows/tests.yaml` runs on every pull request to `main`. It has three jobs: backend (pytest), frontend (Vitest), and E2E (Playwright). A pull request with failing tests shows a red ❌ and must be fixed before merging.
+
+The E2E job starts Postgres 16 (service container, database `capstone_e2e`) and MinIO, creates the bucket, starts the API (which seeds the empty database), builds and starts Next.js, then runs Playwright. Whether the tests pass or fail, it then:
+
+- writes a pass/fail summary to the run's summary page;
+- uploads the HTML report, traces, screenshots and server logs as the `e2e-report` artifact;
+- pushes the screenshots to the `ci-e2e-screenshots` branch (one folder per PR and run), and posts or updates one comment on the PR with the summary and the screenshots inline.
+
+Don't merge or delete `ci-e2e-screenshots` by hand while PRs are open; old comments link to its images. To prune it, delete old `pr-*` folders.
 
 ---
 

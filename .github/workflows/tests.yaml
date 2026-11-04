@@ -53,3 +53,231 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Only this job writes: it pushes screenshots to the ci-e2e-screenshots
+    # branch and posts one sticky PR comment. GITHUB_TOKEN only, no secrets.
+    permissions:
+      contents: write
+      pull-requests: write
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: capstone
+          POSTGRES_PASSWORD: capstone
+          # Throwaway database for this run only; never dev or production data.
+          POSTGRES_DB: capstone_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://capstone:capstone@127.0.0.1:5432/capstone_e2e
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      AWS_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://127.0.0.1:9000
+      S3_BUCKET_NAME: gameplay-clips
+      # Empty: the feed uses the rules ranker, no AI calls at runtime.
+      JEV_API_KEY: ""
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+      E2E_API_URL: http://127.0.0.1:8000
+      E2E_BASE_URL: http://127.0.0.1:3000
+      SCREENSHOT_BRANCH: ci-e2e-screenshots
+    steps:
+      - uses: actions/checkout@v4
+
+      # MinIO runs with `docker run` instead of under `services:` because
+      # service containers can't take a command and MinIO needs `server /data`.
+      # The official minio/minio image is no longer published, so this uses
+      # the maintained community build (pgsty), pinned to one release.
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
+            pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:9000/minio/health/live && exit 0
+            sleep 1
+          done
+          docker logs minio
+          exit 1
+
+      # The API below keeps running while the job's post steps run. Skip the
+      # `uv cache prune` there so it can never wait on a uv process's lock.
+      - uses: astral-sh/setup-uv@v6
+        with:
+          prune-cache: false
+      - name: Install backend
+        working-directory: backend
+        run: uv sync
+
+      - name: Create the MinIO bucket
+        working-directory: backend
+        run: uv run python setup_minio.py
+
+      # API startup creates the tables and runs backend/seed.py against the
+      # empty capstone_e2e database.
+      - name: Start the API
+        working-directory: backend
+        run: |
+          export JWT_SECRET_KEY="$(openssl rand -hex 32)"
+          # setsid gives the server its own process group so the final step can
+          # stop `uv run` and the uvicorn it spawns together.
+          setsid nohup uv run uvicorn main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/api.pid"
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/health/db && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api.log"
+          exit 1
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Install frontend
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        working-directory: frontend
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build and start Next.js
+        working-directory: frontend
+        run: |
+          pnpm run build
+          setsid nohup pnpm exec next start -H 127.0.0.1 -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/next.pid"
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://127.0.0.1:3000 && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/next.log"
+          exit 1
+
+      - name: Run Playwright
+        working-directory: frontend
+        run: pnpm run test:e2e
+
+      # ── Reporting: runs whether the tests passed or failed ────────────────
+      - name: Build the report
+        if: always()
+        working-directory: frontend
+        env:
+          SCREENSHOT_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/blob/${{ env.SCREENSHOT_BRANCH }}/pr-${{ github.event.pull_request.number }}/run-${{ github.run_id }}-${{ github.run_attempt }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node e2e/ci/report.mjs
+          cat e2e-publish/comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report, traces and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+            frontend/e2e-screenshots/
+            ${{ runner.temp }}/api.log
+            ${{ runner.temp }}/next.log
+
+      # Private repo: artifact links don't render as images, so the PNGs go to
+      # an orphan branch and the comment links them with ?raw=true URLs (these
+      # render for signed-in repo members). Skipped for fork PRs, whose token
+      # is read-only.
+      - name: Push screenshots to ${{ env.SCREENSHOT_BRANCH }}
+        id: screenshots
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEST: pr-${{ github.event.pull_request.number }}/run-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          shopt -s nullglob
+          pngs=(frontend/e2e-publish/*.png)
+          if [ ${#pngs[@]} -eq 0 ]; then echo "No screenshots to publish."; exit 0; fi
+          dir="$RUNNER_TEMP/screenshots"
+          git init -q "$dir"
+          cd "$dir"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for attempt in 1 2 3; do
+            if git fetch -q --depth=1 origin "$SCREENSHOT_BRANCH"; then
+              git checkout -q -B "$SCREENSHOT_BRANCH" FETCH_HEAD
+            else
+              git checkout -q --orphan "$SCREENSHOT_BRANCH"
+            fi
+            mkdir -p "$DEST"
+            cp "$GITHUB_WORKSPACE"/frontend/e2e-publish/*.png "$DEST/"
+            git add "$DEST"
+            git commit -q -m "E2E screenshots for PR #${{ github.event.pull_request.number }} (run ${{ github.run_id }})"
+            git push -q origin "HEAD:$SCREENSHOT_BRANCH" && exit 0
+            echo "Push raced with another run, retrying ($attempt)."
+            git reset -q --hard
+            sleep $((attempt * 3))
+          done
+          exit 1
+
+      - name: Post the sticky PR comment
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const marker = "<!-- ludera-e2e-report -->";
+            const file = "frontend/e2e-publish/comment.md";
+            const body = fs.existsSync(file)
+              ? fs.readFileSync(file, "utf8")
+              : `${marker}\n## End-to-end tests (Playwright)\n\n❌ No report was produced. Check the job log.`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number, per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user?.type === "Bot" && c.body?.includes(marker),
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      # Stop the background servers so the post step of setup-uv can take the
+      # uv cache lock (the API's `uv run` otherwise holds it until the job ends).
+      - name: Stop the API and Next.js
+        if: always()
+        run: |
+          for name in api next; do
+            pidfile="$RUNNER_TEMP/$name.pid"
+            [ -f "$pidfile" ] || continue
+            pid="$(cat "$pidfile")"
+            kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+            for i in $(seq 1 10); do
+              kill -0 "$pid" 2>/dev/null || break
+              sleep 1
+            done
+            if kill -0 "$pid" 2>/dev/null; then
+              kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+            fi
+          done
