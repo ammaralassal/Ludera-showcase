@@ -21,6 +21,7 @@ from sqlalchemy.pool import StaticPool
 from db.base import Base
 from db.deps import get_db
 from models.clip_watch import ClipWatchEvent
+from models.clip_like import ClipLike
 from models.comment import Comment
 from models.developer_profile import DeveloperProfile
 from models.game import Game
@@ -47,6 +48,7 @@ def ctx():
         Game.__table__,
         VideoClip.__table__,
         ClipWatchEvent.__table__,
+        ClipLike.__table__,
         Post.__table__,
         Comment.__table__,
     ]

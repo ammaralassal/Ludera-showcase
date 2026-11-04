@@ -11,7 +11,7 @@ Code: `backend/services/recommendations.py` (ranking), `backend/services/jev.py`
 ## How a ranked feed is built
 
 1. Load every active clip with its game title, description and developer username.
-2. Load what the viewer follows: studios (`user_follows_user`) and games (`user_follows_game`).
+2. Load what the viewer follows: studios (`user_follows_user`) and games (`user_follows_game`). Also load clips they liked (`clip_likes`). A like is the stronger signal. See Signals.
 3. Send Jev one request. The state is the viewer's follows, their **reference games** (games they follow, then games by studios they follow), and the catalog (one entry per game, not per clip). Games are listed in title order under positional keys (`g0`, `g1`, …), so the request is identical on every machine; database UUIDs differ per install and their order nudged borderline answers. Each game gets up to three questions:
    - **`score`**: where it sits on five levels that encode our rules. The instructions add that similarity means theme, setting and genre, and that a shared studio only counts if the viewer follows that studio. Without that line, Jev ranked the cozy *Greenhouse* high for a horror fan just because it shares a studio with *Hollow Signal*.
 
@@ -46,9 +46,9 @@ Why two signals: the score moves by about ±0.15 between identical calls, so any
 
 | Situation | `ranker` in the response | Order |
 |---|---|---|
-| No `viewer_id`, unknown viewer, viewer follows nothing, or `game_id` filter, and no watch event in the last 7 days | `recency` | `uploaded_at DESC` |
+| No `viewer_id`, unknown viewer, viewer follows nothing and has liked nothing, or `game_id` filter, and no watch event in the last 7 days | `recency` | `uploaded_at DESC` |
 | Same situation, with watch events in the last 7 days | `watch` | recent `watched_seconds` sum, then `uploaded_at DESC` |
-| Jev fails: no `JEV_API_KEY`, timeout (2 s), non-200 (401 key, 402 credits, 429, 5xx), bad payload | `rules` | followed game, then followed studio, then newest (same precedence as Jev's levels) |
+| Jev fails: no `JEV_API_KEY`, timeout (2 s), non-200 (401 key, 402 credits, 429, 5xx), bad payload | `rules` | liked clip, then another clip of a liked game, then followed game, then followed studio, then newest |
 | Jev answers | `jev` | Jev score, then newest |
 
 Jev results are cached in memory for 5 minutes per follow set and catalog, so scrolling and reloads do not call the API again. Failed calls are not cached.
@@ -114,6 +114,7 @@ The two rankers agree on follows; that part is simple. The difference is everyth
 
 Used now:
 
+- `clip_likes`: the like button on `/feed` writes one row per gamer and clip. This is the main preference signal. A liked clip sorts above every follow, and another clip of a liked game sorts above follows. The label is "Because you liked {game}". Jev's 0-4 levels are unchanged. When the viewer has likes, those game titles are an extra `liked_games` field on the Jev state and they lead the reference list. The sort, not a new level, is what makes a like win.
 - `user_follows_user`: follow button on profiles
 - `user_follows_game`: the Follow game button on the game page and the demo drawer write it; ranking and "friends are playing" read it. The demo viewer's starting follows come from `seed.py`.
 - Game title, description and developer on each clip
@@ -121,7 +122,6 @@ Used now:
 
 Not built yet, so not used (each would be one more field in Jev's state, not a redesign):
 
-- Likes (CAP-47)
 - Saved library (CAP-50)
 
 ## Running it

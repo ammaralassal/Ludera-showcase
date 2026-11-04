@@ -26,6 +26,8 @@ class VideoClipResponse(BaseModel):
     status: str
     rejection_reason: str | None = None
     uploaded_at: datetime
+    like_count: int = 0
+    liked: bool = False
 
     class Config:
         from_attributes = True

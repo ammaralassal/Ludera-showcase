@@ -111,9 +111,13 @@ def make_game(db):
 
 @pytest.fixture
 def auth_headers():
-    """How a test acts as a logged-in developer. Change only this for CAP-46."""
+    """How a test acts as a logged-in user. Change only this for CAP-46.
+
+    Developer routes read X-Developer-Id. require_current_user reads X-User-Id.
+    """
     def _auth_headers(user):
-        return {"X-Developer-Id": str(user.user_id)}
+        user_id = str(user.user_id)
+        return {"X-Developer-Id": user_id, "X-User-Id": user_id}
 
     return _auth_headers
 
