@@ -112,7 +112,11 @@ jobs:
           docker logs minio
           exit 1
 
+      # The API below keeps running while the job's post steps run. Skip the
+      # `uv cache prune` there so it can never wait on a uv process's lock.
       - uses: astral-sh/setup-uv@v6
+        with:
+          prune-cache: false
       - name: Install backend
         working-directory: backend
         run: uv sync
@@ -127,7 +131,10 @@ jobs:
         working-directory: backend
         run: |
           export JWT_SECRET_KEY="$(openssl rand -hex 32)"
-          nohup uv run uvicorn main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          # setsid gives the server its own process group so the final step can
+          # stop `uv run` and the uvicorn it spawns together.
+          setsid nohup uv run uvicorn main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/api.pid"
           for i in $(seq 1 60); do
             curl -sf http://127.0.0.1:8000/health/db && exit 0
             sleep 1
@@ -154,7 +161,8 @@ jobs:
         working-directory: frontend
         run: |
           pnpm run build
-          nohup pnpm exec next start -H 127.0.0.1 -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &
+          setsid nohup pnpm exec next start -H 127.0.0.1 -p 3000 > "$RUNNER_TEMP/next.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/next.pid"
           for i in $(seq 1 60); do
             curl -sf -o /dev/null http://127.0.0.1:3000 && exit 0
             sleep 1
@@ -254,3 +262,22 @@ jobs:
             } else {
               await github.rest.issues.createComment({ owner, repo, issue_number, body });
             }
+
+      # Stop the background servers so the post step of setup-uv can take the
+      # uv cache lock (the API's `uv run` otherwise holds it until the job ends).
+      - name: Stop the API and Next.js
+        if: always()
+        run: |
+          for name in api next; do
+            pidfile="$RUNNER_TEMP/$name.pid"
+            [ -f "$pidfile" ] || continue
+            pid="$(cat "$pidfile")"
+            kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+            for i in $(seq 1 10); do
+              kill -0 "$pid" 2>/dev/null || break
+              sleep 1
+            done
+            if kill -0 "$pid" 2>/dev/null; then
+              kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+            fi
+          done
