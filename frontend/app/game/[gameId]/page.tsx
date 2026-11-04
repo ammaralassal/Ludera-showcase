@@ -23,6 +23,7 @@ import {
 } from "../../../lib/postsApi";
 import FollowButton from "../../components/follow-button";
 import FollowGameButton from "../../components/follow-game-button";
+import SaveGameButton from "../../components/save-game-button";
 import FriendsPlayingTag from "../../components/friends-playing-tag";
 import CommentSection, { CommentThread } from "../../components/comment-section";
 import WatchedVideo from "../../components/watched-video";
@@ -1304,6 +1305,7 @@ export default function GameDetailPage() {
                       {statusLabel(game.status)}
                     </span>
                     <FollowGameButton gameId={gameId} currentUserId={currentUserId} />
+                    <SaveGameButton gameId={gameId} currentUserId={currentUserId} />
                   </div>
                   <p
                     style={{

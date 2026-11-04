@@ -86,7 +86,7 @@ class TraceGame(BaseModel):
     followed: bool
     rank: int  # 1-based position in this feed
     baseline_rank: int  # 1-based position in the newest-first feed
-    bucket: str  # followed_game | followed_studio | similar | other
+    bucket: str  # followed_game | saved | followed_studio | similar | other
     reason: str | None = None
     score: float | None = None  # 0–4
     level: int | None = None

@@ -113,7 +113,8 @@ def make_game(db):
 def auth_headers():
     """How a test acts as a logged-in user. Change only this for CAP-46.
 
-    Developer routes read X-Developer-Id. require_current_user reads X-User-Id.
+    Developer routes read X-Developer-Id. Player routes read X-User-Id
+    through require_current_user. Both name the same user until JWT lands.
     """
     def _auth_headers(user):
         user_id = str(user.user_id)

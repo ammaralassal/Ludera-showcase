@@ -108,6 +108,7 @@ def score_games(
     followed_games: list[str],
     catalog: list[CatalogGame],
     api_key: str | None = None,
+    saved_games: list[str] | None = None,
     *,
     liked_games: list[str] | None = None,
 ) -> JevResult:
@@ -135,6 +136,7 @@ def score_games(
     viewer_state = {
         "follows_developers": [f"@{name}" for name in followed_developers],
         "follows_games": followed_games,
+        "saved_games": list(saved_games or []),
         "games_by_followed_studios": follow_references[len(followed_games):],
     }
     if liked:
@@ -163,6 +165,8 @@ def score_games(
                     else ""
                 )
                 + "Follows outrank similarity; similarity outranks nothing. "
+                "A saved game is an explicit interest, below a follow and above "
+                "loose similarity. A save is not a follow. "
                 "Similarity means theme, setting and genre; sharing a studio "
                 "only counts when the viewer follows that studio."
             ),

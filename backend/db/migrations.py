@@ -13,6 +13,19 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from seed import SEED_GAME_GENRES
+from models.users_game_list import UsersGameList
+
+
+def _rebuild_player_library(db: Session) -> None:
+    """Replace the unused developer-shaped table. A second run finds user_id and stops."""
+    if not _column_exists(db, "users_game_list", "developer_id"):
+        return
+    if _column_exists(db, "users_game_list", "user_id"):
+        return
+    db.execute(text("DROP TABLE users_game_list"))
+    db.commit()
+    UsersGameList.__table__.create(bind=db.get_bind())
+    db.commit()
 
 
 def _column_exists(db: Session, table: str, column: str) -> bool:
@@ -81,6 +94,10 @@ def run_migrations(db: Session) -> None:
           )
     """))
     db.commit()
+
+    # The first users_game_list stored a generated game_id and a developer_id.
+    # Nothing read those rows. A library is the player and the game they saved.
+    _rebuild_player_library(db)
 
     # Game genre (filter by genre)
     if not _column_exists(db, "games", "genre"):

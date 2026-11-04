@@ -69,6 +69,9 @@ export default function SiteHeader() {
         <Link href="/feed" style={navLinkStyle}>
           Feed
         </Link>
+        <Link href="/library" style={navLinkStyle}>
+          Library
+        </Link>
         {devUsername && (
           <Link href={`/dev/${devUsername}`} style={navLinkStyle}>
             My Profile

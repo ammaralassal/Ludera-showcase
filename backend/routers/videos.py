@@ -50,6 +50,7 @@ DEV_VISIBLE_CLIP_STATUSES = (
 )
 from models.clip_like import ClipLike
 from models.follows import UserFollowsGame, UserFollowsUser
+from models.users_game_list import UsersGameList
 from models.game import Game
 from models.user import User
 from schemas.game import Genre
@@ -323,6 +324,8 @@ def _build_trace(db: Session, viewer_id: UUID, viewer: Viewer, rows, ranking) ->
         reason = reasons[gid]
         if gid in viewer.followed_games:
             bucket = "followed_game"
+        elif gid in viewer.saved_games:
+            bucket = "saved"
         elif developer_id in viewer.followed_developers:
             bucket = "followed_studio"
         elif reason and reason.startswith("Similar"):
@@ -396,6 +399,12 @@ def _load_viewer(db: Session, viewer_id: UUID) -> Viewer:
         .filter(UserFollowsGame.user_id == viewer_id)
         .all()
     )
+    saved = (
+        db.query(Game.game_id, Game.title)
+        .join(UsersGameList, UsersGameList.game_id == Game.game_id)
+        .filter(UsersGameList.user_id == viewer_id)
+        .all()
+    )
     liked_rows = (
         db.query(VideoClip.clip_id, VideoClip.game_id, Game.title)
         .join(ClipLike, ClipLike.clip_id == VideoClip.clip_id)
@@ -409,6 +418,7 @@ def _load_viewer(db: Session, viewer_id: UUID) -> Viewer:
     return Viewer(
         followed_developers={user_id: username for user_id, username in developers},
         followed_games={gid: title for gid, title in games},
+        saved_games={gid: title for gid, title in saved},
         liked_clips={clip_id: title for clip_id, _game_id, title in liked_rows},
         liked_games=liked_games,
     )

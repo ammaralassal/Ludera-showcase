@@ -7,11 +7,12 @@ Three rankers, tried in order:
                 similar > loosely related > unrelated). The feed sorts by that
                 score, newest first on ties. Jev decides the order.
 2. ``rules``    Jev unavailable (no key, timeout, error). Followed game, then
-                followed developer, then everything else, newest first.
-3. ``recency``  Viewer follows nothing and has liked nothing. Plain
-                ``uploaded_at DESC``.
+                saved game, then followed developer, then everything else,
+                newest first.
+3. ``recency``  Viewer follows nothing, has saved nothing and has liked
+                nothing. Plain ``uploaded_at DESC``.
 
-The public feed (viewer follows nothing and has liked nothing) does not use
+The public feed (viewer follows, saves and likes nothing) does not use
 these rankers. It sorts by recent watch volume, then ``uploaded_at`` (see
 ``services/watch_time.py``). Pass ``explain=true`` with a ``viewer_id`` and
 this module still answers, including the recency fallback above.
@@ -20,9 +21,11 @@ A liked clip outranks a followed game. That preference is applied in the
 sort, above Jev's 0–4 score, so likes stay the main signal without a new
 score level. Reason labels come from the data, never from the model: a clip
 says "Because you liked X" only if this viewer liked that clip or another
-clip of that game, and "Because you follow @x" only if the viewer really
-follows @x. "Similar to ..." needs Jev's yes/no similarity answer and its
-score to agree, and names the reference game Jev says it is closest to.
+clip of that game, "Because you follow @x" only if the viewer really
+follows @x, and "Because you saved Y" only if Y is in the viewer's library.
+A like label wins over a follow label, and a follow label wins over a save.
+"Similar to ..." needs Jev's yes/no similarity answer and its score to
+agree, and names the reference game Jev says it is closest to.
 
 See docs/recommendation-system.md.
 """
@@ -71,10 +74,11 @@ class RankInput:
 
 @dataclass(frozen=True)
 class Viewer:
-    """What the viewer likes and follows, keyed by id with display names."""
+    """What the viewer likes, follows and saves, keyed by id with display names."""
 
     followed_developers: dict[UUID, str]  # user_id -> username
     followed_games: dict[UUID, str]  # game_id -> title
+    saved_games: dict[UUID, str] = field(default_factory=dict)  # game_id -> title
     liked_clips: dict[UUID, str] = field(default_factory=dict)  # clip_id -> game title
     liked_games: dict[UUID, str] = field(default_factory=dict)  # game_id -> title
 
@@ -84,7 +88,12 @@ class Viewer:
 
     @property
     def has_preferences(self) -> bool:
-        return self.follows_anything or bool(self.liked_clips) or bool(self.liked_games)
+        return (
+            self.follows_anything
+            or bool(self.saved_games)
+            or bool(self.liked_clips)
+            or bool(self.liked_games)
+        )
 
 
 @dataclass(frozen=True)
@@ -168,13 +177,15 @@ def _like_rank(clip: RankInput, viewer: Viewer) -> int:
 
 
 def _by_rules(clips: list[RankInput], viewer: Viewer) -> list[RankedClip]:
-    # Likes, then the same precedence as Jev's levels, so a fallback does not
-    # reshuffle the top of a follow-only feed.
+    # Likes, then a followed game, then a save, then a followed studio.
+    # Newest first inside a tier.
     def tier(clip: RankInput) -> int:
         liked = _like_rank(clip, viewer)
         if liked:
-            return liked + 2
+            return liked + 3
         if clip.game_id in viewer.followed_games:
+            return 3
+        if clip.game_id in viewer.saved_games:
             return 2
         if clip.developer_id in viewer.followed_developers:
             return 1
@@ -215,12 +226,14 @@ def _by_jev(
 def _preference_reason(clip: RankInput, viewer: Viewer) -> str | None:
     if clip.clip_id in viewer.liked_clips or clip.game_id in viewer.liked_games:
         return f"Because you liked {clip.game_title}"
-    return _follow_reason(clip, viewer)
+    return _explicit_reason(clip, viewer)
 
 
-def _follow_reason(clip: RankInput, viewer: Viewer) -> str | None:
+def _explicit_reason(clip: RankInput, viewer: Viewer) -> str | None:
     if clip.game_id in viewer.followed_games:
         return f"Because you follow {clip.game_title}"
+    if clip.game_id in viewer.saved_games:
+        return f"Because you saved {clip.game_title}"
     if clip.developer_id in viewer.followed_developers:
         return f"Because you follow @{clip.developer_username}"
     return None
@@ -263,6 +276,7 @@ def _cached_scores(
     key = (
         frozenset(viewer.followed_developers),
         frozenset(viewer.followed_games),
+        frozenset(viewer.saved_games),
         frozenset(viewer.liked_games),
         frozenset(game.key for game in catalog),
     )
@@ -273,11 +287,15 @@ def _cached_scores(
 
     developers = sorted(viewer.followed_developers.values())
     games = sorted(viewer.followed_games.values())
+    saved = sorted(viewer.saved_games.values())
     liked = sorted(set(viewer.liked_games.values()))
-    if liked and "liked_games" in inspect.signature(scorer).parameters:
-        result = scorer(developers, games, catalog, liked_games=liked)
-    else:
-        result = scorer(developers, games, catalog)
+    params = inspect.signature(scorer).parameters
+    extra = {}
+    if "saved_games" in params:
+        extra["saved_games"] = saved
+    if liked and "liked_games" in params:
+        extra["liked_games"] = liked
+    result = scorer(developers, games, catalog, **extra)
     if len(_cache) >= _CACHE_MAX_ENTRIES:
         _cache.clear()
     _cache[key] = (now + CACHE_TTL_SECONDS, result)

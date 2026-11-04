@@ -3,8 +3,11 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 
+import SaveGameButton from "./save-game-button";
+
 interface GameDetails {
   id: string;
+  gameId: string;
   gameTitle: string;
   developerName: string;
   developerUsername: string;
@@ -19,12 +22,14 @@ interface GameDetailsModalProps {
   game: GameDetails | null;
   isOpen: boolean;
   onClose: () => void;
+  currentUserId: string | null;
 }
 
 export default function GameDetailsModal({
   game,
   isOpen,
   onClose,
+  currentUserId,
 }: GameDetailsModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -144,9 +149,14 @@ export default function GameDetailsModal({
           </div>
 
           {/* Actions */}
-          <div className="flex gap-3 pt-2">
+          <div className="flex gap-3 pt-2 items-start">
             <button className="btn btn-primary flex-1">Play Demo</button>
-            <button className="btn btn-secondary flex-1">Add to Library</button>
+            <SaveGameButton
+              gameId={game.gameId}
+              currentUserId={currentUserId}
+              className="flex-1"
+              size="md"
+            />
           </div>
         </div>
       </div>

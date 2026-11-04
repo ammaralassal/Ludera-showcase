@@ -503,6 +503,7 @@ function FeedPageContent() {
           game={selectedGame}
           isOpen={!!selectedGame}
           onClose={() => setSelectedGame(null)}
+          currentUserId={viewerId}
         />
       </div>
     );
@@ -614,6 +615,7 @@ function FeedPageContent() {
         game={selectedGame}
         isOpen={!!selectedGame}
         onClose={() => setSelectedGame(null)}
+        currentUserId={viewerId}
       />
     </div>
   );
