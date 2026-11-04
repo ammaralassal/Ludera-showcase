@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from core.security import hash_password
 from db.deps import get_db
 from models.user import User
 from models.user_roles import UserRole
@@ -20,11 +21,10 @@ def create_user(user_data: UserCreate, db: Session = Depends(get_db)):
     if db.query(User).filter(User.email == user_data.email).first():
         raise HTTPException(status_code=400, detail="Email already registered")
 
-    # Create user (password stored as-is for demo - in production, hash it!)
     db_user = User(
         username=user_data.username,
         email=user_data.email,
-        password_hash=user_data.password,  # NOT secure - demo only
+        password_hash=hash_password(user_data.password),
         is_active=True,
     )
     db.add(db_user)

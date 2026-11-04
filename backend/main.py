@@ -21,6 +21,7 @@ from models import user, game, role, follows, user_roles, users_game_list, video
 # Routers
 from routers import videos as videos_router
 from routers import profiles, users, games, homepage, follows, user_profiles, posts, comments, library
+from routers import auth as auth_router
 from routers import admin as admin_router
 from routers import watch as watch_router
 from routers import likes as likes_router
@@ -107,6 +108,7 @@ def db_health(db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
 # Include routers
+app.include_router(auth_router.router)
 app.include_router(profiles.router)
 app.include_router(user_profiles.router)
 app.include_router(users.router)

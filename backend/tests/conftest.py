@@ -21,10 +21,14 @@ os.environ["DATABASE_URL"] = os.getenv(
 if "test" not in os.environ["DATABASE_URL"]:
     raise RuntimeError("Refusing to run tests: DATABASE_URL is not a test database.")
 
+# A fixed signing key for test tokens (never the real one from .env).
+os.environ["JWT_SECRET_KEY"] = "test-only-jwt-secret-key-not-for-real-use"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from core.security import hash_password
 from db.base import Base
 from db.database import SessionLocal, engine
 from main import app
@@ -75,8 +79,12 @@ def client():
 
 @pytest.fixture
 def make_user(db):
-    def _make_user(username="player", developer=False):
-        user = User(username=username, email=f"{username}@test.dev", password_hash="x")
+    def _make_user(username="player", developer=False, password="password123"):
+        user = User(
+            username=username,
+            email=f"{username}@test.dev",
+            password_hash=hash_password(password),
+        )
         db.add(user)
         db.commit()
         if developer:
