@@ -4,14 +4,14 @@
 
 **TypeSafe Jev ranks the feed, guided by our rules. A rules ranker and plain recency are the fallbacks.**
 
-`GET /videos/feed?viewer_id=<user uuid>` returns the same active clips as the public feed, reordered for that viewer. Omit `viewer_id`, or pass `game_id`, and the feed stays newest-first.
+`GET /videos/feed?viewer_id=<user uuid>` returns the same active clips as the public feed, reordered for that viewer when the viewer follows a game or a studio. With no such follow, with no `viewer_id`, or with `game_id`, the feed sorts by recent watch volume and then by upload time. See [Watch time](#watch-time-cap-54).
 
 Code: `backend/services/recommendations.py` (ranking), `backend/services/jev.py` (API client).
 
 ## How a ranked feed is built
 
 1. Load every active clip with its game title, description and developer username.
-2. Load what the viewer follows: studios (`user_follows_user`) and games (`user_follows_game`). Also load games they saved (`users_game_list`).
+2. Load what the viewer follows: studios (`user_follows_user`) and games (`user_follows_game`). Also load clips they liked (`clip_likes`) and games they saved (`users_game_list`). A like is the stronger signal. See Signals.
 3. Send Jev one request. The state is the viewer's follows, their **reference games** (games they follow, then games by studios they follow), and the catalog (one entry per game, not per clip). Games are listed in title order under positional keys (`g0`, `g1`, …), so the request is identical on every machine; database UUIDs differ per install and their order nudged borderline answers. Each game gets up to three questions:
    - **`score`**: where it sits on five levels that encode our rules. The instructions add that similarity means theme, setting and genre, and that a shared studio only counts if the viewer follows that studio. Without that line, Jev ranked the cozy *Greenhouse* high for a horror fan just because it shares a studio with *Hollow Signal*.
 
@@ -46,8 +46,9 @@ Why two signals: the score moves by about ±0.15 between identical calls, so any
 
 | Situation | `ranker` in the response | Order |
 |---|---|---|
-| No `viewer_id`, unknown viewer, viewer follows nothing and has saved nothing, or `game_id` filter | `recency` | `uploaded_at DESC` |
-| Jev fails: no `JEV_API_KEY`, timeout (2 s), non-200 (401 key, 402 credits, 429, 5xx), bad payload | `rules` | followed game, then saved game, then followed studio, then newest |
+| No `viewer_id`, unknown viewer, viewer follows nothing, has saved nothing and has liked nothing, or `game_id` filter, and no watch event in the last 7 days | `recency` | `uploaded_at DESC` |
+| Same situation, with watch events in the last 7 days | `watch` | recent `watched_seconds` sum, then `uploaded_at DESC` |
+| Jev fails: no `JEV_API_KEY`, timeout (2 s), non-200 (401 key, 402 credits, 429, 5xx), bad payload | `rules` | liked clip, then another clip of a liked game, then followed game, then saved game, then followed studio, then newest |
 | Jev answers | `jev` | Jev score, then newest |
 
 Jev results are cached in memory for 5 minutes per follow set and catalog, so scrolling and reloads do not call the API again. Failed calls are not cached.
@@ -113,15 +114,14 @@ The two rankers agree on follows; that part is simple. The difference is everyth
 
 Used now:
 
+- `clip_likes`: the like button on `/feed` writes one row per gamer and clip. This is the main preference signal. A liked clip sorts above every follow, and another clip of a liked game sorts above follows. The label is "Because you liked {game}". Jev's 0-4 levels are unchanged. When the viewer has likes, those game titles are an extra `liked_games` field on the Jev state and they lead the reference list. The sort, not a new level, is what makes a like win.
 - `user_follows_user`: follow button on profiles
 - `user_follows_game`: the Follow game button on the game page and the demo drawer write it; ranking and "friends are playing" read it. The demo viewer's starting follows come from `seed.py`.
 - `users_game_list`: a saved game. The rules ranker places it under a followed game and above a followed studio, and the label is "Because you saved {title}". Jev sees the titles on `viewer.saved_games`. A follow label wins when the viewer both follows and saved the game.
 - Game title, description and developer on each clip
+- Watch time (CAP-54) is stored on `clip_watch_events`. The public feed and homepage trending sort by it. Jev does not read it yet. The stored row is what a later ranker reads.
 
-Not built yet, so not used (each would be one more field in Jev's state, not a redesign):
-
-- Likes (CAP-47)
-- Watch time (CAP-54)
+Not built yet: none of the planned signals are missing now. A new one would be one more field in Jev's state, not a redesign.
 
 ## Running it
 
@@ -139,5 +139,53 @@ Not built yet, so not used (each would be one more field in Jev's state, not a r
 - The drawer's "Fallback" state only appears when Jev fails (no key, no network). Rehearse it once by blanking `JEV_API_KEY` if the venue's Wi-Fi is doubtful.
 - Games that are only somewhat similar can still move a little in the order between cache refreshes; the labels are the stable part.
 - The whole catalog goes into one Jev request, and OpenRouter caps a request at 32k tokens. At about 390 tokens per game (three questions each), that tops out around 80 games. Past that the call fails and the feed quietly uses the rules ranker. The fix then is to shortlist candidates (for example the newest 50 plus all followed) before calling Jev.
-- The homepage sections stay newest-first; they have no viewer.
+- Homepage trending clips sort by the same 7-day watch volume as the public feed. The other homepage sections stay newest-first. They have no viewer.
 - The viewer is identified by `localStorage.currentUserId` until sign-in (CAP-46) exists. The `explain` trace is unauthenticated like the rest of the feed.
+- `explain=true` with a `viewer_id` still runs this ranker, including when that viewer follows nothing. The public feed without `explain` uses watch volume in that case.
+
+## Watch time (CAP-54)
+
+A watch is an append-only row in `clip_watch_events`. Code lives in `backend/services/watch_time.py` and `backend/routers/watch.py`. The client beacon lives in `frontend/lib/clipWatch.ts`.
+
+### Stored event
+
+| Field | Type | Meaning |
+|---|---|---|
+| `clip_id` | uuid | Clip that was playing. Unknown clips are rejected. |
+| `user_id` | uuid or null | Active user from the `X-User-Id` header. Null when the header is absent. |
+| `watched_seconds` | number | Seconds since the previous beacon, after clamping. Always greater than 0 in the table. |
+| `created_at` | timestamp | When the row was stored. Ranking keeps rows from the last 7 days (`RECENT_WATCH_WINDOW`). |
+
+`POST /videos/{clip_id}/watch` body:
+
+```json
+{ "watched_seconds": 5 }
+```
+
+The header `X-User-Id` is optional. A missing header stores `user_id` null. A header that is not an active user's UUID is 401, and nothing is stored. A clip that does not exist, or is not `active`, is 404.
+
+The server clamps `watched_seconds` to the range 0 through the clip's `duration_seconds`. When `duration_seconds` is null, the cap is the upload maximum, `MAX_CLIP_DURATION_SECONDS` (120). A non-finite number is 422. A value that clamps to 0 is not stored, and the response is 204. A stored row is 201 and returns the event (`clip_id`, `user_id`, `watched_seconds`, `created_at`).
+
+Each POST adds to the sum. The client sends a delta once.
+
+`GET /videos/{clip_id}/watch` returns the all-time aggregate:
+
+```json
+{ "clip_id": "...", "watched_seconds": 12.5, "event_count": 3 }
+```
+
+A clip with no rows returns zeros. An unknown clip is 404. The 7-day window applies to ranking, not to this sum.
+
+### Who sorts on it
+
+Homepage `trending_clips` and `GET /videos/feed` (no personalization) order by the 7-day sum descending, then `uploaded_at` descending, then `clip_id` ascending. If every active clip sums to 0, that order is newest-first and `ranker` is `recency`. If any active clip has a row in the window, `ranker` is `watch`.
+
+A viewer who follows a game or a studio still gets `jev` or `rules`. Watch volume does not reorder that feed.
+
+### Client beacon
+
+The feed (`app/feed/page.tsx`), the game-page player (`app/game/[gameId]/page.tsx`), and `VideoCard` attach `attachClipWatch`.
+
+`timeupdate` only adds to a local counter. The beacon fires when that counter reaches 5 seconds (`WATCH_FLUSH_SECONDS`), and on pause, ended, a loop back to the start, or unmount. A forward jump longer than that 5 seconds counts as a seek and is not added.
+
+The request is `fetch` with `keepalive: true`, so the optional `X-User-Id` header is sent. `sendBeacon` cannot set that header. A thrown or rejected request is ignored. Playback continues.

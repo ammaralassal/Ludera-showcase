@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import ClipLikeButton from "../components/clip-like-button";
 import PostCard from "../components/post-card";
 import CommentSection from "../components/comment-section";
 import GameDetailsModal from "../components/game-details-modal";
@@ -13,10 +14,12 @@ import Link from "next/link";
 import {
   fetchFeedForViewer,
   type FeedClip,
+  type FeedRanker,
   type FeedTrace,
   type TraceGame,
   type TraceStudio,
 } from "../../lib/videosApi";
+import WatchedVideo from "../components/watched-video";
 import { followGame, followUser, unfollowGame, unfollowUser } from "../../lib/followsApi";
 import { fetchPostFeed, type Post } from "../../lib/postsApi";
 import { GENRES, parseGenre, type Genre } from "../../lib/genres";
@@ -38,6 +41,8 @@ interface FeedVideo {
   /** Why this clip was recommended; null when the feed is newest-first */
   reason: string | null;
   commentsCount: number;
+  likeCount: number;
+  liked: boolean;
 }
 
 /** Merged feed — one entry per piece of content */
@@ -70,6 +75,8 @@ function clipToFeedVideo(clip: FeedClip): FeedVideo {
     tags: [],
     reason: clip.recommendation_reason,
     commentsCount: clip.comments_count,
+    likeCount: clip.like_count,
+    liked: clip.liked,
   };
 }
 
@@ -172,6 +179,7 @@ function FeedPageContent() {
   const [videos, setVideos] = useState<FeedVideo[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [personalized, setPersonalized] = useState(false);
+  const [ranker, setRanker] = useState<FeedRanker>("recency");
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [selectedGame, setSelectedGame] = useState<FeedVideo | null>(null);
@@ -230,6 +238,7 @@ function FeedPageContent() {
         setFlashIds(changed);
         setVideos(next);
         setPersonalized(res.personalized);
+        setRanker(res.ranker);
         if (res.trace || !drawerOpenRef.current || !viewer) {
           if (res.trace) setTrace(res.trace);
           setJevError(null);
@@ -404,7 +413,9 @@ function FeedPageContent() {
               <p className="text-sm text-[var(--text-muted)] mt-1">
                 {personalized
                   ? "Picked for you from the studios and games you follow"
-                  : "Newest clips from indie developers"}
+                  : ranker === "watch"
+                    ? "Trending by watch time this week"
+                    : "Newest clips from indie developers"}
               </p>
             </div>
             <button
@@ -429,7 +440,8 @@ function FeedPageContent() {
               <div key={itemKey(item)} data-flip-id={itemKey(item)}>
               {item.kind === "video" ? (
                 <div key={item.data.id} className="card overflow-hidden">
-                  <video
+                  <WatchedVideo
+                    clipId={item.data.id}
                     src={item.data.videoUrl}
                     controls
                     className="w-full rounded-lg aspect-video object-contain bg-black"
@@ -445,12 +457,19 @@ function FeedPageContent() {
                         @{item.data.developerUsername}
                       </Link>
                     </div>
-                    <button
-                      className="btn btn-secondary btn-sm flex-shrink-0"
-                      onClick={() => setSelectedGame(item.data)}
-                    >
-                      View Details
-                    </button>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <ClipLikeButton
+                        clipId={item.data.id}
+                        likeCount={item.data.likeCount}
+                        liked={item.data.liked}
+                      />
+                      <button
+                        className="btn btn-secondary btn-sm flex-shrink-0"
+                        onClick={() => setSelectedGame(item.data)}
+                      >
+                        View Details
+                      </button>
+                    </div>
                   </div>
                   <CommentSection
                     target={{ kind: "clip", id: item.data.id }}
@@ -537,7 +556,8 @@ function FeedPageContent() {
                 <div key={itemKey(item)} data-flip-id={itemKey(item)}>
                 {item.kind === "video" ? (
                   <div key={item.data.id} className="card overflow-hidden !p-3">
-                    <video
+                    <WatchedVideo
+                      clipId={item.data.id}
                       src={item.data.videoUrl}
                       controls
                       className="w-full rounded-lg aspect-video object-contain bg-black"
@@ -553,12 +573,19 @@ function FeedPageContent() {
                           @{item.data.developerUsername}
                         </Link>
                       </div>
-                      <button
-                        className="btn btn-secondary btn-sm flex-shrink-0 text-xs"
-                        onClick={() => setSelectedGame(item.data)}
-                      >
-                        Details
-                      </button>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <ClipLikeButton
+                          clipId={item.data.id}
+                          likeCount={item.data.likeCount}
+                          liked={item.data.liked}
+                        />
+                        <button
+                          className="btn btn-secondary btn-sm flex-shrink-0 text-xs"
+                          onClick={() => setSelectedGame(item.data)}
+                        >
+                          Details
+                        </button>
+                      </div>
                     </div>
                     <CommentSection
                       target={{ kind: "clip", id: item.data.id }}

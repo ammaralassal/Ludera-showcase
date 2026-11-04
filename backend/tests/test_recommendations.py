@@ -360,6 +360,64 @@ def test_client_sends_saved_games(monkeypatch):
     assert scores["some-uuid"].score == 2.2
 
 
+def test_likes_alone_put_that_clip_first():
+    viewer = Viewer(
+        {},
+        {},
+        liked_clips={GREENHOUSE_CLIP.clip_id: "Greenhouse"},
+        liked_games={GREENHOUSE: "Greenhouse"},
+    )
+    ranking = recommend(POOL, viewer, FakeScorer(SCORES_A))
+
+    assert ranking.ranker == rec.RANKER_JEV
+    assert ids(ranking)[0] == GREENHOUSE_CLIP.clip_id
+    assert reasons(ranking)[GREENHOUSE_CLIP.clip_id] == "Because you liked Greenhouse"
+    assert ranking.personalized
+
+
+def test_rules_fallback_puts_a_liked_clip_above_a_followed_game():
+    viewer = Viewer(
+        {},
+        {GLYPH: "Glyph Quest"},
+        liked_clips={GREENHOUSE_CLIP.clip_id: "Greenhouse"},
+        liked_games={GREENHOUSE: "Greenhouse"},
+    )
+    ranking = recommend(POOL, viewer, FakeScorer(error=JevUnavailable("down")))
+
+    assert ranking.ranker == rec.RANKER_RULES
+    assert ids(ranking)[:2] == [GREENHOUSE_CLIP.clip_id, GLYPH_CLIP.clip_id]
+    assert reasons(ranking)[GLYPH_CLIP.clip_id] == "Because you follow Glyph Quest"
+
+
+def test_another_clip_of_a_liked_game_ranks_under_the_liked_clip():
+    newer = clip(GREENHOUSE, DEV_EMBER, "Greenhouse", "ember_works", 0)
+    viewer = Viewer(
+        {},
+        {},
+        liked_clips={GREENHOUSE_CLIP.clip_id: "Greenhouse"},
+        liked_games={GREENHOUSE: "Greenhouse"},
+    )
+    ranking = recommend(
+        POOL + [newer], viewer, FakeScorer(error=JevUnavailable("down"))
+    )
+
+    assert ids(ranking)[:2] == [GREENHOUSE_CLIP.clip_id, newer.clip_id]
+    assert reasons(ranking)[newer.clip_id] == "Because you liked Greenhouse"
+
+
+def test_different_like_sets_do_not_share_a_jev_cache():
+    scorer = FakeScorer(SCORES_A)
+    recommend(POOL, VIEWER_A, scorer)
+    liked = Viewer(
+        VIEWER_A.followed_developers,
+        VIEWER_A.followed_games,
+        liked_games={GREENHOUSE: "Greenhouse"},
+    )
+    recommend(POOL, liked, scorer)
+
+    assert scorer.calls == 2
+
+
 def test_fallback_reports_why():
     ranking = recommend(POOL, VIEWER_A, FakeScorer(error=JevUnavailable("HTTP 402")))
     assert ranking.fallback_reason == "HTTP 402"

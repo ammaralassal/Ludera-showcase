@@ -48,6 +48,7 @@ DEV_VISIBLE_CLIP_STATUSES = (
     CLIP_STATUS_PENDING_APPROVAL,
     CLIP_STATUS_REJECTED,
 )
+from models.clip_like import ClipLike
 from models.follows import UserFollowsGame, UserFollowsUser
 from models.users_game_list import UsersGameList
 from models.game import Game
@@ -64,6 +65,8 @@ from schemas.video_clip import (
 )
 from services import s3 as s3_service
 from services import jev
+from services.clip_likes import counts_for_clips as like_counts_for_clips
+from services.clip_likes import liked_ids_for_user
 from services.comments import count_for_clips
 from services.recommendations import (
     RANKER_JEV,
@@ -74,6 +77,7 @@ from services.recommendations import (
     Viewer,
     recommend,
 )
+from services.watch_time import RANKER_WATCH, has_recent_watch, with_recent_watch_order
 from services.video_validation import validate_clip
 
 logger = logging.getLogger(__name__)
@@ -202,8 +206,9 @@ def _clip_response(clip: VideoClip, fresh_url: bool = False) -> VideoClipRespons
     summary="Public video feed",
     description=(
         "Returns all active clips for the public feed. No auth required. "
-        "Pass `viewer_id` to rank the feed for that user (Jev, with a rules "
-        "fallback). Without it, or with `game_id`, the feed is newest-first. "
+        "Pass `viewer_id` to rank the feed for that user when they follow a "
+        "game or a studio (Jev, with a rules fallback). Otherwise the feed "
+        "sorts by recent watch volume, then by upload time. "
         "`genre` keeps only clips of games in that genre. "
         "`explain=true` adds a ranking trace; `fresh=true` skips the Jev cache."
     ),
@@ -239,18 +244,23 @@ def public_feed(
 
     viewer = _load_viewer(db, viewer_id) if viewer_id and game_id is None else None
 
-    if viewer is None or not (viewer.has_signal or explain):
+    if viewer is None or not (viewer.has_preferences or explain):
         total = query.count()
-        rows = query.offset(offset).limit(limit).all()
+        rows = with_recent_watch_order(query, db).offset(offset).limit(limit).all()
         return FeedListResponse(
-            items=_with_comment_counts(
+            items=_with_likes(
                 db,
-                [
-                    _feed_clip(clip, username, game_genre)
-                    for clip, username, _t, _d, game_genre in rows
-                ],
+                _with_comment_counts(
+                    db,
+                    [
+                        _feed_clip(clip, username, game_genre)
+                        for clip, username, _t, _d, game_genre in rows
+                    ],
+                ),
+                viewer_id,
             ),
             total=total,
+            ranker=RANKER_WATCH if has_recent_watch(db) else "recency",
         )
 
     # Rank the whole pool, then paginate, so page 1 holds the best matches.
@@ -276,9 +286,13 @@ def public_feed(
     )
     page = ranking.clips[offset : offset + limit]
     return FeedListResponse(
-        items=_with_comment_counts(
+        items=_with_likes(
             db,
-            [_feed_clip(*by_id[ranked.clip_id], reason=ranked.reason) for ranked in page],
+            _with_comment_counts(
+                db,
+                [_feed_clip(*by_id[ranked.clip_id], reason=ranked.reason) for ranked in page],
+            ),
+            viewer_id,
         ),
         total=len(rows),
         personalized=ranking.personalized,
@@ -372,7 +386,7 @@ def _build_trace(db: Session, viewer_id: UUID, viewer: Viewer, rows, ranking) ->
 
 
 def _load_viewer(db: Session, viewer_id: UUID) -> Viewer:
-    """Follow sets for the feed ranker. An unknown viewer follows nothing."""
+    """Follows and likes for the feed ranker. An unknown viewer has neither."""
     developers = (
         db.query(User.user_id, User.username)
         .join(UserFollowsUser, UserFollowsUser.followed_id == User.user_id)
@@ -391,10 +405,22 @@ def _load_viewer(db: Session, viewer_id: UUID) -> Viewer:
         .filter(UsersGameList.user_id == viewer_id)
         .all()
     )
+    liked_rows = (
+        db.query(VideoClip.clip_id, VideoClip.game_id, Game.title)
+        .join(ClipLike, ClipLike.clip_id == VideoClip.clip_id)
+        .join(Game, Game.game_id == VideoClip.game_id)
+        .filter(ClipLike.user_id == viewer_id, VideoClip.status == CLIP_STATUS_ACTIVE)
+        .all()
+    )
+    liked_games: dict[UUID, str] = {}
+    for _clip_id, game_id, title in liked_rows:
+        liked_games.setdefault(game_id, title)
     return Viewer(
         followed_developers={user_id: username for user_id, username in developers},
         followed_games={gid: title for gid, title in games},
         saved_games={gid: title for gid, title in saved},
+        liked_clips={clip_id: title for clip_id, _game_id, title in liked_rows},
+        liked_games=liked_games,
     )
 
 
@@ -419,6 +445,24 @@ def _with_comment_counts(
     counts = count_for_clips(db, (item.clip_id for item in items))
     for item in items:
         item.comments_count = counts.get(item.clip_id, 0)
+    return items
+
+
+def _with_likes(db: Session, items: list[FeedClipResponse], viewer_id: UUID | None):
+    """Fill like_count, and liked when the feed knows who is watching."""
+    ids = [item.clip_id for item in items]
+    counts = like_counts_for_clips(db, ids)
+    liked = liked_ids_for_user(db, viewer_id, ids) if viewer_id else set()
+    for item in items:
+        item.like_count = counts.get(item.clip_id, 0)
+        item.liked = item.clip_id in liked
+    return items
+
+
+def _attach_like_counts(db: Session, items: list[VideoClipResponse]) -> list[VideoClipResponse]:
+    counts = like_counts_for_clips(db, [item.clip_id for item in items])
+    for item in items:
+        item.like_count = counts.get(item.clip_id, 0)
     return items
 
 
@@ -565,9 +609,10 @@ def list_clips(
         query = query.filter(VideoClip.game_id == game_id)
 
     clips = query.order_by(VideoClip.uploaded_at.desc()).all()
+    items = _attach_like_counts(db, [_clip_response(c) for c in clips])
 
     return VideoClipListResponse(
-        items=[_clip_response(c) for c in clips],
+        items=items,
         total=len(clips),
     )
 
@@ -592,7 +637,7 @@ def get_clip(
 ) -> VideoClipResponse:
     """Fetch a single clip by ID (developer must be the owner)."""
     clip = _get_owned_clip(db, clip_id, developer_id, exclude_deleted=True)
-    return _clip_response(clip, fresh_url=True)
+    return _attach_like_counts(db, [_clip_response(clip, fresh_url=True)])[0]
 
 
 # ---------------------------------------------------------------------------

@@ -31,6 +31,8 @@ export interface VideoClip {
   status: string;
   rejection_reason: string | null;
   uploaded_at: string;
+  like_count: number;
+  liked: boolean;
 }
 
 export interface VideoClipListResponse {
@@ -49,7 +51,7 @@ export interface FeedClip extends VideoClip {
 }
 
 /** Which ranker produced the feed (see backend/services/recommendations.py). */
-export type FeedRanker = "jev" | "rules" | "recency";
+export type FeedRanker = "jev" | "rules" | "recency" | "watch";
 
 export interface FeedListResponse {
   items: FeedClip[];

@@ -86,11 +86,17 @@ class JevResult:
 
 
 def reference_games(
-    followed_developers: list[str], followed_games: list[str], catalog: list[CatalogGame]
+    followed_developers: list[str],
+    followed_games: list[str],
+    catalog: list[CatalogGame],
+    liked_games: list[str] | None = None,
 ) -> list[str]:
-    """Followed games, then games by followed studios, deduplicated, stable order."""
+    """Liked games, then followed games, then games by followed studios."""
     studios = set(followed_developers)
-    titles = list(followed_games)
+    titles: list[str] = []
+    for title in [*(liked_games or []), *followed_games]:
+        if title not in titles:
+            titles.append(title)
     for game in sorted(catalog, key=lambda g: g.title):
         if game.developer_username in studios and game.title not in titles:
             titles.append(game.title)
@@ -103,6 +109,8 @@ def score_games(
     catalog: list[CatalogGame],
     api_key: str | None = None,
     saved_games: list[str] | None = None,
+    *,
+    liked_games: list[str] | None = None,
 ) -> JevResult:
     """Score every catalog game for one viewer in a single Jev call."""
     key = api_key or os.getenv("JEV_API_KEY")
@@ -118,16 +126,23 @@ def score_games(
         f"g{i}": game
         for i, game in enumerate(sorted(catalog, key=lambda g: (g.title, g.key)))
     }
-    references = reference_games(followed_developers, followed_games, catalog)
+    liked = [title for title in (liked_games or []) if title]
+    follow_references = reference_games(followed_developers, followed_games, catalog)
+    references = reference_games(
+        followed_developers, followed_games, catalog, liked_games=liked
+    )
     reference_slots = {f"r{i}": title for i, title in enumerate(references)}
 
+    viewer_state = {
+        "follows_developers": [f"@{name}" for name in followed_developers],
+        "follows_games": followed_games,
+        "saved_games": list(saved_games or []),
+        "games_by_followed_studios": follow_references[len(followed_games):],
+    }
+    if liked:
+        viewer_state["liked_games"] = liked
     state = {
-        "viewer": {
-            "follows_developers": [f"@{name}" for name in followed_developers],
-            "follows_games": followed_games,
-            "saved_games": list(saved_games or []),
-            "games_by_followed_studios": references[len(followed_games):],
-        },
+        "viewer": viewer_state,
         "catalog": {
             slot: {
                 "title": game.title,
@@ -144,7 +159,12 @@ def score_games(
             "instructions": (
                 f"Rank how strongly to recommend '{game.title}' "
                 f"(by @{game.developer_username}) to this viewer. "
-                "Follows outrank similarity; similarity outranks nothing. "
+                + (
+                    "Games the viewer liked outrank games they follow. "
+                    if liked
+                    else ""
+                )
+                + "Follows outrank similarity; similarity outranks nothing. "
                 "A saved game is an explicit interest, below a follow and above "
                 "loose similarity. A save is not a follow. "
                 "Similarity means theme, setting and genre; sharing a studio "
@@ -156,8 +176,13 @@ def score_games(
             "type": "noul",
             "instructions": (
                 "Judge only theme, setting and genre, ignoring who made it. "
-                f"Is '{game.title}' clearly similar to a game the viewer follows "
-                "or a game by a studio they follow?"
+                f"Is '{game.title}' clearly similar to "
+                + (
+                    "a game the viewer liked, a game the viewer follows, "
+                    if liked
+                    else "a game the viewer follows "
+                )
+                + "or a game by a studio they follow?"
             ),
             "criteria": {
                 "true": (
