@@ -132,7 +132,7 @@ export default function DeveloperClipsPage() {
           </div>
           <h1 style={{ margin: "0 0 6px", color: "var(--text-primary)" }}>Gameplay Clips</h1>
           <p style={{ margin: 0, color: "var(--text-muted)", fontSize: "0.875rem" }}>
-            Upload short MP4 clips (max 50 MB, max 2 min) to showcase your game on the platform.
+            Upload short MP4 clips (max 50 MB, max 2 min) so players can see your game in action.
           </p>
         </header>
 
