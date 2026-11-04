@@ -243,8 +243,12 @@ export default function CreateGamePage() {
               type="url"
               value={formData.demo_url}
               onChange={handleChange}
-              placeholder="https://example.com/demo"
+              placeholder="https://itch.io/embed-upload/1234567"
             />
+            <span className="text-xs text-[var(--text-muted)] mt-1 block">
+              An itch.io HTML5 embed or a hosted <code>.html</code> build plays right on
+              your game page. Steam and itch.io store pages open in a new tab.
+            </span>
           </div>
 
           <div>

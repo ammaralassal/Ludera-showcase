@@ -85,22 +85,28 @@ _PROFILES = [
 
 _GAMES = [
     # dev 0 – aurora_studio
-    {"title": "Starfall Valley", "genre": "Adventure", "description": "Explore a mystical valley filled with ancient ruins and celestial puzzles.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/starfall", "cover_image_url": "https://picsum.photos/seed/starfall-valley/600/900"},
-    {"title": "Tide Keeper", "genre": "Strategy", "description": "A coastal survival adventure where you protect a lighthouse from rising seas.", "platform": "PC", "status": "released", "demo_url": "https://ludera.dev/demo/tidekeeper", "cover_image_url": "https://picsum.photos/seed/tide-keeper/600/900"},
+    {"title": "Starfall Valley", "genre": "Adventure", "description": "Explore a mystical valley filled with ancient ruins and celestial puzzles.", "platform": "PC", "status": "early_access", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/starfall-valley/600/900"},
+    {"title": "Tide Keeper", "genre": "Strategy", "description": "A coastal survival adventure where you protect a lighthouse from rising seas.", "platform": "PC", "status": "released", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/tide-keeper/600/900"},
     # dev 1 – pixel_forge
-    {"title": "Chrono Blade", "genre": "RPG", "description": "Fast-paced action RPG with time-manipulation mechanics.", "platform": "PC", "status": "in_development", "demo_url": "https://ludera.dev/demo/chronoblade", "cover_image_url": "https://picsum.photos/seed/chrono-blade/600/900"},
-    {"title": "Neon Drift", "genre": "Racing", "description": "Retro racing through procedurally generated cyberpunk cities.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/neondrift", "cover_image_url": "https://picsum.photos/seed/neon-drift/600/900"},
+    {"title": "Chrono Blade", "genre": "RPG", "description": "Fast-paced action RPG with time-manipulation mechanics.", "platform": "PC", "status": "in_development", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/chrono-blade/600/900"},
+    {"title": "Neon Drift", "genre": "Racing", "description": "Retro racing through procedurally generated cyberpunk cities.", "platform": "PC", "status": "early_access", "demo_url": "/demos/neon-drift/index.html", "cover_image_url": "https://picsum.photos/seed/neon-drift/600/900"},
     # dev 2 – neon_games
-    {"title": "Circuit Breaker", "genre": "Puzzle", "description": "Hack your way through a rogue AI's security grid in this puzzle-strategy hybrid.", "platform": "PC", "status": "released", "demo_url": "https://ludera.dev/demo/circuitbreaker", "cover_image_url": "https://picsum.photos/seed/circuit-breaker/600/900"},
-    {"title": "Glyph Quest", "genre": "Adventure", "description": "Decipher ancient glyphs to unlock magical powers in a top-down adventure.", "platform": "Web", "status": "in_development", "demo_url": "https://ludera.dev/demo/glyphquest", "cover_image_url": "https://picsum.photos/seed/glyph-quest/600/900"},
+    {"title": "Circuit Breaker", "genre": "Puzzle", "description": "Hack your way through a rogue AI's security grid in this puzzle-strategy hybrid.", "platform": "PC", "status": "released", "demo_url": "/demos/circuit-breaker/index.html", "cover_image_url": "https://picsum.photos/seed/circuit-breaker/600/900"},
+    {"title": "Glyph Quest", "genre": "Adventure", "description": "Decipher ancient glyphs to unlock magical powers in a top-down adventure.", "platform": "Web", "status": "in_development", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/glyph-quest/600/900"},
     # dev 3 – ember_works
-    {"title": "Hollow Signal", "genre": "Horror", "description": "Investigate strange radio signals in an abandoned space station. Psychological horror.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/hollowsignal", "cover_image_url": "https://picsum.photos/seed/hollow-signal/600/900"},
-    {"title": "Greenhouse", "genre": "Cozy", "description": "Cozy simulation — grow exotic plants and build the ultimate botanical garden.", "platform": "Web", "status": "released", "demo_url": "https://ludera.dev/demo/greenhouse", "cover_image_url": "https://picsum.photos/seed/greenhouse/600/900"},
+    {"title": "Hollow Signal", "genre": "Horror", "description": "Investigate strange radio signals in an abandoned space station. Psychological horror.", "platform": "PC", "status": "early_access", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/hollow-signal/600/900"},
+    {"title": "Greenhouse", "genre": "Cozy", "description": "Cozy simulation — grow exotic plants and build the ultimate botanical garden.", "platform": "Web", "status": "released", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/greenhouse/600/900"},
 ]
 
 # Also used by db/migrations.py to backfill genres on DBs seeded before
 # games had a genre column.
 SEED_GAME_GENRES = {game["title"]: game["genre"] for game in _GAMES}
+
+# Two seed games ship a playable web build (frontend/public/demos/, embedded on
+# the game page); the rest have no demo rather than a dead placeholder link.
+# db/migrations.py uses this to replace the old https://ludera.dev/demo/...
+# placeholders on DBs seeded before.
+SEED_DEMO_URLS = {game["title"]: game["demo_url"] for game in _GAMES}
 
 # Public test videos (same ones used elsewhere in the codebase)
 _TEST_VIDEOS = [
