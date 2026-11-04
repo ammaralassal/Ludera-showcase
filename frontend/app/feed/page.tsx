@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import ClipLikeButton from "../components/clip-like-button";
 import PostCard from "../components/post-card";
 import CommentSection from "../components/comment-section";
 import GameDetailsModal from "../components/game-details-modal";
@@ -38,6 +39,8 @@ interface FeedVideo {
   /** Why this clip was recommended; null when the feed is newest-first */
   reason: string | null;
   commentsCount: number;
+  likeCount: number;
+  liked: boolean;
 }
 
 /** Merged feed — one entry per piece of content */
@@ -70,6 +73,8 @@ function clipToFeedVideo(clip: FeedClip): FeedVideo {
     tags: [],
     reason: clip.recommendation_reason,
     commentsCount: clip.comments_count,
+    likeCount: clip.like_count,
+    liked: clip.liked,
   };
 }
 
@@ -445,12 +450,19 @@ function FeedPageContent() {
                         @{item.data.developerUsername}
                       </Link>
                     </div>
-                    <button
-                      className="btn btn-secondary btn-sm flex-shrink-0"
-                      onClick={() => setSelectedGame(item.data)}
-                    >
-                      View Details
-                    </button>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <ClipLikeButton
+                        clipId={item.data.id}
+                        likeCount={item.data.likeCount}
+                        liked={item.data.liked}
+                      />
+                      <button
+                        className="btn btn-secondary btn-sm flex-shrink-0"
+                        onClick={() => setSelectedGame(item.data)}
+                      >
+                        View Details
+                      </button>
+                    </div>
                   </div>
                   <CommentSection
                     target={{ kind: "clip", id: item.data.id }}
@@ -552,12 +564,19 @@ function FeedPageContent() {
                           @{item.data.developerUsername}
                         </Link>
                       </div>
-                      <button
-                        className="btn btn-secondary btn-sm flex-shrink-0 text-xs"
-                        onClick={() => setSelectedGame(item.data)}
-                      >
-                        Details
-                      </button>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <ClipLikeButton
+                          clipId={item.data.id}
+                          likeCount={item.data.likeCount}
+                          liked={item.data.liked}
+                        />
+                        <button
+                          className="btn btn-secondary btn-sm flex-shrink-0 text-xs"
+                          onClick={() => setSelectedGame(item.data)}
+                        >
+                          Details
+                        </button>
+                      </div>
                     </div>
                     <CommentSection
                       target={{ kind: "clip", id: item.data.id }}
