@@ -11,11 +11,11 @@ describe("libraryApi", () => {
     const fakeFetch = vi.fn().mockResolvedValue({ ok: true, status: 201 });
     vi.stubGlobal("fetch", fakeFetch);
 
-    await saveGame("game-1", "user-1");
+    await saveGame("game-1");
 
     expect(fakeFetch).toHaveBeenCalledWith("http://localhost:8000/library/games/game-1", {
       method: "PUT",
-      headers: { "X-User-Id": "user-1" },
+      headers: {},
     });
   });
 
@@ -29,7 +29,7 @@ describe("libraryApi", () => {
       })
     );
 
-    await expect(saveGame("game-1", "user-1")).rejects.toBeInstanceOf(NotSignedInError);
+    await expect(saveGame("game-1")).rejects.toBeInstanceOf(NotSignedInError);
   });
 
   it("listLibrary returns the saved games", async () => {
@@ -49,9 +49,9 @@ describe("libraryApi", () => {
     });
     vi.stubGlobal("fetch", fakeFetch);
 
-    await expect(listLibrary("user-1")).resolves.toEqual(games);
+    await expect(listLibrary()).resolves.toEqual(games);
     expect(fakeFetch).toHaveBeenCalledWith("http://localhost:8000/library", {
-      headers: { "X-User-Id": "user-1" },
+      headers: {},
     });
   });
 });

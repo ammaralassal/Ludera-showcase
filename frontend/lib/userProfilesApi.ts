@@ -1,3 +1,4 @@
+import { authHeaders } from "./auth";
 import type { ProfileThemeId } from "./profileThemes";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -52,9 +53,9 @@ export async function getPublicProfile(
   return res.json() as Promise<PublicProfile>;
 }
 
-export async function getMyProfile(userId: string): Promise<PublicProfile> {
+export async function getMyProfile(): Promise<PublicProfile> {
   const res = await fetch(`${API_BASE}/me/profile`, {
-    headers: { "X-User-Id": userId },
+    headers: authHeaders(),
     cache: "no-store",
   });
   if (res.status === 401) throw new NotAuthenticatedError();
@@ -63,12 +64,11 @@ export async function getMyProfile(userId: string): Promise<PublicProfile> {
 }
 
 export async function updateMyProfile(
-  userId: string,
   data: ProfileUpdate
 ): Promise<PublicProfile> {
   const res = await fetch(`${API_BASE}/me/profile`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json", "X-User-Id": userId },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(data),
   });
 

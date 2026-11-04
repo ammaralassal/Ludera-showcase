@@ -5,16 +5,13 @@
  *
  * Auth note
  * ---------
- * Until JWT middleware is wired up the API identifies callers via the
- * `X-Developer-Id` header.  The helper `withDeveloper()` reads the
- * developer UUID from `localStorage` (key: "developer_id") so the portal
- * page can set it once and every subsequent call will include it.
- *
- * Replace the `X-Developer-Id` approach with a Bearer token header once
- * authentication is implemented.
+ * Developer endpoints send the signed-in user's token
+ * (`Authorization: Bearer <token>`, see lib/auth.ts). The backend takes the
+ * developer from the token, so no user id is passed in from the page.
  */
 
 import type { Genre } from "./genres";
+import { authHeaders, getToken } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -123,14 +120,6 @@ export interface UploadProgress {
   label: string;
 }
 
-// ─── Header builder ──────────────────────────────────────────────────────────
-
-function authHeaders(developerId: string): Record<string, string> {
-  return {
-    "X-Developer-Id": developerId,
-  };
-}
-
 // ─── API helpers ─────────────────────────────────────────────────────────────
 
 /**
@@ -140,7 +129,6 @@ function authHeaders(developerId: string): Record<string, string> {
  * progress to the UI via `onProgress`.
  */
 export async function uploadClip(
-  developerId: string,
   gameId: string,
   title: string,
   file: File,
@@ -188,24 +176,22 @@ export async function uploadClip(
     xhr.open("POST", `${API_BASE}/videos/upload`);
     // Set auth header; Content-Type is intentionally omitted so the browser
     // sets the correct multipart boundary automatically.
-    xhr.setRequestHeader("X-Developer-Id", developerId);
+    const token = getToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     xhr.send(formData);
   });
 }
 
 /**
- * Fetch all active clips for the authenticated developer.
+ * Fetch the signed-in developer's clips.
  * Optionally filter by `gameId`.
  */
-export async function listClips(
-  developerId: string,
-  gameId?: string
-): Promise<VideoClipListResponse> {
+export async function listClips(gameId?: string): Promise<VideoClipListResponse> {
   const url = new URL(`${API_BASE}/videos`);
   if (gameId) url.searchParams.set("game_id", gameId);
 
   const res = await fetch(url.toString(), {
-    headers: authHeaders(developerId),
+    headers: authHeaders(),
   });
 
   if (!res.ok) {
@@ -219,9 +205,9 @@ export async function listClips(
 /**
  * Fetch a single clip by ID (returns a fresh presigned playback URL).
  */
-export async function getClip(developerId: string, clipId: string): Promise<VideoClip> {
+export async function getClip(clipId: string): Promise<VideoClip> {
   const res = await fetch(`${API_BASE}/videos/${clipId}`, {
-    headers: authHeaders(developerId),
+    headers: authHeaders(),
   });
 
   if (!res.ok) {
@@ -235,10 +221,10 @@ export async function getClip(developerId: string, clipId: string): Promise<Vide
 /**
  * Soft-delete a clip (marks it as deleted; S3 object is preserved).
  */
-export async function deleteClip(developerId: string, clipId: string): Promise<void> {
+export async function deleteClip(clipId: string): Promise<void> {
   const res = await fetch(`${API_BASE}/videos/${clipId}`, {
     method: "DELETE",
-    headers: authHeaders(developerId),
+    headers: authHeaders(),
   });
 
   if (!res.ok && res.status !== 204) {
@@ -249,31 +235,29 @@ export async function deleteClip(developerId: string, clipId: string): Promise<v
 
 /**
  * Fetch the public video feed (all active clips, no auth required).
- * Pass `viewerId` to get it ranked for that user (CAP-45).
+ * A signed-in user gets it ranked for them (CAP-45).
  */
 export async function fetchFeed(
   limit = 20,
   offset = 0,
   gameId?: string,
-  viewerId?: string,
   options: FeedOptions = {},
 ): Promise<FeedListResponse> {
   const url = new URL(`${API_BASE}/videos/feed`);
   url.searchParams.set("limit", String(limit));
   url.searchParams.set("offset", String(offset));
   if (gameId) url.searchParams.set("game_id", gameId);
-  if (viewerId) url.searchParams.set("viewer_id", viewerId);
   if (options.explain) url.searchParams.set("explain", "true");
   if (options.fresh) url.searchParams.set("fresh", "true");
   if (options.genre) url.searchParams.set("genre", options.genre);
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { headers: authHeaders() });
   if (!res.ok) throw new Error(`Failed to load feed (${res.status})`);
   return res.json() as Promise<FeedListResponse>;
 }
 
 /**
- * Personalized feed with a safety net: if the ranked request fails (bad
- * viewer id, backend error), retry as the plain newest-first feed.
+ * Personalized feed with a safety net: if the ranked request fails, retry as
+ * the plain newest-first feed.
  */
 export async function fetchFeedForViewer(
   viewerId: string | null,
@@ -282,11 +266,11 @@ export async function fetchFeedForViewer(
   options: FeedOptions = {},
 ): Promise<FeedListResponse> {
   const plain = { genre: options.genre };
-  if (!viewerId) return fetchFeed(limit, offset, undefined, undefined, plain);
+  if (!viewerId) return fetchFeed(limit, offset, undefined, plain);
   try {
-    return await fetchFeed(limit, offset, undefined, viewerId, options);
+    return await fetchFeed(limit, offset, undefined, options);
   } catch {
-    return fetchFeed(limit, offset, undefined, undefined, plain);
+    return fetchFeed(limit, offset, undefined, plain);
   }
 }
 

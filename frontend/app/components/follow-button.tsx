@@ -27,7 +27,7 @@ export default function FollowButton({
       if (!currentUserId) return;
 
       try {
-        const status = await getFollowStatus(userId, currentUserId);
+        const status = await getFollowStatus(userId);
         setIsFollowing(status.is_following);
       } catch (error) {
         console.error("Failed to check follow status:", error);
@@ -49,10 +49,10 @@ export default function FollowButton({
 
     try {
       if (isFollowing) {
-        await unfollowUser(userId, currentUserId);
+        await unfollowUser(userId);
         onFollowChange?.(false);
       } else {
-        await followUser(userId, currentUserId);
+        await followUser(userId);
         onFollowChange?.(true);
       }
     } catch (error) {

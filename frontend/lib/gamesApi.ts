@@ -1,4 +1,5 @@
 import type { Genre } from "./genres";
+import { authHeaders } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -32,17 +33,11 @@ export interface GameCreate {
   status?: string;
 }
 
-function authHeaders(developerId: string): Record<string, string> {
-  return { "X-Developer-Id": developerId };
-}
-
-export async function createGame(
-  developerId: string,
-  data: GameCreate,
-): Promise<Game> {
+/** Create a game owned by the signed-in developer. */
+export async function createGame(data: GameCreate): Promise<Game> {
   const res = await fetch(`${API_BASE}/games/`, {
     method: "POST",
-    headers: { ...authHeaders(developerId), "Content-Type": "application/json" },
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
   if (!res.ok) {
@@ -61,30 +56,26 @@ export async function listGames(developerId?: string): Promise<Game[]> {
 }
 
 export async function getGame(gameId: string): Promise<Game> {
-  // Forward X-Developer-Id when present so owning developers can still fetch
-  // their own pending/rejected games (public callers get 404 on those).
-  const headers: Record<string, string> = {};
-  if (typeof window !== "undefined") {
-    const devId = window.localStorage.getItem("developer_id");
-    if (devId) headers["X-Developer-Id"] = devId;
-  }
-  const res = await fetch(`${API_BASE}/games/${gameId}`, { headers });
+  // Send the token when signed in so owning developers can still fetch their
+  // own pending/rejected games (everyone else gets 404 on those).
+  const res = await fetch(`${API_BASE}/games/${gameId}`, { headers: authHeaders() });
   if (!res.ok) throw new Error(`Game not found (${res.status})`);
   return res.json() as Promise<Game>;
 }
 
-export async function getMyGames(developerId: string): Promise<Game[]> {
+/** The signed-in developer's games, in any approval state. */
+export async function getMyGames(): Promise<Game[]> {
   const res = await fetch(`${API_BASE}/games/my`, {
-    headers: authHeaders(developerId),
+    headers: authHeaders(),
   });
   if (!res.ok) throw new Error(`Failed to load your games (${res.status})`);
   return res.json() as Promise<Game[]>;
 }
 
-export async function resubmitGame(gameId: string, developerId: string): Promise<Game> {
+export async function resubmitGame(gameId: string): Promise<Game> {
   const res = await fetch(`${API_BASE}/games/${gameId}/resubmit`, {
     method: "POST",
-    headers: authHeaders(developerId),
+    headers: authHeaders(),
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

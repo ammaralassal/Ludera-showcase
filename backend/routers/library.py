@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from db.deps import get_db, require_current_user
+from db.deps import get_current_user, get_db
 from models.developer_profile import DeveloperProfile
 from models.game import Game
 from models.user import User
@@ -37,7 +37,7 @@ def _save_body(row: UsersGameList) -> LibrarySave:
 
 @router.get("", response_model=list[LibraryGame], summary="List games you saved")
 def list_saved_games(
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[LibraryGame]:
     rows = (
@@ -72,7 +72,7 @@ def list_saved_games(
 )
 def saved_status(
     game_id: UUID,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> LibraryStatus:
     return LibraryStatus(saved=_row(db, user.user_id, game_id) is not None)
@@ -86,7 +86,7 @@ def saved_status(
 def save_game(
     game_id: UUID,
     response: Response,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> LibrarySave:
     _approved_game_or_404(db, game_id)
@@ -116,7 +116,7 @@ def save_game(
 )
 def unsave_game(
     game_id: UUID,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
     row = _row(db, user.user_id, game_id)

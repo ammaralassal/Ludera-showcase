@@ -4,27 +4,32 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+import { authHeaders, register } from "@/lib/auth";
+import { useSession } from "@/lib/useSession";
+import { getDeveloperProfile } from "@/lib/usersApi";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 export default function CreateProfilePage() {
   const router = useRouter();
+  const { user, ready } = useSession();
   const [step, setStep] = useState<1 | 2>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [userId, setUserId] = useState<string | null>(null);
 
-  // If already registered, skip to the appropriate next step
+  const isDeveloper = !!user?.roles.includes("developer");
+
+  // Signed-in developers skip account creation; if they already have a
+  // profile, send them on to their games.
   useEffect(() => {
-    const devId = localStorage.getItem("developer_id");
-    if (devId) {
-      const gameId = localStorage.getItem("game_id");
-      if (gameId) {
-        router.replace("/developer/clips");
-      } else {
-        router.replace("/developer/games/create");
-      }
-    }
-  }, [router]);
+    if (!ready || !user || !isDeveloper) return;
+    setStep(2);
+    getDeveloperProfile(user.username)
+      .then((profile) => {
+        if (profile) router.replace("/developer/games/create");
+      })
+      .catch(() => {});
+  }, [ready, user, isDeveloper, router]);
 
   // Step 1: Account data
   const [accountData, setAccountData] = useState({
@@ -61,25 +66,8 @@ export default function CreateProfilePage() {
     setIsSubmitting(true);
 
     try {
-      const res = await fetch(`${API_URL}/users/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...accountData,
-          is_developer: true,
-        }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.detail || "Failed to create account");
-      }
-
-      const user = await res.json();
-      setUserId(user.user_id);
-      localStorage.setItem("developer_id", user.user_id);
-      localStorage.setItem("currentUserId", user.user_id);
-      localStorage.setItem("developer_username", accountData.username);
+      // Creates the account with the Developer role and signs in.
+      await register({ ...accountData, is_developer: true });
       setStep(2);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
@@ -94,20 +82,12 @@ export default function CreateProfilePage() {
     setError("");
     setIsSubmitting(true);
 
-    if (!userId) {
-      setError("No user account found. Please start over.");
-      setIsSubmitting(false);
-      return;
-    }
-
     try {
+      // The profile is created for the signed-in user (from the token).
       const res = await fetch(`${API_URL}/profiles/`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...profileData,
-          user_id: userId,
-        }),
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify(profileData),
       });
 
       if (!res.ok) {
@@ -122,6 +102,23 @@ export default function CreateProfilePage() {
       setIsSubmitting(false);
     }
   };
+
+  if (ready && user && !isDeveloper) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-8">
+        <div className="w-full max-w-md text-center">
+          <h1 className="mb-2">Developer account needed</h1>
+          <p className="text-[var(--text-muted)] mb-8">
+            You&apos;re signed in as {user.username}, which is a player account. Log out and
+            sign up with &quot;I&apos;m a game developer&quot; ticked to publish games.
+          </p>
+          <Link href="/" className="btn btn-secondary">
+            Back to Home
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center p-8">
@@ -201,10 +198,10 @@ export default function CreateProfilePage() {
                 name="password"
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 value={accountData.password}
                 onChange={handleAccountChange}
-                placeholder="Min 6 characters"
+                placeholder="Min 8 characters"
               />
             </div>
 
@@ -318,13 +315,6 @@ export default function CreateProfilePage() {
             </div>
 
             <div className="flex gap-4">
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="btn btn-secondary flex-1"
-              >
-                Back
-              </button>
               <button
                 type="submit"
                 disabled={isSubmitting}

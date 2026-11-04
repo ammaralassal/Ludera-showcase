@@ -26,7 +26,7 @@ def test_anonymous_watch_is_stored_and_aggregated(client, make_user, make_game, 
     }
 
 
-def test_signed_in_watch_records_the_user(client, make_user, make_game, make_clip):
+def test_signed_in_watch_records_the_user(client, make_user, make_game, make_clip, auth_headers):
     dev = make_user("aurora", developer=True)
     player = make_user("player")
     clip = make_clip(make_game(dev))
@@ -34,7 +34,7 @@ def test_signed_in_watch_records_the_user(client, make_user, make_game, make_cli
     response = client.post(
         f"/videos/{clip.clip_id}/watch",
         json={"watched_seconds": 5},
-        headers={"X-User-Id": str(player.user_id)},
+        headers=auth_headers(player),
     )
 
     assert response.status_code == 201
@@ -109,14 +109,14 @@ def test_non_finite_watch_time_is_rejected(client, make_user, make_game, make_cl
     assert client.get(f"/videos/{clip.clip_id}/watch").json()["event_count"] == 0
 
 
-def test_bad_user_header_does_not_store_a_watch(client, make_user, make_game, make_clip):
+def test_bad_token_does_not_store_a_watch(client, make_user, make_game, make_clip):
     dev = make_user("aurora", developer=True)
     clip = make_clip(make_game(dev))
 
     response = client.post(
         f"/videos/{clip.clip_id}/watch",
         json={"watched_seconds": 5},
-        headers={"X-User-Id": "not-a-uuid"},
+        headers={"Authorization": "Bearer not-a-token"},
     )
 
     assert response.status_code == 401
@@ -184,7 +184,7 @@ def test_watch_volume_outside_the_window_falls_back_to_recency(
 
 
 def test_followed_feed_is_not_reordered_by_watch_volume(
-    client, db, make_user, make_game, make_clip, monkeypatch
+    client, db, make_user, make_game, make_clip, monkeypatch, auth_headers
 ):
     dev = make_user("aurora", developer=True)
     other = make_user("other", developer=True)
@@ -199,7 +199,7 @@ def test_followed_feed_is_not_reordered_by_watch_volume(
     client.post(f"/videos/{watched.clip_id}/watch", json={"watched_seconds": 20})
     monkeypatch.delenv("JEV_API_KEY", raising=False)
 
-    feed = client.get("/videos/feed", params={"viewer_id": str(player.user_id)}).json()
+    feed = client.get("/videos/feed", headers=auth_headers(player)).json()
 
     assert [clip["title"] for clip in feed["items"]] == ["Followed clip", "Watched clip"]
     assert feed["ranker"] == "rules"

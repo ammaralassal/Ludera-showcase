@@ -4,9 +4,9 @@ Shared test setup for the backend.
 Every test gets:
 - a clean test database (all tables emptied, roles re-seeded)
 - `client`: a TestClient for calling the API
-- `make_user` / `make_game`: helpers to create test data
+- `make_user` / `make_game` / `make_clip`: helpers to create test data
 - `auth_headers`: the ONE place that decides how a test "logs in"
-  (update this when CAP-46 replaces X-Developer-Id with JWT)
+  (a real signed JWT in an `Authorization: Bearer` header)
 """
 
 import os
@@ -28,7 +28,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from core.security import hash_password
+from core.security import create_access_token, hash_password
 from db.base import Base
 from db.database import SessionLocal, engine
 from main import app
@@ -38,7 +38,9 @@ from models.user import User
 from models.user_roles import UserRole
 from models.video_clip import VideoClip
 
+PLAYER_ROLE_ID = 1
 DEVELOPER_ROLE_ID = 2
+ADMIN_ROLE_ID = 3
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -79,7 +81,7 @@ def client():
 
 @pytest.fixture
 def make_user(db):
-    def _make_user(username="player", developer=False, password="password123"):
+    def _make_user(username="player", developer=False, admin=False, password="password123"):
         user = User(
             username=username,
             email=f"{username}@test.dev",
@@ -87,9 +89,12 @@ def make_user(db):
         )
         db.add(user)
         db.commit()
+        db.add(UserRole(user_id=user.user_id, role_id=PLAYER_ROLE_ID))
         if developer:
             db.add(UserRole(user_id=user.user_id, role_id=DEVELOPER_ROLE_ID))
-            db.commit()
+        if admin:
+            db.add(UserRole(user_id=user.user_id, role_id=ADMIN_ROLE_ID))
+        db.commit()
         db.refresh(user)
         return user
 
@@ -119,16 +124,13 @@ def make_game(db):
 
 @pytest.fixture
 def auth_headers():
-    """How a test acts as a logged-in user. Change only this for CAP-46.
-
-    Developer routes read X-Developer-Id. Player routes read X-User-Id
-    through require_current_user. Both name the same user until JWT lands.
-    """
+    """How a test acts as a signed-in user: a real token in a Bearer header."""
     def _auth_headers(user):
-        user_id = str(user.user_id)
-        return {"X-Developer-Id": user_id, "X-User-Id": user_id}
+        token = create_access_token(user.user_id, role="player")
+        return {"Authorization": f"Bearer {token}"}
 
     return _auth_headers
+
 
 @pytest.fixture
 def make_clip(db):

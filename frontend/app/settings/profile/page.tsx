@@ -25,6 +25,7 @@ import {
   profileThemeStyle,
 } from "../../../lib/profileThemes";
 import type { ProfileThemeId } from "../../../lib/profileThemes";
+import { getSessionUser } from "../../../lib/auth";
 
 // ─────────────────────────────────────────────────────────
 // Helpers
@@ -211,7 +212,7 @@ type LoadState =
   | { status: "loading" }
   | { status: "signed_out" }
   | { status: "error"; message: string }
-  | { status: "ready"; userId: string; profile: PublicProfile };
+  | { status: "ready"; profile: PublicProfile };
 
 export default function EditProfilePage() {
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
@@ -223,14 +224,13 @@ export default function EditProfilePage() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    const userId = localStorage.getItem("currentUserId");
-    if (!userId) {
+    if (!getSessionUser()) {
       setLoad({ status: "signed_out" });
       return;
     }
-    getMyProfile(userId)
+    getMyProfile()
       .then((profile) => {
-        setLoad({ status: "ready", userId, profile });
+        setLoad({ status: "ready", profile });
         setForm(toForm(profile));
       })
       .catch((err) => {
@@ -286,7 +286,7 @@ export default function EditProfilePage() {
   }
 
   // load.status === "ready" && form !== null from here on
-  const { userId, profile } = load;
+  const { profile } = load;
   const current = form!;
   const bioLength = current.bio.length;
   const bioOver = bioLength > BIO_MAX_LENGTH;
@@ -325,8 +325,8 @@ export default function EditProfilePage() {
     setFieldErrors({});
     setFormError(null);
     try {
-      const saved = await updateMyProfile(userId, payload);
-      setLoad({ status: "ready", userId, profile: saved });
+      const saved = await updateMyProfile(payload);
+      setLoad({ status: "ready", profile: saved });
       setForm(toForm(saved));
       setSavedAt(Date.now());
     } catch (err) {

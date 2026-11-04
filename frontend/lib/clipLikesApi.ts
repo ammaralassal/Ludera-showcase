@@ -3,12 +3,9 @@
  *
  * Like and unlike a gameplay clip, and list the signed-in gamer's likes
  * (backend/routers/likes.py).
- *
- * Auth note: the signed-in user is the X-User-Id header, read from
- * localStorage ("currentUserId"). Replace with a Bearer token once
- * authentication is implemented. The backend reads that header in
- * require_current_user.
  */
+
+import { authHeaders } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -42,10 +39,10 @@ async function errorMessage(res: Response, fallback: string): Promise<string> {
   return `${fallback} (${res.status})`;
 }
 
-async function send(clipId: string, userId: string, method: "PUT" | "DELETE"): Promise<ClipLikeState> {
+async function send(clipId: string, method: "PUT" | "DELETE"): Promise<ClipLikeState> {
   const res = await fetch(`${API_BASE}/videos/${encodeURIComponent(clipId)}/like`, {
     method,
-    headers: { "X-User-Id": userId },
+    headers: authHeaders(),
   });
   if (res.ok) return res.json() as Promise<ClipLikeState>;
   if (res.status === 401) throw new NotSignedInError("Sign in to like this clip.");
@@ -53,17 +50,17 @@ async function send(clipId: string, userId: string, method: "PUT" | "DELETE"): P
   throw new Error(await errorMessage(res, fallback));
 }
 
-export function likeClip(clipId: string, userId: string): Promise<ClipLikeState> {
-  return send(clipId, userId, "PUT");
+export function likeClip(clipId: string): Promise<ClipLikeState> {
+  return send(clipId, "PUT");
 }
 
-export function unlikeClip(clipId: string, userId: string): Promise<ClipLikeState> {
-  return send(clipId, userId, "DELETE");
+export function unlikeClip(clipId: string): Promise<ClipLikeState> {
+  return send(clipId, "DELETE");
 }
 
-export async function listLikedClips(userId: string): Promise<LikedClipList> {
+export async function listLikedClips(): Promise<LikedClipList> {
   const res = await fetch(`${API_BASE}/me/likes`, {
-    headers: { "X-User-Id": userId },
+    headers: authHeaders(),
     cache: "no-store",
   });
   if (res.ok) return res.json() as Promise<LikedClipList>;

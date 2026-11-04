@@ -89,6 +89,12 @@ def _secret_key() -> str:
     return secret
 
 
+def require_jwt_secret() -> None:
+    """Called at startup so a missing JWT_SECRET_KEY stops the server with a
+    clear message instead of failing later on the first login."""
+    _secret_key()
+
+
 def token_expiry_minutes() -> int:
     return int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
 

@@ -69,4 +69,8 @@ Use a feature branch. Do not commit directly to `main`. Pull requests need at le
 
 ## Configuration
 
-Copy `backend/.env.example` to `backend/.env` before running the API. Default local services expect PostgreSQL on `5432`, pgAdmin on `5050`, and MinIO on `9000` and `9001`.
+## Authentication
+Protected endpoints must get the caller from `db/deps.py`: `Depends(get_current_user)` for any signed-in user, or `Depends(require_role("developer"))` / `Depends(require_role("admin"))`. Never accept a user id from a header, query parameter, or request body to decide who is acting. On the frontend, use `lib/auth.ts` (`authHeaders()`, `useSession()`); do not store user ids in `localStorage`. In backend tests, sign in with the `auth_headers(user)` fixture.
+
+## Configuration Tips
+Copy `backend/.env.example` to `backend/.env` before running the API and set `JWT_SECRET_KEY`. Default local services expect PostgreSQL on `5432`, pgAdmin on `5050`, and MinIO on `9000` and `9001`.

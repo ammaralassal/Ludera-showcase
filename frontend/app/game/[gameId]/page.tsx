@@ -33,6 +33,7 @@ import SaveGameButton from "../../components/save-game-button";
 import FriendsPlayingTag from "../../components/friends-playing-tag";
 import CommentSection, { CommentThread } from "../../components/comment-section";
 import WatchedVideo from "../../components/watched-video";
+import { useSession } from "../../../lib/useSession";
 
 // ─────────────────────────────────────────────────────────
 // Helpers
@@ -1099,8 +1100,8 @@ export default function GameDetailPage() {
   const [postsError, setPostsError] = useState<string | null>(null);
   const [friendsPlaying, setFriendsPlaying] =
     useState<FriendsPlayingData | null>(null);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [developerId, setDeveloperId] = useState<string | null>(null);
+  const { user } = useSession();
+  const currentUserId = user?.user_id ?? null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -1135,12 +1136,6 @@ export default function GameDetailPage() {
           ),
       },
     });
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setCurrentUserId(window.localStorage.getItem("currentUserId"));
-    setDeveloperId(window.localStorage.getItem("developer_id"));
   }, []);
 
   useEffect(() => {
@@ -1213,9 +1208,12 @@ export default function GameDetailPage() {
 
   // Friends-playing badge data
   useEffect(() => {
-    if (!currentUserId || !gameId) return;
+    if (!currentUserId || !gameId) {
+      setFriendsPlaying(null);
+      return;
+    }
     let cancelled = false;
-    getFriendsPlayingGame(gameId, currentUserId)
+    getFriendsPlayingGame(gameId)
       .then((data) => {
         if (cancelled) return;
         setFriendsPlaying(data);
@@ -1229,7 +1227,7 @@ export default function GameDetailPage() {
   }, [currentUserId, gameId]);
 
   const isOwner =
-    !!game && developerId !== null && developerId === game.developer_id;
+    !!game && currentUserId !== null && currentUserId === game.developer_id;
   const isPending = game?.approval_status === "pending_approval";
   const isRejected = game?.approval_status === "rejected";
 

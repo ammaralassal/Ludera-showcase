@@ -39,7 +39,7 @@ describe("SaveGameButton", () => {
     render(<SaveGameButton gameId="game-1" currentUserId="user-1" />);
 
     expect(await screen.findByRole("button", { name: "Saved" })).toBeTruthy();
-    expect(getSaveStatus).toHaveBeenCalledWith("game-1", "user-1");
+    expect(getSaveStatus).toHaveBeenCalledWith("game-1");
   });
 
   it("saves, then removes, and the label follows", async () => {
@@ -47,11 +47,11 @@ describe("SaveGameButton", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
     expect(await screen.findByRole("button", { name: "Saved" })).toBeTruthy();
-    expect(saveGame).toHaveBeenCalledWith("game-1", "user-1");
+    expect(saveGame).toHaveBeenCalledWith("game-1");
 
     fireEvent.click(screen.getByRole("button", { name: "Saved" }));
     expect(await screen.findByRole("button", { name: "Save" })).toBeTruthy();
-    expect(unsaveGame).toHaveBeenCalledWith("game-1", "user-1");
+    expect(unsaveGame).toHaveBeenCalledWith("game-1");
   });
 
   it("is a toggle button that reports its pressed state", async () => {

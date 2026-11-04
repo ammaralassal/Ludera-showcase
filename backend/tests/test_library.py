@@ -75,7 +75,7 @@ def test_library_requires_a_signed_in_player(client, db, make_user, make_game, a
     ):
         anonymous = getattr(client, method)(path)
         assert anonymous.status_code == 401
-        assert anonymous.json()["detail"] == "Sign in to continue."
+        assert anonymous.json()["detail"] == "Not authenticated."
 
         banned = getattr(client, method)(path, headers=auth_headers(player))
         assert banned.status_code == 401
@@ -123,7 +123,7 @@ def test_a_saved_game_is_labeled_on_the_feed(
         f"/library/games/{saved.game_id}", headers=auth_headers(player)
     ).status_code == 201
 
-    feed = client.get("/videos/feed", params={"viewer_id": str(player.user_id)})
+    feed = client.get("/videos/feed", headers=auth_headers(player))
 
     assert feed.status_code == 200
     body = feed.json()

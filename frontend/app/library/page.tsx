@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { listLibrary, NotSignedInError, type LibraryGame } from "../../lib/libraryApi";
+import { getSessionUser } from "../../lib/auth";
 
 function developerName(game: LibraryGame): string {
   return game.studio_name ?? `@${game.developer_username}`;
@@ -33,14 +34,14 @@ export default function LibraryPage() {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setUserId(localStorage.getItem("currentUserId"));
+    setUserId(getSessionUser()?.user_id ?? null);
   }, []);
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
     setError(null);
-    listLibrary(userId)
+    listLibrary()
       .then((rows) => {
         if (!cancelled) setGames(rows);
       })
@@ -75,7 +76,7 @@ export default function LibraryPage() {
       <main className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center">
         <h1>Library</h1>
         <p className="text-[var(--text-muted)] max-w-md">
-          Sign in to see games you save. Use the Account menu in the header.
+          Log in to see games you save.
         </p>
       </main>
     );

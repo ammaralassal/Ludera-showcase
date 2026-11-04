@@ -38,7 +38,7 @@ export default function SaveGameButton({
     }
     let cancelled = false;
     setLoading(true);
-    getSaveStatus(gameId, currentUserId)
+    getSaveStatus(gameId)
       .then((isSaved) => {
         if (!cancelled) setSaved(isSaved);
       })
@@ -64,8 +64,8 @@ export default function SaveGameButton({
     setSaved(next);
     setBusy(true);
     try {
-      if (next) await saveGame(gameId, currentUserId);
-      else await unsaveGame(gameId, currentUserId);
+      if (next) await saveGame(gameId);
+      else await unsaveGame(gameId);
     } catch (error) {
       setSaved(!next);
       setPrompt(

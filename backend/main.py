@@ -14,6 +14,7 @@ from db.database import SessionLocal, engine
 from db.base import Base
 from db.deps import get_db
 from db.migrations import run_migrations
+from core.security import require_jwt_secret
 
 # Import all models to register them with Base (order matters for FK resolution)
 from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, clip_watch, clip_like  # noqa: F401
@@ -26,8 +27,7 @@ from routers import admin as admin_router
 from routers import watch as watch_router
 from routers import likes as likes_router
 
-from seed import seed_admin_user, seed_demo_viewer, seed_homepage_data
-import logging
+from seed import seed_admin_user, seed_demo_viewer, seed_homepage_data, upgrade_legacy_seed_passwords
 
 def seed_roles(db: Session):
     """Seed default roles if they don't exist."""
@@ -45,22 +45,17 @@ def seed_roles(db: Session):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: create tables and seed data
+    # Startup: fail fast if login tokens can't be signed, then create tables and seed data
+    require_jwt_secret()
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
+        upgrade_legacy_seed_passwords(db)
         run_migrations(db)
         seed_roles(db)
-        admin_id = seed_admin_user(db)
+        seed_admin_user(db)
         seed_homepage_data(db)
-        viewer_id = seed_demo_viewer(db)
-        logging.getLogger("uvicorn").info(
-            "Seed admin UUID (paste into /admin/moderation): %s", admin_id
-        )
-        logging.getLogger("uvicorn").info(
-            "Demo viewer UUID (set localStorage currentUserId for a personalized /feed): %s",
-            viewer_id,
-        )
+        seed_demo_viewer(db)
     finally:
         db.close()
     yield

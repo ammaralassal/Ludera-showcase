@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import AccountSwitcher from "./AccountSwitcher";
 
-import { clearSession, useSession } from "@/lib/auth";
+import { clearSession } from "@/lib/auth";
+import { useSession } from "@/lib/useSession";
 
 const navLinkStyle = {
   color: "var(--text-muted)",
@@ -17,24 +17,15 @@ const navLinkStyle = {
 export default function SiteHeader() {
   const [devOpen, setDevOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [devUsername, setDevUsername] = useState<string | null>(null);
-  const [signedIn, setSignedIn] = useState(false);
   const { user, ready } = useSession();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setDevUsername(localStorage.getItem("developer_username"));
-    setSignedIn(!!localStorage.getItem("currentUserId"));
-  }, []);
 
   const profileHref = user
     ? user.roles.includes("developer")
       ? `/dev/${user.username}`
       : `/user/${user.username}`
-    : devUsername
-      ? `/dev/${devUsername}`
-      : null;
+    : null;
 
   function handleLogout() {
     clearSession();
@@ -93,7 +84,7 @@ export default function SiteHeader() {
             My Profile
           </Link>
         )}
-        {signedIn && (
+        {user && (
           <Link href="/settings/profile" style={navLinkStyle}>
             Edit Profile
           </Link>
@@ -294,11 +285,12 @@ export default function SiteHeader() {
         </button>
       </form>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-        <AccountSwitcher />
-        <Link href="/admin/moderation" className="btn btn-secondary btn-sm">
-          Admin
-        </Link>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        {user?.roles.includes("admin") && (
+          <Link href="/admin/moderation" className="btn btn-secondary btn-sm">
+            Admin
+          </Link>
+        )}
 
         {/* Render nothing until localStorage has been read, to avoid a flash. */}
         {ready && user && (

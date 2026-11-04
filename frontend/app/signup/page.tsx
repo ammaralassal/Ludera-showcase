@@ -130,7 +130,10 @@ export default function SignupPage() {
             {fieldError("confirmPassword")}
           </div>
 
-          <label className="flex items-center gap-3 text-sm cursor-pointer">
+          <label
+            className="text-sm"
+            style={{ display: "flex", alignItems: "center", gap: "12px", cursor: "pointer" }}
+          >
             <input
               name="isDeveloper"
               type="checkbox"
