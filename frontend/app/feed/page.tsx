@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import ClipGameLink from "../components/clip-game-link";
 import ClipLikeButton from "../components/clip-like-button";
 import PostCard from "../components/post-card";
 import CommentSection from "../components/comment-section";
@@ -450,7 +451,15 @@ function FeedPageContent() {
                   <div className="mt-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
                       <ReasonChip reason={item.data.reason} flash={flashIds.has(item.data.id)} />
-                      <p className="font-medium truncate">{item.data.gameTitle}</p>
+                      <ClipGameLink
+                        clipId={item.data.id}
+                        gameId={item.data.gameId}
+                        source="feed"
+                        title="Open the game page"
+                        className="block font-medium truncate text-[var(--text-primary)] hover:text-[var(--accent-primary)]"
+                      >
+                        {item.data.gameTitle}
+                      </ClipGameLink>
                       <Link
                         href={`/user/${item.data.developerUsername}`}
                         className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent-primary)] truncate"
@@ -566,7 +575,15 @@ function FeedPageContent() {
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <ReasonChip reason={item.data.reason} flash={flashIds.has(item.data.id)} />
-                        <p className="font-medium text-sm truncate">{item.data.gameTitle}</p>
+                        <ClipGameLink
+                          clipId={item.data.id}
+                          gameId={item.data.gameId}
+                          source="feed"
+                          title="Open the game page"
+                          className="block font-medium text-sm truncate text-[var(--text-primary)] hover:text-[var(--accent-primary)]"
+                        >
+                          {item.data.gameTitle}
+                        </ClipGameLink>
                         <Link
                           href={`/user/${item.data.developerUsername}`}
                           className="block text-xs text-[var(--text-muted)] hover:text-[var(--accent-primary)] truncate"

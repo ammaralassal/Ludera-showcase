@@ -1,4 +1,5 @@
 import { authHeaders } from "./auth";
+import { reportClipView } from "./clipAnalytics";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -62,9 +63,22 @@ export function createWatchSession(clipId: string, report: WatchReporter = repor
   return { onTimeUpdate, onPause: flush, onEnded: flush, flush };
 }
 
-export function attachClipWatch(video: HTMLVideoElement, clipId: string): () => void {
+export function attachClipWatch(
+  video: HTMLVideoElement,
+  clipId: string,
+  reportView: (clipId: string) => void = reportClipView,
+): () => void {
   const session = createWatchSession(clipId);
   session.onTimeUpdate(video.currentTime);
+
+  // A view is playback starting; reportClipView sends once per clip per session.
+  const onPlaying = () => {
+    try {
+      reportView(clipId);
+    } catch {
+      // Analytics must not stop playback.
+    }
+  };
 
   const onTimeUpdate = () => session.onTimeUpdate(video.currentTime);
   const onPause = () => session.onPause();
@@ -74,12 +88,14 @@ export function attachClipWatch(video: HTMLVideoElement, clipId: string): () => 
   video.addEventListener("timeupdate", onTimeUpdate);
   video.addEventListener("pause", onPause);
   video.addEventListener("ended", onEnded);
+  video.addEventListener("playing", onPlaying);
   window.addEventListener("pagehide", onPageHide);
 
   return () => {
     video.removeEventListener("timeupdate", onTimeUpdate);
     video.removeEventListener("pause", onPause);
     video.removeEventListener("ended", onEnded);
+    video.removeEventListener("playing", onPlaying);
     window.removeEventListener("pagehide", onPageHide);
     session.flush();
   };

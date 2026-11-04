@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 
+import ClipGameLink from "./clip-game-link";
 import SaveGameButton from "./save-game-button";
 
 interface GameDetails {
@@ -150,7 +151,15 @@ export default function GameDetailsModal({
 
           {/* Actions */}
           <div className="flex gap-3 pt-2 items-start">
-            <button className="btn btn-primary flex-1">Play Demo</button>
+            <ClipGameLink
+              clipId={game.id}
+              gameId={game.gameId}
+              source="modal"
+              className="btn btn-primary flex-1"
+              onClick={onClose}
+            >
+              View game page
+            </ClipGameLink>
             <SaveGameButton
               gameId={game.gameId}
               currentUserId={currentUserId}
