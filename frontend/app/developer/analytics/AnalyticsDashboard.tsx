@@ -28,7 +28,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "views", label: "Views" },
   { key: "likes", label: "Likes" },
   { key: "watch_seconds", label: "Watch time" },
-  { key: "click_throughs", label: "Click-throughs" },
+  { key: "click_throughs", label: "Clicks" },
   { key: "click_through_rate", label: "CTR" },
 ];
 
@@ -102,7 +102,9 @@ function Totals({ data }: { data: StudioAnalytics }) {
         <Stat
           label="Click-throughs"
           value={formatCount(t.click_throughs)}
-          detail={`${formatRate(t.click_through_rate)} of views`}
+          detail={
+            t.click_through_rate === null ? "No views yet" : `${formatRate(t.click_through_rate)} of views`
+          }
         />
         <Stat
           label="Clips"
@@ -128,6 +130,15 @@ function Thumbnail({ clip }: { clip: ClipAnalytics }) {
         tabIndex={-1}
         className="h-full w-full object-cover"
       />
+      <svg
+        width="12"
+        height="12"
+        viewBox="0 0 24 24"
+        fill="white"
+        className="absolute left-1/2 top-1/2 -translate-x-[40%] -translate-y-1/2 opacity-70"
+      >
+        <polygon points="5,3 19,12 5,21" />
+      </svg>
     </div>
   );
 }
@@ -153,15 +164,15 @@ function SortHeader({
       <button
         type="button"
         onClick={() => onSort(column.key)}
-        className={`inline-flex items-center gap-1 rounded px-1 py-1 text-xs ${focusRing} ${
+        className={`-mr-1 inline-flex items-center gap-1 rounded px-1 py-1 text-xs ${focusRing} ${
           active ? "text-[var(--text-primary)]" : ""
         }`}
         style={active ? undefined : { color: SUBTLE }}
       >
-        {column.label}
         <span aria-hidden="true" className={`w-3 text-[10px] ${active ? "" : "opacity-0"}`}>
           {sortDir === "desc" || !active ? "▼" : "▲"}
         </span>
+        {column.label}
         {active && (
           <span className="sr-only">
             , sorted {sortDir === "desc" ? "high to low" : "low to high"}
@@ -177,7 +188,7 @@ function ViewsCell({ views, max }: { views: number; max: number }) {
   return (
     <td className="px-3 py-3 text-right tabular-nums">
       <div className="flex items-center justify-end gap-3">
-        <div aria-hidden="true" className="hidden md:block h-1 w-14 rounded-full bg-[var(--bg-elevated)]">
+        <div aria-hidden="true" className="hidden lg:block h-1 w-12 rounded-full bg-[var(--bg-elevated)]">
           <div
             className="h-1 rounded-full bg-[var(--accent-primary)]"
             style={{ width: `${pct}%` }}
@@ -215,7 +226,7 @@ function ClipsTable({ clips }: { clips: ClipAnalytics[] }) {
       tabIndex={0}
       className={`overflow-x-auto rounded-xl ${focusRing}`}
     >
-      <table className="w-full min-w-[720px] border-collapse text-sm">
+      <table className="w-full min-w-[680px] border-collapse text-sm">
         <caption className="sr-only">
           Your clips, sorted by {sortLabel.toLowerCase()},{" "}
           {sortDir === "desc" ? "highest first" : "lowest first"}. Select a column header to sort.
@@ -249,7 +260,7 @@ function ClipsTable({ clips }: { clips: ClipAnalytics[] }) {
                 <div className="flex min-w-0 items-center gap-3">
                   <Thumbnail clip={clip} />
                   <div className="min-w-0">
-                    <p className="max-w-[240px] truncate font-medium text-[var(--text-primary)]">
+                    <p className="max-w-[220px] truncate font-medium text-[var(--text-primary)]">
                       {clip.title}
                     </p>
                     <p className="text-xs tabular-nums" style={{ color: SUBTLE }}>
@@ -270,7 +281,7 @@ function ClipsTable({ clips }: { clips: ClipAnalytics[] }) {
               <td className="px-3 py-3">
                 <Link
                   href={`/game/${clip.game_id}`}
-                  className={`block max-w-[160px] truncate rounded ${focusRing}`}
+                  className={`block max-w-[150px] truncate rounded ${focusRing}`}
                 >
                   {clip.game_title}
                 </Link>
@@ -306,6 +317,55 @@ function ClipsTable({ clips }: { clips: ClipAnalytics[] }) {
   );
 }
 
+/** Phones: one card per clip instead of a wide table. Same order as the table's default. */
+function ClipsList({ clips }: { clips: ClipAnalytics[] }) {
+  const rows = useMemo(() => sortClips(clips, "views", "desc"), [clips]);
+  const metrics = (clip: ClipAnalytics): [string, string][] => [
+    ["Views", formatCount(clip.views)],
+    ["Likes", formatCount(clip.likes)],
+    ["Watch", formatWatchTime(clip.watch_seconds)],
+    ["Clicks", formatCount(clip.click_throughs)],
+    ["CTR", formatRate(clip.click_through_rate)],
+  ];
+  return (
+    <ul className="flex flex-col">
+      {rows.map((clip) => (
+        <li
+          key={clip.clip_id}
+          className="border-b border-[var(--bg-elevated)] px-3 py-3 last:border-b-0"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <Thumbnail clip={clip} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-[var(--text-primary)]">{clip.title}</p>
+              <p className="truncate text-xs" style={{ color: SUBTLE }}>
+                <Link href={`/game/${clip.game_id}`} className={`rounded ${focusRing}`}>
+                  {clip.game_title}
+                </Link>
+                {STATUS_LABELS[clip.status] && (
+                  <span className="ml-2 text-[var(--accent-secondary)]">
+                    {STATUS_LABELS[clip.status]}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+          <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs tabular-nums">
+            {metrics(clip).map(([label, value]) => (
+              <div key={label}>
+                <dt style={{ color: SUBTLE }}>
+                  {label}
+                </dt>
+                <dd className="mt-0.5 whitespace-nowrap text-sm text-[var(--text-primary)]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function GamesList({ games }: { games: GameAnalytics[] }) {
   if (games.length === 0) return null;
   return (
@@ -317,7 +377,7 @@ function GamesList({ games }: { games: GameAnalytics[] }) {
         {games.map((game) => (
           <li
             key={game.game_id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-t border-[var(--bg-elevated)] px-5 py-3 text-sm"
+            className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-4 border-t border-[var(--bg-elevated)] px-5 py-3 text-sm"
           >
             <div className="min-w-0">
               <Link
@@ -330,7 +390,7 @@ function GamesList({ games }: { games: GameAnalytics[] }) {
                 {game.clips} {game.clips === 1 ? "clip" : "clips"}
               </p>
             </div>
-            <dl className="flex gap-6 text-right tabular-nums">
+            <dl className="flex gap-6 sm:text-right tabular-nums">
               <div>
                 <dt className="text-xs" style={{ color: SUBTLE }}>
                   Views
@@ -499,7 +559,12 @@ export default function AnalyticsDashboard({ state, onRetry }: Props) {
           <EmptyClips hasGames={data.games.length > 0} />
         ) : (
           <div className="card !p-2">
-            <ClipsTable clips={data.clips} />
+            <div className="hidden md:block">
+              <ClipsTable clips={data.clips} />
+            </div>
+            <div className="md:hidden">
+              <ClipsList clips={data.clips} />
+            </div>
           </div>
         )}
       </section>

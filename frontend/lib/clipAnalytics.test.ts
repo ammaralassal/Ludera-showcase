@@ -123,6 +123,11 @@ describe("fetchStudioAnalytics", () => {
     await expect(fetchStudioAnalytics()).rejects.toBeInstanceOf(NotDeveloperError);
   });
 
+  it("explains a network failure in plain words", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
+    await expect(fetchStudioAnalytics()).rejects.toThrow(/Can't reach the Ludera server/);
+  });
+
   it("surfaces the server message for other failures", async () => {
     stubFetch(new Response(JSON.stringify({ detail: "Database is down" }), { status: 500 }));
     await expect(fetchStudioAnalytics()).rejects.toThrow("Database is down");

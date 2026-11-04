@@ -128,6 +128,6 @@ describe("AnalyticsDashboard", () => {
       "/developer/clips"
     );
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByRole("region", { name: "Studio totals" }).textContent).toContain("—");
+    expect(screen.getByRole("region", { name: "Studio totals" }).textContent).toContain("No views yet");
   });
 });

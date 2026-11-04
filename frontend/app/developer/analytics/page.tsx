@@ -17,7 +17,12 @@ function Restricted({ message, href, label }: { message: string; href: string; l
     <main className="flex min-h-screen items-center justify-center bg-[var(--bg-primary)] px-4 py-8">
       <div className="max-w-[360px] text-center">
         <h1 className="!mb-2 !text-2xl">Access restricted</h1>
-        <p className="mb-6 text-sm text-[var(--text-muted)]">{message}</p>
+        <p
+          className="mb-6 text-sm"
+          style={{ color: "color-mix(in srgb, var(--text-muted) 55%, var(--text-primary))" }}
+        >
+          {message}
+        </p>
         <Link href={href} className="btn btn-primary">
           {label}
         </Link>

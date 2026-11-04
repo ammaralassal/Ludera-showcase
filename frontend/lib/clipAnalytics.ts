@@ -157,10 +157,15 @@ export function resetClipAnalyticsMemory(): void {
 // ─── Studio report ───────────────────────────────────────────────────────────
 
 export async function fetchStudioAnalytics(): Promise<StudioAnalytics> {
-  const res = await fetch(`${API_BASE}/developer/analytics`, {
-    headers: authHeaders(),
-    cache: "no-store",
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/developer/analytics`, {
+      headers: authHeaders(),
+      cache: "no-store",
+    });
+  } catch {
+    throw new Error("Can't reach the Ludera server. Check your connection and try again.");
+  }
   if (res.ok) return res.json() as Promise<StudioAnalytics>;
   if (res.status === 401) throw new NotSignedInError("Sign in to see your analytics.");
   if (res.status === 403) {
