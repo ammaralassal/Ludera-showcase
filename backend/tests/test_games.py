@@ -102,3 +102,20 @@ def test_pending_game_is_hidden_from_other_users(client, make_user, make_game):
     response = client.get(f"/games/{game.game_id}")
 
     assert response.status_code == 404
+
+def test_demo_url_must_be_a_web_link(client, make_user, auth_headers):
+    dev = make_user("aurora", developer=True)
+
+    def create(demo_url):
+        return client.post(
+            "/games/",
+            json={"title": "New Game", "platform": "Web", "genre": "Puzzle", "demo_url": demo_url},
+            headers=auth_headers(dev),
+        )
+
+    assert create("javascript:alert(1)").status_code == 422
+    assert create("/demos/neon-drift/index.html").status_code == 422
+    assert create("https://itch.io/embed-upload/123").json()["demo_url"] == (
+        "https://itch.io/embed-upload/123"
+    )
+    assert create("  ").json()["demo_url"] is None
