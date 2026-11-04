@@ -3,10 +3,11 @@
  *
  * Typed client for in-app notifications (backend/routers/notifications.py).
  *
- * Auth note: every call identifies the signed-in user via the `X-User-Id`
- * header, read from localStorage ("currentUserId"). Replace with a Bearer
- * token once authentication is implemented.
+ * Every call sends the signed-in user's JWT (`authHeaders()`); the backend
+ * takes the user from the token only, and answers 403 for another user's id.
  */
+
+import { authHeaders } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -76,7 +77,7 @@ export async function listNotifications(
   });
   if (options.unreadOnly) params.set("unread_only", "true");
   const res = await fetch(`${userUrl(userId)}?${params}`, {
-    headers: { "X-User-Id": userId },
+    headers: authHeaders(),
     cache: "no-store",
   });
   await check(res, "Failed to load notifications");
@@ -85,7 +86,7 @@ export async function listNotifications(
 
 export async function getUnreadCount(userId: string): Promise<number> {
   const res = await fetch(userUrl(userId, "/unread-count"), {
-    headers: { "X-User-Id": userId },
+    headers: authHeaders(),
     cache: "no-store",
   });
   await check(res, "Failed to load unread count");
@@ -93,13 +94,10 @@ export async function getUnreadCount(userId: string): Promise<number> {
   return body.unread_count;
 }
 
-export async function markNotificationRead(
-  userId: string,
-  notificationId: string,
-): Promise<AppNotification> {
+export async function markNotificationRead(notificationId: string): Promise<AppNotification> {
   const res = await fetch(
     `${API_BASE}/notifications/${encodeURIComponent(notificationId)}/read`,
-    { method: "POST", headers: { "X-User-Id": userId } },
+    { method: "POST", headers: authHeaders() },
   );
   await check(res, "Failed to mark notification as read");
   return res.json() as Promise<AppNotification>;
@@ -108,7 +106,7 @@ export async function markNotificationRead(
 export async function markAllNotificationsRead(userId: string): Promise<void> {
   const res = await fetch(userUrl(userId, "/read-all"), {
     method: "POST",
-    headers: { "X-User-Id": userId },
+    headers: authHeaders(),
   });
   await check(res, "Failed to mark notifications as read");
 }

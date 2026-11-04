@@ -33,13 +33,12 @@ export function announceNotificationsReceived() {
  * Navigation still happens if marking fails, so the click is never lost.
  */
 export async function openNotification(
-  userId: string,
   notification: AppNotification,
   navigate: (href: string) => void,
 ): Promise<void> {
   if (!notification.is_read) {
     try {
-      await markNotificationRead(userId, notification.notification_id);
+      await markNotificationRead(notification.notification_id);
       announceNotificationsChanged();
     } catch {
       // Non-fatal: the badge catches up on the next poll.

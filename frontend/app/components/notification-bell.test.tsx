@@ -12,6 +12,7 @@ import {
   type AppNotification,
 } from "../../lib/notificationsApi";
 import { toast } from "@/components/ui/toast";
+import { saveSession } from "@/lib/auth";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -63,6 +64,8 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe("NotificationBell", () => {
@@ -94,7 +97,7 @@ describe("NotificationBell", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Carol commented/ }));
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/post/p-1"));
-    expect(markNotificationRead).toHaveBeenCalledWith("u-bob", "n-2");
+    expect(markNotificationRead).toHaveBeenCalledWith("n-2");
   });
 
   it("'Mark all as read' sets the unread count to 0", async () => {
@@ -182,5 +185,30 @@ describe("NotificationBell", () => {
 
     expect(await screen.findByRole("button", { name: "Notifications, 5 unread" })).toBeTruthy();
     expect(toast.add).not.toHaveBeenCalled();
+  });
+
+  it("asks the API with the signed-in user's Bearer token", async () => {
+    // Use the real API client for the count, with a fake fetch underneath.
+    const actual = await vi.importActual<typeof import("../../lib/notificationsApi")>(
+      "../../lib/notificationsApi",
+    );
+    vi.mocked(getUnreadCount).mockImplementation(actual.getUnreadCount);
+    const fakeFetch = vi
+      .fn()
+      .mockResolvedValue({ ok: true, status: 200, json: async () => ({ unread_count: 2 }) });
+    vi.stubGlobal("fetch", fakeFetch);
+    saveSession({
+      access_token: "header.payload.signature",
+      token_type: "bearer",
+      expires_in: 3600,
+      user: { user_id: "u-bob", username: "bob", email: "b@test.dev", role: "player", roles: ["player"] },
+    });
+
+    render(<NotificationBell userId="u-bob" />);
+
+    expect(await screen.findByRole("button", { name: "Notifications, 2 unread" })).toBeTruthy();
+    const [url, init] = fakeFetch.mock.calls[0];
+    expect(url).toBe("http://localhost:8000/users/u-bob/notifications/unread-count");
+    expect(init.headers).toEqual({ Authorization: "Bearer header.payload.signature" });
   });
 });
