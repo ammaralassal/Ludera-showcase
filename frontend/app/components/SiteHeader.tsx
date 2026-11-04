@@ -95,8 +95,19 @@ export default function SiteHeader() {
           style={{ position: "relative" }}
           onMouseEnter={() => setDevOpen(true)}
           onMouseLeave={() => setDevOpen(false)}
+          onBlur={(e) => {
+            // Keyboard users: close once focus leaves the menu.
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDevOpen(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setDevOpen(false);
+          }}
         >
           <button
+            type="button"
+            aria-expanded={devOpen}
+            aria-haspopup="true"
+            onClick={() => setDevOpen(true)}
             style={{
               ...navLinkStyle,
               background: "none",
@@ -208,6 +219,28 @@ export default function SiteHeader() {
                   }}
                 >
                   Upload MP4 gameplay clips
+                </span>
+              </Link>
+              <Link
+                href="/developer/analytics"
+                style={{
+                  display: "block",
+                  padding: "8px 16px",
+                  fontSize: "0.85rem",
+                  color: "var(--text-primary)",
+                  textDecoration: "none",
+                }}
+              >
+                Analytics
+                <span
+                  style={{
+                    display: "block",
+                    fontSize: "0.75rem",
+                    color: "var(--text-muted)",
+                    marginTop: "2px",
+                  }}
+                >
+                  Views, likes and click-throughs
                 </span>
               </Link>
               <Link
