@@ -8,7 +8,8 @@ GET  /users/{user_id}/notifications/unread-count  Number for the header bell.
 POST /users/{user_id}/notifications/read-all      Mark all of them as read.
 POST /notifications/{notification_id}/read        Mark one as read.
 
-Every endpoint needs the signed-in user (X-User-Id). Asking for another user's
+Every endpoint needs the signed-in user (`Authorization: Bearer <token>`, 401
+otherwise), taken from the JWT only. Asking for another user's
 notifications, or marking one that isn't yours, is a 403.
 """
 
@@ -17,7 +18,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from db.deps import get_db, require_current_user
+from db.deps import get_current_user, get_db
 from models.comment import Comment
 from models.developer_profile import DeveloperProfile
 from models.notification import NOTIFICATION_TYPE_FOLLOW, Notification
@@ -137,7 +138,7 @@ def list_notifications(
     unread_only: bool = Query(False, description="Only unread notifications."),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     _require_self(user_id, user)
@@ -166,7 +167,7 @@ def list_notifications(
 )
 def unread_count(
     user_id: UUID,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     _require_self(user_id, user)
@@ -180,7 +181,7 @@ def unread_count(
 )
 def mark_all_read(
     user_id: UUID,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     _require_self(user_id, user)
@@ -198,7 +199,7 @@ def mark_all_read(
 )
 def mark_read(
     notification_id: UUID,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     notification = db.get(Notification, notification_id)
