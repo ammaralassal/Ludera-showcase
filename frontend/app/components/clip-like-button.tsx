@@ -38,7 +38,7 @@ export default function ClipLikeButton({ clipId, likeCount, liked }: ClipLikeBut
   }, [clipId, likeCount, liked]);
 
   async function toggle() {
-    if (pending) return;
+    if (pending || userId === undefined) return;
     if (!userId) {
       setPrompt("Sign in to like this clip. Pick an account in the header.");
       return;
@@ -80,10 +80,10 @@ export default function ClipLikeButton({ clipId, likeCount, liked }: ClipLikeBut
       <button
         type="button"
         onClick={() => void toggle()}
-        disabled={pending || userId === undefined}
+        aria-disabled={pending || userId === undefined}
         aria-pressed={isLiked}
         aria-label={`${action}, ${likesLabel(count)}`}
-        className={`btn btn-sm flex items-center gap-1.5 ${isLiked ? "btn-primary" : "btn-secondary"}`}
+        className={`btn btn-sm flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] aria-disabled:opacity-60 ${isLiked ? "btn-primary" : "btn-secondary"}`}
       >
         <svg
           width="14"

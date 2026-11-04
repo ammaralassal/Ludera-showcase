@@ -23,7 +23,7 @@ afterEach(() => {
 async function clickWhenReady(name: string) {
   await screen.findByRole("button", { name });
   await waitFor(() => {
-    expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("button", { name }).getAttribute("aria-disabled")).not.toBe("true");
   });
   fireEvent.click(screen.getByRole("button", { name }));
 }
