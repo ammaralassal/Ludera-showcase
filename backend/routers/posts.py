@@ -4,6 +4,7 @@
 Endpoints
 ---------
 GET    /posts/feed        Public, newest first. Optional ?developer_id= filter.
+GET    /posts/{post_id}   Public single post (notification links).
 POST   /posts             Create a post (Developer role).
 DELETE /posts/{post_id}   Delete one of your own posts.
 
@@ -86,6 +87,15 @@ def get_post_feed(
         .all()
     )
     return PostListResponse(items=_to_responses(db, posts), total=total)
+
+
+@router.get("/{post_id}", response_model=PostResponse, summary="Get one post")
+def get_post(post_id: UUID, db: Session = Depends(get_db)):
+    """Public single post, for links from notifications."""
+    post = db.get(Post, post_id)
+    if post is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found.")
+    return _to_responses(db, [post])[0]
 
 
 @router.post(

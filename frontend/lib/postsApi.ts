@@ -83,6 +83,16 @@ export async function fetchPostFeed(
   return data.items;
 }
 
+/** Fetch one post (the page a comment notification links to). Null on 404. */
+export async function getPost(postId: string): Promise<Post | null> {
+  const res = await fetch(`${API_BASE}/posts/${encodeURIComponent(postId)}`, {
+    cache: "no-store",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Failed to load post (${res.status})`);
+  return res.json() as Promise<Post>;
+}
+
 export async function createPost(
   input: PostCreateInput,
 ): Promise<Post> {

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { clearSession } from "@/lib/auth";
 import { useSession } from "@/lib/useSession";
+import NotificationBell from "./notification-bell";
 
 const navLinkStyle = {
   color: "var(--text-muted)",
@@ -328,6 +329,7 @@ export default function SiteHeader() {
         {/* Render nothing until localStorage has been read, to avoid a flash. */}
         {ready && user && (
           <>
+            <NotificationBell key={user.user_id} userId={user.user_id} />
             <span
               style={{ ...navLinkStyle, color: "var(--text-primary)" }}
               data-testid="header-username"

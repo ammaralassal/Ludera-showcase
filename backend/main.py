@@ -17,11 +17,11 @@ from db.migrations import run_migrations
 from core.security import require_jwt_secret
 
 # Import all models to register them with Base (order matters for FK resolution)
-from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, clip_watch, clip_like, clip_analytics  # noqa: F401
+from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, clip_watch, clip_like, clip_analytics, notification  # noqa: F401
 
 # Routers
 from routers import videos as videos_router
-from routers import profiles, users, games, homepage, follows, user_profiles, posts, comments, library
+from routers import profiles, users, games, homepage, follows, user_profiles, posts, comments, library, notifications
 from routers import auth as auth_router
 from routers import admin as admin_router
 from routers import watch as watch_router
@@ -115,4 +115,5 @@ app.include_router(follows.router)
 app.include_router(posts.router)
 app.include_router(comments.router)
 app.include_router(library.router)
+app.include_router(notifications.router)
 app.include_router(admin_router.router)
