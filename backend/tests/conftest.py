@@ -90,11 +90,14 @@ def make_user(db):
 
 @pytest.fixture
 def make_game(db):
-    def _make_game(developer, title="Test Game", approval_status="approved", platform="PC"):
+    def _make_game(
+        developer, title="Test Game", approval_status="approved", platform="PC", genre=None
+    ):
         game = Game(
             developer_id=developer.user_id,
             title=title,
             platform=platform,
+            genre=genre,
             status="in_development",
             approval_status=approval_status,
         )

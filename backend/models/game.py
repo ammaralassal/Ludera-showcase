@@ -13,6 +13,9 @@ class Game(Base):
     title = Column(String(100), nullable=False)
     description = Column(Text)
     platform = Column(String(30), nullable=False)
+    # One of schemas.game.Genre. Nullable only for games created before
+    # genres existed; new games must pick one.
+    genre = Column(String(20), nullable=True)
     demo_url = Column(Text)
     status = Column(String(20), nullable=False)
     approval_status = Column(String(20), nullable=False, server_default="pending_approval")

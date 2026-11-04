@@ -13,6 +13,7 @@ from models.game import Game
 from models.video_clip import VideoClip
 from models.user import User
 from models.developer_profile import DeveloperProfile
+from schemas.game import Genre
 from schemas.homepage import (
     ClipWithGame,
     DeveloperCard,
@@ -21,17 +22,6 @@ from schemas.homepage import (
 )
 
 router = APIRouter(tags=["homepage"])
-
-HARDCODED_CATEGORIES = [
-    "Action",
-    "RPG",
-    "Puzzle",
-    "Adventure",
-    "Platformer",
-    "Strategy",
-    "Simulation",
-    "Horror",
-]
 
 
 def _game_with_dev(game: Game, user: User, profile: DeveloperProfile | None, clip_count: int) -> GameWithDeveloper:
@@ -142,10 +132,14 @@ def get_homepage(db: Session = Depends(get_db)) -> HomepageResponse:
         for profile, user in dev_rows
     ]
 
-    # ── Categories ───────────────────────────────────────────────────────
-    platform_rows = db.query(Game.platform).distinct().all()
-    platforms = [r[0] for r in platform_rows]
-    categories = sorted(set(HARDCODED_CATEGORIES + platforms))
+    # ── Categories: genres that have at least one approved game ─────────
+    tagged = {
+        genre
+        for (genre,) in db.query(Game.genre)
+        .filter(Game.approval_status == "approved", Game.genre.isnot(None))
+        .distinct()
+    }
+    categories = [g.value for g in Genre if g.value in tagged]
 
     return HomepageResponse(
         hero_carousel=hero_carousel,
