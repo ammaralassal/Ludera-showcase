@@ -446,6 +446,7 @@ function FeedPageContent() {
                     clipId={item.data.id}
                     src={item.data.videoUrl}
                     controls
+                    aria-label={`Gameplay clip: ${item.data.gameTitle}`}
                     className="w-full rounded-lg aspect-video object-contain bg-black"
                   />
                   <div className="mt-3 flex items-center justify-between gap-4">
@@ -570,6 +571,7 @@ function FeedPageContent() {
                       clipId={item.data.id}
                       src={item.data.videoUrl}
                       controls
+                      aria-label={`Gameplay clip: ${item.data.gameTitle}`}
                       className="w-full rounded-lg aspect-video object-contain bg-black"
                     />
                     <div className="mt-2 flex items-center justify-between gap-2">
