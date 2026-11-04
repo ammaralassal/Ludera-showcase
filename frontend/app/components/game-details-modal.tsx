@@ -3,8 +3,12 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 
+import ClipGameLink from "./clip-game-link";
+import SaveGameButton from "./save-game-button";
+
 interface GameDetails {
   id: string;
+  gameId: string;
   gameTitle: string;
   developerName: string;
   developerUsername: string;
@@ -19,12 +23,14 @@ interface GameDetailsModalProps {
   game: GameDetails | null;
   isOpen: boolean;
   onClose: () => void;
+  currentUserId: string | null;
 }
 
 export default function GameDetailsModal({
   game,
   isOpen,
   onClose,
+  currentUserId,
 }: GameDetailsModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -113,7 +119,7 @@ export default function GameDetailsModal({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <h3 className="text-sm text-[var(--text-muted)] mb-1">Genre</h3>
-              <p>{game.genre}</p>
+              <p>{game.genre || "—"}</p>
             </div>
             <div>
               <h3 className="text-sm text-[var(--text-muted)] mb-1">Platform</h3>
@@ -144,9 +150,22 @@ export default function GameDetailsModal({
           </div>
 
           {/* Actions */}
-          <div className="flex gap-3 pt-2">
-            <button className="btn btn-primary flex-1">Play Demo</button>
-            <button className="btn btn-secondary flex-1">Add to Library</button>
+          <div className="flex gap-3 pt-2 items-start">
+            <ClipGameLink
+              clipId={game.id}
+              gameId={game.gameId}
+              source="modal"
+              className="btn btn-primary flex-1"
+              onClick={onClose}
+            >
+              View game page
+            </ClipGameLink>
+            <SaveGameButton
+              gameId={game.gameId}
+              currentUserId={currentUserId}
+              className="flex-1"
+              size="md"
+            />
           </div>
         </div>
       </div>

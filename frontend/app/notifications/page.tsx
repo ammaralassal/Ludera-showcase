@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui/toast";
 import {
@@ -15,14 +16,16 @@ import {
   NOTIFICATIONS_RECEIVED_EVENT,
   openNotification,
 } from "../components/notification-list";
+import { useSession } from "@/lib/useSession";
 
 const PAGE_SIZE = 20;
 
 /** Every notification for the signed-in user, newest first. */
 export default function NotificationsPage() {
   const router = useRouter();
-  // undefined until localStorage has been read (avoids a signed-out flash).
-  const [userId, setUserId] = useState<string | null | undefined>(undefined);
+  const { user, ready } = useSession();
+  // undefined until the session has been read (avoids a signed-out flash).
+  const userId = ready ? (user?.user_id ?? null) : undefined;
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [items, setItems] = useState<AppNotification[]>([]);
   const [total, setTotal] = useState(0);
@@ -31,10 +34,6 @@ export default function NotificationsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const requestSeq = useRef(0);
-
-  useEffect(() => {
-    setUserId(localStorage.getItem("currentUserId"));
-  }, []);
 
   const shownCount = useRef(0);
   useEffect(() => {
@@ -159,8 +158,11 @@ export default function NotificationsPage() {
       </div>
 
       {userId === null && (
-        <div className="card text-center text-sm text-[var(--text-muted)]">
-          Pick an account in the header to see your notifications.
+        <div className="card flex flex-col items-center gap-3 text-center text-sm text-[var(--text-muted)]">
+          Log in to see your notifications.
+          <Link href="/login?next=/notifications" className="btn btn-primary btn-sm">
+            Log in
+          </Link>
         </div>
       )}
 

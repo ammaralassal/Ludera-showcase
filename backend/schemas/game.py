@@ -1,14 +1,45 @@
-from pydantic import BaseModel
+from enum import Enum
+from urllib.parse import urlparse
+from pydantic import BaseModel, field_validator
 from uuid import UUID
 from datetime import datetime
+
+
+class Genre(str, Enum):
+    """Fixed genre list. The frontend mirrors it in lib/genres.ts."""
+
+    ACTION = "Action"
+    ADVENTURE = "Adventure"
+    RPG = "RPG"
+    HORROR = "Horror"
+    PUZZLE = "Puzzle"
+    STRATEGY = "Strategy"
+    SIMULATION = "Simulation"
+    PLATFORMER = "Platformer"
+    COZY = "Cozy"
+    RACING = "Racing"
+
 
 class GameCreate(BaseModel):
     title: str
     description: str | None = None
     platform: str
+    genre: Genre
     demo_url: str | None = None
     cover_image_url: str | None = None
     status: str = "in_development"
+
+    @field_validator("demo_url")
+    @classmethod
+    def demo_url_is_web_link(cls, value: str | None) -> str | None:
+        """The game page links to or embeds this URL, so only allow http(s)."""
+        if value is None or not value.strip():
+            return None
+        value = value.strip()
+        parsed = urlparse(value)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise ValueError("demo_url must be an http(s) URL")
+        return value
 
 class GameResponse(BaseModel):
     game_id: UUID
@@ -16,6 +47,7 @@ class GameResponse(BaseModel):
     title: str
     description: str | None
     platform: str
+    genre: str | None = None
     demo_url: str | None
     cover_image_url: str | None = None
     status: str
@@ -37,6 +69,7 @@ class GameSearchResult(BaseModel):
     title: str
     description: str | None
     platform: str
+    genre: str | None = None
     demo_url: str | None
     cover_image_url: str | None = None
     status: str

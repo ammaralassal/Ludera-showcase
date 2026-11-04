@@ -61,7 +61,7 @@ class FakeScorer:
         self.error = error
         self.calls = 0
 
-    def __call__(self, developers, games, catalog):
+    def __call__(self, developers, games, catalog, saved_games=None):
         self.calls += 1
         if self.error:
             raise self.error
@@ -230,7 +230,7 @@ def test_scores_are_cached_per_follow_set():
 def test_catalog_has_one_entry_per_game():
     seen = []
 
-    def scorer(developers, games, catalog):
+    def scorer(developers, games, catalog, saved_games=None):
         seen.extend(catalog)
         return JevResult({})
 
@@ -276,6 +276,146 @@ def test_ranking_reports_the_call_and_whether_it_was_cached():
     assert scorer.calls == 2
     assert first.jev.latency_ms == 250
     assert first.references == ["Glyph Quest", "Circuit Breaker"]
+
+
+def test_a_save_alone_ranks_that_game_and_names_it():
+    scorer = FakeScorer(error=JevUnavailable("down"))
+    viewer = Viewer({}, {}, saved_games={STARFALL: "Starfall Valley"})
+    ranking = recommend(POOL, viewer, scorer)
+
+    assert ranking.ranker == rec.RANKER_RULES
+    assert ranking.personalized
+    assert ids(ranking) == [
+        STARFALL_CLIP.clip_id,
+        GREENHOUSE_CLIP.clip_id,
+        CIRCUIT_CLIP.clip_id,
+        GLYPH_CLIP.clip_id,
+    ]
+    got = reasons(ranking)
+    assert got[STARFALL_CLIP.clip_id] == "Because you saved Starfall Valley"
+    assert got[GREENHOUSE_CLIP.clip_id] is None
+
+
+def test_a_follow_outranks_a_save_and_keeps_the_follow_label():
+    viewer = Viewer(
+        {},
+        {GLYPH: "Glyph Quest"},
+        saved_games={GLYPH: "Glyph Quest", STARFALL: "Starfall Valley"},
+    )
+    ranking = recommend(POOL, viewer, FakeScorer(error=JevUnavailable("down")))
+
+    assert ids(ranking)[:2] == [GLYPH_CLIP.clip_id, STARFALL_CLIP.clip_id]
+    got = reasons(ranking)
+    assert got[GLYPH_CLIP.clip_id] == "Because you follow Glyph Quest"
+    assert got[STARFALL_CLIP.clip_id] == "Because you saved Starfall Valley"
+
+
+def test_saved_games_reach_jev_and_the_save_label_wins():
+    seen = {}
+
+    def scorer(developers, games, catalog, saved_games=None):
+        seen["saved"] = saved_games
+        return JevResult(SCORES_A)
+
+    viewer = Viewer({}, {}, saved_games={STARFALL: "Starfall Valley"})
+    ranking = recommend(POOL, viewer, scorer)
+
+    assert seen["saved"] == ["Starfall Valley"]
+    assert ranking.ranker == rec.RANKER_JEV
+    assert reasons(ranking)[STARFALL_CLIP.clip_id] == "Because you saved Starfall Valley"
+
+
+def test_a_different_library_is_a_different_jev_call():
+    scorer = FakeScorer(SCORES_A)
+    recommend(POOL, Viewer({}, {}, {STARFALL: "Starfall Valley"}), scorer)
+    recommend(POOL, Viewer({}, {}, {STARFALL: "Starfall Valley"}), scorer)
+    assert scorer.calls == 1
+
+    recommend(POOL, Viewer({}, {}, {GLYPH: "Glyph Quest"}), scorer)
+    assert scorer.calls == 2
+
+
+def test_client_sends_saved_games(monkeypatch):
+    def fake_post(url, headers, json, timeout):
+        assert json["state"]["viewer"]["saved_games"] == ["Starfall Valley"]
+        assert "A save is not a follow" in json["questions"]["g0"]["instructions"]
+        return httpx.Response(
+            200,
+            json={
+                "answers": {
+                    "g0": {
+                        "type": "score",
+                        "score": 2.2,
+                        "probabilities": {"2": 1.0},
+                    },
+                    "similar_g0": {"type": "noul", "noul": 0.1},
+                }
+            },
+        )
+
+    monkeypatch.setattr(jev.httpx, "post", fake_post)
+    scores = jev.score_games(
+        [], [], CATALOG, api_key="k", saved_games=["Starfall Valley"]
+    ).scores
+    assert scores["some-uuid"].score == 2.2
+
+
+def test_likes_alone_put_that_clip_first():
+    viewer = Viewer(
+        {},
+        {},
+        liked_clips={GREENHOUSE_CLIP.clip_id: "Greenhouse"},
+        liked_games={GREENHOUSE: "Greenhouse"},
+    )
+    ranking = recommend(POOL, viewer, FakeScorer(SCORES_A))
+
+    assert ranking.ranker == rec.RANKER_JEV
+    assert ids(ranking)[0] == GREENHOUSE_CLIP.clip_id
+    assert reasons(ranking)[GREENHOUSE_CLIP.clip_id] == "Because you liked Greenhouse"
+    assert ranking.personalized
+
+
+def test_rules_fallback_puts_a_liked_clip_above_a_followed_game():
+    viewer = Viewer(
+        {},
+        {GLYPH: "Glyph Quest"},
+        liked_clips={GREENHOUSE_CLIP.clip_id: "Greenhouse"},
+        liked_games={GREENHOUSE: "Greenhouse"},
+    )
+    ranking = recommend(POOL, viewer, FakeScorer(error=JevUnavailable("down")))
+
+    assert ranking.ranker == rec.RANKER_RULES
+    assert ids(ranking)[:2] == [GREENHOUSE_CLIP.clip_id, GLYPH_CLIP.clip_id]
+    assert reasons(ranking)[GLYPH_CLIP.clip_id] == "Because you follow Glyph Quest"
+
+
+def test_another_clip_of_a_liked_game_ranks_under_the_liked_clip():
+    newer = clip(GREENHOUSE, DEV_EMBER, "Greenhouse", "ember_works", 0)
+    viewer = Viewer(
+        {},
+        {},
+        liked_clips={GREENHOUSE_CLIP.clip_id: "Greenhouse"},
+        liked_games={GREENHOUSE: "Greenhouse"},
+    )
+    ranking = recommend(
+        POOL + [newer], viewer, FakeScorer(error=JevUnavailable("down"))
+    )
+
+    assert ids(ranking)[:2] == [GREENHOUSE_CLIP.clip_id, newer.clip_id]
+    assert reasons(ranking)[newer.clip_id] == "Because you liked Greenhouse"
+
+
+def test_different_like_sets_do_not_share_a_jev_cache():
+    scorer = FakeScorer(SCORES_A)
+    recommend(POOL, VIEWER_A, scorer)
+    liked = Viewer(
+        VIEWER_A.followed_developers,
+        VIEWER_A.followed_games,
+        liked_games={GREENHOUSE: "Greenhouse"},
+    )
+    recommend(POOL, liked, scorer)
+
+    assert scorer.calls == 2
 
 
 def test_fallback_reports_why():

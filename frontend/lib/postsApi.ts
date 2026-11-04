@@ -2,11 +2,9 @@
  * postsApi.ts
  *
  * Typed client for the /posts FastAPI endpoints (backend/routers/posts.py).
- *
- * Auth note: creating and deleting posts identify the developer via the
- * `X-Developer-Id` header, the same demo-auth pattern as videosApi.ts.
- * Replace with a Bearer token once authentication is implemented.
  */
+
+import { authHeaders } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -96,14 +94,13 @@ export async function getPost(postId: string): Promise<Post | null> {
 }
 
 export async function createPost(
-  developerId: string,
   input: PostCreateInput,
 ): Promise<Post> {
   const res = await fetch(`${API_BASE}/posts`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-Developer-Id": developerId,
+      ...authHeaders(),
     },
     body: JSON.stringify(input),
   });
@@ -131,12 +128,11 @@ export async function createPost(
 }
 
 export async function deletePost(
-  developerId: string,
   postId: string,
 ): Promise<void> {
   const res = await fetch(`${API_BASE}/posts/${encodeURIComponent(postId)}`, {
     method: "DELETE",
-    headers: { "X-Developer-Id": developerId },
+    headers: authHeaders(),
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);

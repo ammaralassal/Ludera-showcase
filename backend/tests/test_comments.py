@@ -18,8 +18,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from core.security import create_access_token
 from db.base import Base
 from db.deps import get_db
+from models.clip_watch import ClipWatchEvent
+from models.clip_like import ClipLike
 from models.comment import Comment
 from models.developer_profile import DeveloperProfile
 from models.game import Game
@@ -46,6 +49,8 @@ def ctx():
         DeveloperProfile.__table__,
         Game.__table__,
         VideoClip.__table__,
+        ClipWatchEvent.__table__,
+        ClipLike.__table__,
         Post.__table__,
         Comment.__table__,
         # A new comment notifies the clip/post owner.
@@ -111,7 +116,7 @@ def ctx():
 
 
 def _as(user_id):
-    return {"X-User-Id": user_id}
+    return {"Authorization": f"Bearer {create_access_token(user_id, role='player')}"}
 
 
 TARGETS = [("videos", "clip"), ("posts", "post")]

@@ -26,6 +26,8 @@ class VideoClipResponse(BaseModel):
     status: str
     rejection_reason: str | None = None
     uploaded_at: datetime
+    like_count: int = 0
+    liked: bool = False
 
     class Config:
         from_attributes = True
@@ -42,6 +44,8 @@ class FeedClipResponse(VideoClipResponse):
     """Public feed clip, with optional personalization fields."""
 
     developer_username: str | None = None
+    # Genre of the clip's game; None for games created before genres existed
+    genre: str | None = None
     recommendation_reason: str | None = None
     comments_count: int = 0
 
@@ -49,9 +53,10 @@ class FeedClipResponse(VideoClipResponse):
 class FeedListResponse(BaseModel):
     """Public discovery feed.
 
-    ``ranker`` is ``jev``, ``rules`` or ``recency`` (see
-    services/recommendations.py). ``personalized`` is true when at least one
-    clip carries a ``recommendation_reason``.
+    ``ranker`` is ``jev``, ``rules``, ``watch``, or ``recency``. ``watch`` is
+    recent watch volume on the public feed. The others are the personalized
+    rankers in services/recommendations.py. ``personalized`` is true when at
+    least one clip carries a ``recommendation_reason``.
     """
 
     items: list[FeedClipResponse]
@@ -81,7 +86,7 @@ class TraceGame(BaseModel):
     followed: bool
     rank: int  # 1-based position in this feed
     baseline_rank: int  # 1-based position in the newest-first feed
-    bucket: str  # followed_game | followed_studio | similar | other
+    bucket: str  # followed_game | saved | followed_studio | similar | other
     reason: str | None = None
     score: float | None = None  # 0–4
     level: int | None = None

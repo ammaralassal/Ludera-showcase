@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSession } from "../../lib/useSession";
 import { getFollowers, type FollowUser } from "../../lib/followsApi";
 
 export default function FollowersPage() {
@@ -9,24 +10,19 @@ export default function FollowersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // TODO: Replace with actual authentication
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-
-  useEffect(() => {
-    // In production, this would come from auth context
-    const userId = localStorage.getItem("currentUserId");
-    setCurrentUserId(userId);
-  }, []);
+  const { user, ready } = useSession();
+  const currentUserId = user?.user_id ?? null;
 
   useEffect(() => {
     async function fetchFollowers() {
+      if (!ready) return;
       if (!currentUserId) {
         setLoading(false);
         return;
       }
 
       try {
-        const data = await getFollowers(currentUserId);
+        const data = await getFollowers();
         setFollowers(data);
       } catch (err) {
         setError(
@@ -38,7 +34,7 @@ export default function FollowersPage() {
     }
 
     fetchFollowers();
-  }, [currentUserId]);
+  }, [currentUserId, ready]);
 
   if (loading) {
     return (
@@ -54,8 +50,8 @@ export default function FollowersPage() {
         <p className="text-[var(--text-muted)]">
           Please log in to view your followers
         </p>
-        <Link href="/" className="btn btn-primary">
-          Go Home
+        <Link href="/login?next=/followers" className="btn btn-primary">
+          Log in
         </Link>
       </div>
     );

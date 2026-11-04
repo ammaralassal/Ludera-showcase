@@ -8,20 +8,18 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from core.security import create_access_token
 from models.notification import Notification
 from models.post import Post
 
 
 def signed_in(user):
-    """Comments and notifications identify the signed-in user by X-User-Id."""
-    return {"X-User-Id": str(user.user_id)}
+    """Act as `user`: a real token in a Bearer header (see conftest.auth_headers)."""
+    return {"Authorization": f"Bearer {create_access_token(user.user_id, role='player')}"}
 
 
 def follow(client, follower, target):
-    return client.post(
-        f"/follows/users/{target.user_id}",
-        params={"current_user_id": str(follower.user_id)},
-    )
+    return client.post(f"/follows/users/{target.user_id}", headers=signed_in(follower))
 
 
 def notifications_of(client, user, **params):
@@ -106,7 +104,7 @@ def test_following_again_does_not_duplicate_the_notification(client, make_user):
 
     follow(client, alice, bob)
     follow(client, alice, bob)  # already following: no-op
-    client.delete(f"/follows/users/{bob.user_id}", params={"current_user_id": str(alice.user_id)})
+    client.delete(f"/follows/users/{bob.user_id}", headers=signed_in(alice))
     follow(client, alice, bob)  # unfollow + follow again
 
     assert notifications_of(client, bob)["total"] == 1
@@ -302,7 +300,15 @@ def test_signed_in_user_only_sees_their_own_notifications(client, make_user):
     assert items[0]["link"] == "/user/alice"
 
 
-@pytest.mark.parametrize("headers", [{}, {"X-User-Id": "not-a-uuid"}, {"X-User-Id": str(uuid.uuid4())}])
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"Authorization": "Bearer not-a-token"},
+        # The old pre-JWT header is no longer trusted.
+        {"X-User-Id": str(uuid.uuid4())},
+    ],
+)
 def test_notifications_require_sign_in(client, make_user, headers):
     bob = make_user("bob")
 

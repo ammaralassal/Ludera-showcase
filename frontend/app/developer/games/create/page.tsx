@@ -3,16 +3,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createGame, type Game } from "../../../../lib/gamesApi";
+import { GENRES, parseGenre } from "../../../../lib/genres";
+import { useSession } from "../../../../lib/useSession";
 
 const PLATFORMS = ["PC", "Console", "Mobile", "Web", "Multi-platform"];
 
 export default function CreateGamePage() {
+  const { user } = useSession();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [submittedGame, setSubmittedGame] = useState<Game | null>(null);
   const [formData, setFormData] = useState({
     title: "",
     platform: "",
+    genre: "",
     description: "",
     demo_url: "",
     cover_image_url: "",
@@ -31,17 +35,24 @@ export default function CreateGamePage() {
     setError("");
     setIsSubmitting(true);
 
-    const developerId = localStorage.getItem("developer_id");
-    if (!developerId) {
-      setError("No developer account found. Please create an account first.");
+    if (!user) {
+      setError("Please log in with your developer account first.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    const genre = parseGenre(formData.genre);
+    if (!genre) {
+      setError("Pick a genre for your game.");
       setIsSubmitting(false);
       return;
     }
 
     try {
-      const game = await createGame(developerId, {
+      const game = await createGame({
         title: formData.title,
         platform: formData.platform,
+        genre,
         description: formData.description || undefined,
         demo_url: formData.demo_url || undefined,
         cover_image_url: formData.cover_image_url || undefined,
@@ -58,7 +69,7 @@ export default function CreateGamePage() {
 
   // Success state — game is now pending approval
   if (submittedGame) {
-    const devUsername = localStorage.getItem("developer_username") ?? "";
+    const devUsername = user?.username ?? "";
     return (
       <div className="min-h-screen flex items-center justify-center p-8">
         <div className="w-full max-w-lg text-center">
@@ -98,7 +109,9 @@ export default function CreateGamePage() {
           >
             <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: "4px" }}>Game</div>
             <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>{submittedGame.title}</div>
-            <div style={{ fontSize: "0.8125rem", color: "var(--text-muted)", marginTop: "4px" }}>{submittedGame.platform}</div>
+            <div style={{ fontSize: "0.8125rem", color: "var(--text-muted)", marginTop: "4px" }}>
+              {[submittedGame.platform, submittedGame.genre].filter(Boolean).join(" · ")}
+            </div>
             <div style={{ marginTop: "12px", display: "flex", alignItems: "center", gap: "6px" }}>
               <span style={{
                 padding: "2px 10px",
@@ -185,6 +198,28 @@ export default function CreateGamePage() {
           </div>
 
           <div>
+            <label htmlFor="genre">
+              Genre <span className="text-red-400">*</span>
+            </label>
+            <select
+              id="genre"
+              name="genre"
+              required
+              value={formData.genre}
+              onChange={handleChange}
+            >
+              <option value="" disabled>
+                Select a genre
+              </option>
+              {GENRES.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
             <label htmlFor="description">Description</label>
             <textarea
               id="description"
@@ -208,8 +243,12 @@ export default function CreateGamePage() {
               type="url"
               value={formData.demo_url}
               onChange={handleChange}
-              placeholder="https://example.com/demo"
+              placeholder="https://itch.io/embed-upload/1234567"
             />
+            <span className="text-xs text-[var(--text-muted)] mt-1 block">
+              An itch.io HTML5 embed or a hosted <code>.html</code> build plays right on
+              your game page. Steam and itch.io store pages open in a new tab.
+            </span>
           </div>
 
           <div>

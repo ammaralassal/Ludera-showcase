@@ -32,7 +32,7 @@ describe("followsApi", () => {
       })
     );
 
-    await expect(followUser("user-1", "user-1")).rejects.toThrow(
+    await expect(followUser("user-1")).rejects.toThrow(
       "Cannot follow yourself"
     );
   });

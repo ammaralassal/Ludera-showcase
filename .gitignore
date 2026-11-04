@@ -54,6 +54,12 @@ dist/
 build/
 .next/
 
+# Playwright end-to-end test output (frontend/e2e)
+frontend/test-results/
+frontend/playwright-report/
+frontend/e2e-screenshots/
+frontend/e2e-publish/
+
 # TypeScript incremental build cache
 *.tsbuildinfo
 

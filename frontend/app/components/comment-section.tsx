@@ -12,6 +12,7 @@ import {
   type CommentTarget,
 } from "../../lib/commentsApi";
 import { formatRelativeTime } from "../../lib/postsApi";
+import { getSessionUser } from "../../lib/auth";
 
 const PAGE_SIZE = 20;
 
@@ -19,7 +20,7 @@ const PAGE_SIZE = 20;
 function useCurrentUserId(): string | null | undefined {
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
   useEffect(() => {
-    setUserId(localStorage.getItem("currentUserId"));
+    setUserId(getSessionUser()?.user_id ?? null);
   }, []);
   return userId;
 }
@@ -123,7 +124,7 @@ export function CommentThread({ target, compact = false, onCountChange }: Commen
     setPosting(true);
     setFormError(null);
     try {
-      const comment = await createComment({ kind, id }, userId, text);
+      const comment = await createComment({ kind, id }, text);
       setItems((prev) => {
         if (order === "newest") return [comment, ...prev];
         // Oldest-first: it belongs at the end, which is on screen only once
@@ -150,7 +151,7 @@ export function CommentThread({ target, compact = false, onCountChange }: Commen
     if (!confirm("Delete this comment?")) return;
     setDeletingId(commentId);
     try {
-      await deleteComment(userId, commentId);
+      await deleteComment(commentId);
       setItems((prev) => prev.filter((c) => c.comment_id !== commentId));
       updateTotal(Math.max(0, total - 1));
     } catch (err) {
@@ -183,7 +184,7 @@ export function CommentThread({ target, compact = false, onCountChange }: Commen
       {/* Composer */}
       {userId === null && (
         <p className="m-0 text-[var(--text-muted)]">
-          Pick an account in the header to join the conversation.
+          Log in to join the conversation.
         </p>
       )}
       {userId && (

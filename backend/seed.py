@@ -18,6 +18,12 @@ from models.developer_profile import DeveloperProfile
 from models.follows import UserFollowsGame, UserFollowsUser
 from models.game import Game
 from models.video_clip import VideoClip
+from core.security import hash_password
+
+# Demo password for every seed account (listed in README.md). Local/dev only.
+SEED_PASSWORD = "ludera123"
+# What older versions of this file stored, unhashed, as the password.
+_LEGACY_SEED_PASSWORD = "seed"
 
 PLAYER_ROLE_ID = 1
 DEVELOPER_ROLE_ID = 2
@@ -29,7 +35,6 @@ ADMIN_ROLE_ID = 3
 _DEMO_VIEWER = {
     "username": "demo_player",
     "email": "player@ludera.dev",
-    "password_hash": "seed",
 }
 _DEMO_VIEWER_FOLLOWS_DEVELOPER = "neon_games"
 _DEMO_VIEWER_FOLLOWS_GAME = "Glyph Quest"
@@ -38,7 +43,6 @@ _ADMIN_USERNAME = "ludera_admin"
 _ADMIN_USER = {
     "username": _ADMIN_USERNAME,
     "email": "admin@ludera.dev",
-    "password_hash": "seed",
 }
 
 # ── Seed constants ───────────────────────────────────────────────────────────
@@ -46,10 +50,10 @@ _ADMIN_USER = {
 _SENTINEL_USERNAME = "aurora_studio"  # If this user exists, skip seeding
 
 _USERS = [
-    {"username": "aurora_studio", "email": "aurora@ludera.dev", "password_hash": "seed"},
-    {"username": "pixel_forge", "email": "pixel@ludera.dev", "password_hash": "seed"},
-    {"username": "neon_games", "email": "neon@ludera.dev", "password_hash": "seed"},
-    {"username": "ember_works", "email": "ember@ludera.dev", "password_hash": "seed"},
+    {"username": "aurora_studio", "email": "aurora@ludera.dev"},
+    {"username": "pixel_forge", "email": "pixel@ludera.dev"},
+    {"username": "neon_games", "email": "neon@ludera.dev"},
+    {"username": "ember_works", "email": "ember@ludera.dev"},
 ]
 
 _PROFILES = [
@@ -81,18 +85,28 @@ _PROFILES = [
 
 _GAMES = [
     # dev 0 – aurora_studio
-    {"title": "Starfall Valley", "description": "Explore a mystical valley filled with ancient ruins and celestial puzzles.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/starfall", "cover_image_url": "https://picsum.photos/seed/starfall-valley/600/900"},
-    {"title": "Tide Keeper", "description": "A coastal survival adventure where you protect a lighthouse from rising seas.", "platform": "PC", "status": "released", "demo_url": "https://ludera.dev/demo/tidekeeper", "cover_image_url": "https://picsum.photos/seed/tide-keeper/600/900"},
+    {"title": "Starfall Valley", "genre": "Adventure", "description": "Explore a mystical valley filled with ancient ruins and celestial puzzles.", "platform": "PC", "status": "early_access", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/starfall-valley/600/900"},
+    {"title": "Tide Keeper", "genre": "Strategy", "description": "A coastal survival adventure where you protect a lighthouse from rising seas.", "platform": "PC", "status": "released", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/tide-keeper/600/900"},
     # dev 1 – pixel_forge
-    {"title": "Chrono Blade", "description": "Fast-paced action RPG with time-manipulation mechanics.", "platform": "PC", "status": "in_development", "demo_url": "https://ludera.dev/demo/chronoblade", "cover_image_url": "https://picsum.photos/seed/chrono-blade/600/900"},
-    {"title": "Neon Drift", "description": "Retro racing through procedurally generated cyberpunk cities.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/neondrift", "cover_image_url": "https://picsum.photos/seed/neon-drift/600/900"},
+    {"title": "Chrono Blade", "genre": "RPG", "description": "Fast-paced action RPG with time-manipulation mechanics.", "platform": "PC", "status": "in_development", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/chrono-blade/600/900"},
+    {"title": "Neon Drift", "genre": "Racing", "description": "Retro racing through procedurally generated cyberpunk cities.", "platform": "PC", "status": "early_access", "demo_url": "/demos/neon-drift/index.html", "cover_image_url": "https://picsum.photos/seed/neon-drift/600/900"},
     # dev 2 – neon_games
-    {"title": "Circuit Breaker", "description": "Hack your way through a rogue AI's security grid in this puzzle-strategy hybrid.", "platform": "PC", "status": "released", "demo_url": "https://ludera.dev/demo/circuitbreaker", "cover_image_url": "https://picsum.photos/seed/circuit-breaker/600/900"},
-    {"title": "Glyph Quest", "description": "Decipher ancient glyphs to unlock magical powers in a top-down adventure.", "platform": "Web", "status": "in_development", "demo_url": "https://ludera.dev/demo/glyphquest", "cover_image_url": "https://picsum.photos/seed/glyph-quest/600/900"},
+    {"title": "Circuit Breaker", "genre": "Puzzle", "description": "Hack your way through a rogue AI's security grid in this puzzle-strategy hybrid.", "platform": "PC", "status": "released", "demo_url": "/demos/circuit-breaker/index.html", "cover_image_url": "https://picsum.photos/seed/circuit-breaker/600/900"},
+    {"title": "Glyph Quest", "genre": "Adventure", "description": "Decipher ancient glyphs to unlock magical powers in a top-down adventure.", "platform": "Web", "status": "in_development", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/glyph-quest/600/900"},
     # dev 3 – ember_works
-    {"title": "Hollow Signal", "description": "Investigate strange radio signals in an abandoned space station. Psychological horror.", "platform": "PC", "status": "early_access", "demo_url": "https://ludera.dev/demo/hollowsignal", "cover_image_url": "https://picsum.photos/seed/hollow-signal/600/900"},
-    {"title": "Greenhouse", "description": "Cozy simulation — grow exotic plants and build the ultimate botanical garden.", "platform": "Web", "status": "released", "demo_url": "https://ludera.dev/demo/greenhouse", "cover_image_url": "https://picsum.photos/seed/greenhouse/600/900"},
+    {"title": "Hollow Signal", "genre": "Horror", "description": "Investigate strange radio signals in an abandoned space station. Psychological horror.", "platform": "PC", "status": "early_access", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/hollow-signal/600/900"},
+    {"title": "Greenhouse", "genre": "Cozy", "description": "Cozy simulation — grow exotic plants and build the ultimate botanical garden.", "platform": "Web", "status": "released", "demo_url": None, "cover_image_url": "https://picsum.photos/seed/greenhouse/600/900"},
 ]
+
+# Also used by db/migrations.py to backfill genres on DBs seeded before
+# games had a genre column.
+SEED_GAME_GENRES = {game["title"]: game["genre"] for game in _GAMES}
+
+# Two seed games ship a playable web build (frontend/public/demos/, embedded on
+# the game page); the rest have no demo rather than a dead placeholder link.
+# db/migrations.py uses this to replace the old https://ludera.dev/demo/...
+# placeholders on DBs seeded before.
+SEED_DEMO_URLS = {game["title"]: game["demo_url"] for game in _GAMES}
 
 # Public test videos (same ones used elsewhere in the codebase)
 _TEST_VIDEOS = [
@@ -122,6 +136,24 @@ _CLIP_TITLES = [
 ]
 
 
+def upgrade_legacy_seed_passwords(db: Session) -> None:
+    """Give seed accounts from older local databases the documented password.
+
+    Older seeds stored the literal string "seed". Run this before the generic
+    password-hashing migration so those accounts end up with SEED_PASSWORD
+    (like freshly seeded ones) instead of a hash of "seed".
+    """
+    usernames = [_ADMIN_USERNAME, _DEMO_VIEWER["username"]] + [u["username"] for u in _USERS]
+    users = (
+        db.query(User)
+        .filter(User.username.in_(usernames), User.password_hash == _LEGACY_SEED_PASSWORD)
+        .all()
+    )
+    for user in users:
+        user.password_hash = hash_password(SEED_PASSWORD)
+    db.commit()
+
+
 def seed_admin_user(db: Session) -> uuid.UUID:
     """Ensure a demo admin account exists and return its UUID.
 
@@ -130,7 +162,11 @@ def seed_admin_user(db: Session) -> uuid.UUID:
     """
     admin = db.query(User).filter(User.username == _ADMIN_USERNAME).first()
     if admin is None:
-        admin = User(user_id=uuid.uuid4(), **_ADMIN_USER)
+        admin = User(
+            user_id=uuid.uuid4(),
+            password_hash=hash_password(SEED_PASSWORD),
+            **_ADMIN_USER,
+        )
         db.add(admin)
         db.flush()
 
@@ -162,7 +198,7 @@ def seed_demo_viewer(db: Session) -> uuid.UUID | None:
 
     viewer = db.query(User).filter(User.username == _DEMO_VIEWER["username"]).first()
     if viewer is None:
-        viewer = User(user_id=uuid.uuid4(), **_DEMO_VIEWER)
+        viewer = User(user_id=uuid.uuid4(), password_hash=hash_password(SEED_PASSWORD), **_DEMO_VIEWER)
         db.add(viewer)
         db.flush()
         db.add(UserRole(user_id=viewer.user_id, role_id=PLAYER_ROLE_ID))
@@ -188,7 +224,7 @@ def seed_homepage_data(db: Session) -> None:
     for udata in _USERS:
         uid = uuid.uuid4()
         user_ids.append(uid)
-        db.add(User(user_id=uid, **udata))
+        db.add(User(user_id=uid, password_hash=hash_password(SEED_PASSWORD), **udata))
 
     db.flush()
 

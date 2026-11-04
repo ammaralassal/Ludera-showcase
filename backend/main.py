@@ -14,17 +14,21 @@ from db.database import SessionLocal, engine
 from db.base import Base
 from db.deps import get_db
 from db.migrations import run_migrations
+from core.security import require_jwt_secret
 
 # Import all models to register them with Base (order matters for FK resolution)
-from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, notification  # noqa: F401
+from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, notification, clip_watch, clip_like, clip_analytics  # noqa: F401
 
 # Routers
 from routers import videos as videos_router
-from routers import profiles, users, games, homepage, follows, user_profiles, posts, comments, notifications
+from routers import profiles, users, games, homepage, follows, user_profiles, posts, comments, library, notifications
+from routers import auth as auth_router
 from routers import admin as admin_router
+from routers import watch as watch_router
+from routers import likes as likes_router
+from routers import analytics as analytics_router
 
-from seed import seed_admin_user, seed_demo_viewer, seed_homepage_data
-import logging
+from seed import seed_admin_user, seed_demo_viewer, seed_homepage_data, upgrade_legacy_seed_passwords
 
 def seed_roles(db: Session):
     """Seed default roles if they don't exist."""
@@ -42,22 +46,17 @@ def seed_roles(db: Session):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: create tables and seed data
+    # Startup: fail fast if login tokens can't be signed, then create tables and seed data
+    require_jwt_secret()
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
+        upgrade_legacy_seed_passwords(db)
         run_migrations(db)
         seed_roles(db)
-        admin_id = seed_admin_user(db)
+        seed_admin_user(db)
         seed_homepage_data(db)
-        viewer_id = seed_demo_viewer(db)
-        logging.getLogger("uvicorn").info(
-            "Seed admin UUID (paste into /admin/moderation): %s", admin_id
-        )
-        logging.getLogger("uvicorn").info(
-            "Demo viewer UUID (set localStorage currentUserId for a personalized /feed): %s",
-            viewer_id,
-        )
+        seed_demo_viewer(db)
     finally:
         db.close()
     yield
@@ -81,6 +80,9 @@ app.add_middleware(
 )
 
 app.include_router(videos_router.router)
+app.include_router(watch_router.router)
+app.include_router(likes_router.router)
+app.include_router(analytics_router.router)
 
 
 @app.get("/")
@@ -103,6 +105,7 @@ def db_health(db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail=f"DB error: {e}")
 
 # Include routers
+app.include_router(auth_router.router)
 app.include_router(profiles.router)
 app.include_router(user_profiles.router)
 app.include_router(users.router)
@@ -111,5 +114,6 @@ app.include_router(homepage.router)
 app.include_router(follows.router)
 app.include_router(posts.router)
 app.include_router(comments.router)
+app.include_router(library.router)
 app.include_router(notifications.router)
 app.include_router(admin_router.router)

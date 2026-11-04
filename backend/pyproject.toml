@@ -16,6 +16,8 @@ dependencies = [
     # Video duration probing (wraps system ffprobe)
     "ffmpeg-python>=0.2.0",
     "httpx>=0.28.1",
+    "passlib[argon2]>=1.7.4",
+    "pyjwt>=2.9.0",
 ]
 
 [project.scripts]
@@ -31,3 +33,7 @@ dev = [
 # backend/ has an __init__.py, so put it on sys.path for `services.*` imports.
 pythonpath = ["."]
 testpaths = ["tests"]
+filterwarnings = [
+    # passlib reads argon2.__version__; harmless notice from the library itself.
+    "ignore:Accessing argon2.__version__ is deprecated:DeprecationWarning",
+]

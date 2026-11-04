@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- Circuit Breaker demo: a tiny lights-out puzzle served from /demos/ for the
+     seed data. Self-contained (no network, no storage) so it runs in the
+     sandboxed iframe on the game page, in the browser and in Electron. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit Breaker - Demo</title>
+<style>
+  :root { --bg: #07070d; --grid: #12121f; --off: #1c1c30; --on: #00e5ff; --glow: rgba(0,229,255,.55); --text: #d7d7ea; --muted: #7a7a99; --win: #7cff6b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  body { display: grid; place-items: center; overflow: hidden; }
+  main { display: flex; flex-direction: column; align-items: center; gap: 2.2vmin; }
+  h1 { margin: 0; font-size: 4.2vmin; letter-spacing: .3em; color: var(--on); text-shadow: 0 0 2vmin var(--glow); }
+  p { margin: 0; font-size: 2.4vmin; color: var(--muted); text-align: center; }
+  #grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.4vmin; padding: 1.8vmin; background: var(--grid); border-radius: 1.6vmin; border: 1px solid #25253d; }
+  .node { width: 10vmin; height: 10vmin; border: 0; border-radius: 1.2vmin; background: var(--off); cursor: pointer; transition: background .12s, box-shadow .12s, transform .08s; }
+  .node:active { transform: scale(.94); }
+  .node:focus-visible { outline: .4vmin solid #fff; outline-offset: .3vmin; }
+  .node.on { background: var(--on); box-shadow: 0 0 2.2vmin var(--glow); }
+  #status { font-size: 2.8vmin; min-height: 3.4vmin; }
+  #status.win { color: var(--win); text-shadow: 0 0 1.6vmin rgba(124,255,107,.6); }
+  button.reset { font: inherit; font-size: 2.4vmin; padding: 1vmin 2.6vmin; border-radius: 1vmin; border: 1px solid var(--on); background: transparent; color: var(--on); cursor: pointer; }
+  button.reset:hover { background: rgba(0,229,255,.12); }
+</style>
+</head>
+<body>
+<main>
+  <h1>CIRCUIT BREAKER</h1>
+  <p>Shut down the AI's security grid. Each node toggles itself and its neighbours.<br>Turn every node off. Click a node, or use the arrow keys and Space.</p>
+  <div id="grid" role="grid" aria-label="Security grid"></div>
+  <div id="status" aria-live="polite"></div>
+  <button class="reset" id="reset" type="button">New grid</button>
+</main>
+<script>
+  const SIZE = 5;
+  const grid = document.getElementById("grid");
+  const status = document.getElementById("status");
+  let cells = [];
+  let moves = 0;
+  let solved = false;
+
+  function toggleAround(i) {
+    const r = Math.floor(i / SIZE), c = i % SIZE;
+    for (const [dr, dc] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < SIZE && cc >= 0 && cc < SIZE) cells[rr * SIZE + cc] = !cells[rr * SIZE + cc];
+    }
+  }
+
+  function render() {
+    grid.querySelectorAll(".node").forEach((el, i) => {
+      el.classList.toggle("on", cells[i]);
+      el.setAttribute("aria-pressed", String(cells[i]));
+    });
+    const lit = cells.filter(Boolean).length;
+    status.className = solved ? "win" : "";
+    status.textContent = solved ? `Grid breached in ${moves} moves!` : `Active nodes: ${lit} · Moves: ${moves}`;
+  }
+
+  // Start from a solved grid and press random nodes, so every puzzle is solvable.
+  function newGrid() {
+    cells = Array(SIZE * SIZE).fill(false);
+    const presses = 6 + Math.floor(Math.random() * 5);
+    for (let n = 0; n < presses; n++) toggleAround(Math.floor(Math.random() * cells.length));
+    if (!cells.some(Boolean)) toggleAround(12);
+    moves = 0;
+    solved = false;
+    render();
+  }
+
+  for (let i = 0; i < SIZE * SIZE; i++) {
+    const node = document.createElement("button");
+    node.type = "button";
+    node.className = "node";
+    node.setAttribute("aria-label", `Node ${Math.floor(i / SIZE) + 1}, ${(i % SIZE) + 1}`);
+    node.addEventListener("click", () => {
+      if (solved) return;
+      toggleAround(i);
+      moves++;
+      solved = !cells.some(Boolean);
+      render();
+    });
+    grid.appendChild(node);
+  }
+
+  // Arrow keys move between nodes; Space/Enter press the focused node (native
+  // button behaviour). Game keys never scroll the page around the demo.
+  const GAME_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "];
+  const nodes = () => [...grid.querySelectorAll(".node")];
+  document.addEventListener("keydown", (e) => {
+    if (!GAME_KEYS.includes(e.key)) return;
+    // A focused button presses itself on Space; only swallow it elsewhere
+    if (e.key === " " && document.activeElement instanceof HTMLButtonElement) return;
+    e.preventDefault();
+    if (e.key === " ") return;
+    const all = nodes();
+    const current = all.indexOf(document.activeElement);
+    if (current < 0) { all[12].focus(); return; }
+    const r = Math.floor(current / SIZE), c = current % SIZE;
+    const [dr, dc] = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    const rr = Math.min(SIZE - 1, Math.max(0, r + dr)), cc = Math.min(SIZE - 1, Math.max(0, c + dc));
+    all[rr * SIZE + cc].focus();
+  });
+
+  document.getElementById("reset").addEventListener("click", newGrid);
+  newGrid();
+</script>
+</body>
+</html>

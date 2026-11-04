@@ -10,8 +10,9 @@
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "electron": "electron .",
-    "build:desktop": "next build && node scripts/prepare-desktop.js",
+    "build:desktop": "node scripts/check-api-url.js && next build && node scripts/prepare-desktop.js",
     "dist:mac": "pnpm run build:desktop && electron-builder --mac",
     "dist:win": "pnpm run build:desktop && electron-builder --win",
     "dist:dir": "pnpm run build:desktop && electron-builder --dir",
@@ -28,6 +29,7 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.0.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -61,6 +63,7 @@
     },
     "files": [
       "electron/**/*",
+      "!electron/**/*.test.js",
       "build/icon.png",
       "package.json",
       "!**/node_modules/**"

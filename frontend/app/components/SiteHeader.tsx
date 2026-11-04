@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import AccountSwitcher from "./AccountSwitcher";
 import NotificationBell from "./notification-bell";
+
+import { clearSession } from "@/lib/auth";
+import { useSession } from "@/lib/useSession";
 
 const navLinkStyle = {
   color: "var(--text-muted)",
@@ -16,28 +18,20 @@ const navLinkStyle = {
 export default function SiteHeader() {
   const [devOpen, setDevOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [devUsername, setDevUsername] = useState<string | null>(null);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const signedIn = !!currentUserId;
+  const { user, ready } = useSession();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const signedInAs = localStorage.getItem("currentUserId");
-    setDevUsername(localStorage.getItem("developer_username"));
-    setCurrentUserId(signedInAs);
+  const profileHref = user
+    ? user.roles.includes("developer")
+      ? `/dev/${user.username}`
+      : `/user/${user.username}`
+    : null;
 
-    // Every tab shares localStorage, so switching account in another tab
-    // changes who this tab's pages and API calls act as. Reload (as a switch
-    // in this tab does) so the header and the page never show two accounts.
-    function onStorage(e: StorageEvent) {
-      if (e.storageArea !== localStorage) return;
-      if (e.key !== null && e.key !== "currentUserId") return;
-      if (localStorage.getItem("currentUserId") !== signedInAs) window.location.reload();
-    }
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  function handleLogout() {
+    clearSession();
+    router.push("/");
+  }
 
   function handleSearchSubmit(e: { preventDefault(): void }) {
     e.preventDefault();
@@ -83,12 +77,15 @@ export default function SiteHeader() {
         <Link href="/feed" style={navLinkStyle}>
           Feed
         </Link>
-        {devUsername && (
-          <Link href={`/dev/${devUsername}`} style={navLinkStyle}>
+        <Link href="/library" style={navLinkStyle}>
+          Library
+        </Link>
+        {profileHref && (
+          <Link href={profileHref} style={navLinkStyle}>
             My Profile
           </Link>
         )}
-        {signedIn && (
+        {user && (
           <Link href="/settings/profile" style={navLinkStyle}>
             Edit Profile
           </Link>
@@ -99,8 +96,19 @@ export default function SiteHeader() {
           style={{ position: "relative" }}
           onMouseEnter={() => setDevOpen(true)}
           onMouseLeave={() => setDevOpen(false)}
+          onBlur={(e) => {
+            // Keyboard users: close once focus leaves the menu.
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDevOpen(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setDevOpen(false);
+          }}
         >
           <button
+            type="button"
+            aria-expanded={devOpen}
+            aria-haspopup="true"
+            onClick={() => setDevOpen(true)}
             style={{
               ...navLinkStyle,
               background: "none",
@@ -215,6 +223,28 @@ export default function SiteHeader() {
                 </span>
               </Link>
               <Link
+                href="/developer/analytics"
+                style={{
+                  display: "block",
+                  padding: "8px 16px",
+                  fontSize: "0.85rem",
+                  color: "var(--text-primary)",
+                  textDecoration: "none",
+                }}
+              >
+                Analytics
+                <span
+                  style={{
+                    display: "block",
+                    fontSize: "0.75rem",
+                    color: "var(--text-muted)",
+                    marginTop: "2px",
+                  }}
+                >
+                  Views, likes and click-throughs
+                </span>
+              </Link>
+              <Link
                 href="/developer/posts"
                 style={{
                   display: "block",
@@ -289,12 +319,38 @@ export default function SiteHeader() {
         </button>
       </form>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-        {currentUserId && <NotificationBell key={currentUserId} userId={currentUserId} />}
-        <AccountSwitcher />
-        <Link href="/admin/moderation" className="btn btn-secondary btn-sm">
-          Admin
-        </Link>
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        {user?.roles.includes("admin") && (
+          <Link href="/admin/moderation" className="btn btn-secondary btn-sm">
+            Admin
+          </Link>
+        )}
+
+        {/* Render nothing until localStorage has been read, to avoid a flash. */}
+        {ready && user && (
+          <>
+            <NotificationBell key={user.user_id} userId={user.user_id} />
+            <span
+              style={{ ...navLinkStyle, color: "var(--text-primary)" }}
+              data-testid="header-username"
+            >
+              {user.username}
+            </span>
+            <button type="button" onClick={handleLogout} className="btn btn-secondary btn-sm">
+              Logout
+            </button>
+          </>
+        )}
+        {ready && !user && (
+          <>
+            <Link href="/login" className="btn btn-secondary btn-sm">
+              Log in
+            </Link>
+            <Link href="/signup" className="btn btn-primary btn-sm">
+              Sign up
+            </Link>
+          </>
+        )}
       </div>
     </header>
   );

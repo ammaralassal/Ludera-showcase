@@ -16,21 +16,17 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from db.deps import get_db
+from db.deps import get_db, require_role
 from models.game import Game
 from models.video_clip import VideoClip, CLIP_STATUS_ACTIVE, CLIP_STATUS_REJECTED
 from models.user import User
-from models.user_roles import UserRole
 from models.developer_profile import DeveloperProfile
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-
-ADMIN_ROLE_ID = 3
-
 
 # ---------------------------------------------------------------------------
 # Inline schemas
@@ -86,34 +82,9 @@ class RejectRequest(BaseModel):
 # Dependency: resolve & authorise admin
 # ---------------------------------------------------------------------------
 
-def require_admin(
-    x_admin_id: str = Header(
-        ...,
-        alias="X-Admin-Id",
-        description="UUID of the authenticated admin.",
-    ),
-    db: Session = Depends(get_db),
-) -> UUID:
-    """Validate admin identity and role."""
-    try:
-        admin_uuid = UUID(x_admin_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="X-Admin-Id header must be a valid UUID.",
-        )
-
-    role_row = (
-        db.query(UserRole)
-        .filter(UserRole.user_id == admin_uuid, UserRole.role_id == ADMIN_ROLE_ID)
-        .first()
-    )
-    if role_row is None:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin role required.",
-        )
-    return admin_uuid
+def require_admin(user: User = Depends(require_role("admin"))) -> UUID:
+    """The signed-in admin's id (401 without a valid token, 403 without the role)."""
+    return user.user_id
 
 
 # ---------------------------------------------------------------------------

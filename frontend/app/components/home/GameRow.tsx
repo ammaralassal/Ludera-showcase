@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { GameWithDeveloper } from "@/lib/homepageApi";
 import { getFriendsPlayingBatch, type FriendPlayingUser } from "@/lib/followsApi";
+import { useSession } from "@/lib/useSession";
 import GameCard from "./GameCard";
 
 interface Props {
@@ -13,15 +14,17 @@ interface Props {
 
 export default function GameRow({ title, subtitle, games }: Props) {
   const [friendsByGame, setFriendsByGame] = useState<Record<string, FriendPlayingUser[]>>({});
+  const { user } = useSession();
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const currentUserId = window.localStorage.getItem("currentUserId");
-    if (!currentUserId || games.length === 0) return;
+    if (!user || games.length === 0) {
+      setFriendsByGame({});
+      return;
+    }
 
     let cancelled = false;
     const ids = games.map((g) => g.game_id);
-    getFriendsPlayingBatch(ids, currentUserId)
+    getFriendsPlayingBatch(ids)
       .then((data) => {
         if (cancelled) return;
         const flat: Record<string, FriendPlayingUser[]> = {};
@@ -36,7 +39,7 @@ export default function GameRow({ title, subtitle, games }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [games]);
+  }, [games, user]);
 
   if (games.length === 0) return null;
 

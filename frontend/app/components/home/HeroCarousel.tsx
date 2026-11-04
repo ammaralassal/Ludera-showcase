@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { classifyDemo, demoActionLabel } from "@/lib/demoSource";
 import type { GameWithDeveloper } from "@/lib/homepageApi";
 
 interface Props {
@@ -80,6 +81,7 @@ export default function HeroCarousel({ games }: Props) {
   if (games.length === 0) return null;
 
   const game = games[index];
+  const demo = classifyDemo(game.demo_url);
   const hasCover = !!game.cover_image_url;
 
   const arrowSvgProps = {
@@ -184,14 +186,19 @@ export default function HeroCarousel({ games }: Props) {
             )}
 
             <div className="flex flex-wrap gap-3 mt-6">
-              {game.demo_url && (
+              {demo.kind === "embed" && (
+                <Link href={`/game/${game.game_id}?tab=demos&play=1`} className="btn btn-primary">
+                  {demoActionLabel(demo)}
+                </Link>
+              )}
+              {(demo.kind === "store" || demo.kind === "external") && (
                 <a
-                  href={game.demo_url}
+                  href={demo.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-primary"
                 >
-                  Play Demo
+                  {demoActionLabel(demo)} ↗
                 </a>
               )}
               <Link href={`/game/${game.game_id}`} className="btn btn-secondary">

@@ -12,6 +12,23 @@ data migrations.
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from core.security import hash_password, is_password_hash
+from seed import SEED_DEMO_URLS, SEED_GAME_GENRES
+from models.clip_analytics import ClipClickThrough, ClipView
+from models.users_game_list import UsersGameList
+
+
+def _rebuild_player_library(db: Session) -> None:
+    """Replace the unused developer-shaped table. A second run finds user_id and stops."""
+    if not _column_exists(db, "users_game_list", "developer_id"):
+        return
+    if _column_exists(db, "users_game_list", "user_id"):
+        return
+    db.execute(text("DROP TABLE users_game_list"))
+    db.commit()
+    UsersGameList.__table__.create(bind=db.get_bind())
+    db.commit()
+
 
 def _column_exists(db: Session, table: str, column: str) -> bool:
     row = db.execute(
@@ -79,3 +96,79 @@ def run_migrations(db: Session) -> None:
           )
     """))
     db.commit()
+
+    # The first users_game_list stored a generated game_id and a developer_id.
+    # Nothing read those rows. A library is the player and the game they saved.
+    _rebuild_player_library(db)
+
+    # Game genre (filter by genre)
+    if not _column_exists(db, "games", "genre"):
+        db.execute(text("ALTER TABLE games ADD COLUMN genre VARCHAR(20)"))
+        db.commit()
+
+    # Seed-data backfill: tag already-seeded fixtures so genre filters have
+    # demo content. Idempotent — only fills nulls for the known seed studios.
+    for title, genre in SEED_GAME_GENRES.items():
+        db.execute(
+            text("""
+                UPDATE games SET genre = :genre
+                WHERE genre IS NULL AND title = :title
+                  AND developer_id IN (
+                      SELECT user_id FROM users
+                      WHERE username IN (
+                          'aurora_studio', 'pixel_forge', 'neon_games', 'ember_works'
+                      )
+                  )
+            """),
+            {"genre": genre, "title": title},
+        )
+    db.commit()
+
+    # Seed-data backfill: swap the unplayable https://ludera.dev/demo/...
+    # placeholders for the checked-in demo builds (or no demo). Idempotent —
+    # only touches seed studios' games that still have a placeholder.
+    for title, demo_url in SEED_DEMO_URLS.items():
+        db.execute(
+            text("""
+                UPDATE games SET demo_url = :demo_url
+                WHERE title = :title
+                  AND demo_url LIKE 'https://ludera.dev/demo/%'
+                  AND developer_id IN (
+                      SELECT user_id FROM users
+                      WHERE username IN (
+                          'aurora_studio', 'pixel_forge', 'neon_games', 'ember_works'
+                      )
+                  )
+            """),
+            {"demo_url": demo_url, "title": title},
+        )
+    db.commit()
+
+    # Clip analytics (CAP-52): additive event tables. create_all() already
+    # builds them on startup; checkfirst makes this a no-op when they exist
+    # and keeps the step safe if migrations run on their own.
+    for table in (ClipView.__table__, ClipClickThrough.__table__):
+        table.create(bind=db.get_bind(), checkfirst=True)
+    db.commit()
+
+    # Password hashing (CAP-57): older rows stored the raw password.
+    hash_plaintext_passwords(db)
+
+
+def hash_plaintext_passwords(db: Session) -> int:
+    """Hash every users.password_hash value that is not a hash yet.
+
+    Idempotent: values that are already hashes are left untouched, so running
+    it again changes nothing. Returns the number of rows updated.
+    """
+    rows = db.execute(text("SELECT user_id, password_hash FROM users")).all()
+    updated = 0
+    for user_id, stored in rows:
+        if stored and not is_password_hash(stored):
+            db.execute(
+                text("UPDATE users SET password_hash = :h WHERE user_id = :id"),
+                {"h": hash_password(stored), "id": user_id},
+            )
+            updated += 1
+    db.commit()
+    return updated

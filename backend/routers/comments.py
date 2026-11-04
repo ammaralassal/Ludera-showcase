@@ -4,9 +4,9 @@ Comment threads on clips and posts (flat; nested replies are out of scope).
 Endpoints
 ---------
 GET    /videos/{clip_id}/comments   Public thread for an active clip.
-POST   /videos/{clip_id}/comments   Add a comment (signed-in user, X-User-Id).
+POST   /videos/{clip_id}/comments   Add a comment (signed-in user).
 GET    /posts/{post_id}/comments    Public thread for a post.
-POST   /posts/{post_id}/comments    Add a comment (signed-in user, X-User-Id).
+POST   /posts/{post_id}/comments    Add a comment (signed-in user).
 DELETE /comments/{comment_id}       Delete your own comment.
 
 A new comment notifies the owner of the clip or post (routers/notifications.py),
@@ -21,7 +21,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from db.deps import get_db, require_current_user
+from db.deps import get_current_user, get_db
 from models.comment import Comment
 from models.developer_profile import DeveloperProfile
 from models.post import Post
@@ -157,7 +157,7 @@ def list_clip_comments(
 def create_clip_comment(
     clip_id: UUID,
     payload: CommentCreate,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     clip = _active_clip_or_404(db, clip_id)
@@ -193,7 +193,7 @@ def list_post_comments(
 def create_post_comment(
     post_id: UUID,
     payload: CommentCreate,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     post = _post_or_404(db, post_id)
@@ -211,7 +211,7 @@ def create_post_comment(
 )
 def delete_comment(
     comment_id: UUID,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     comment = db.get(Comment, comment_id)

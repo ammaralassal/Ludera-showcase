@@ -79,6 +79,12 @@ cp .env.example .env
 
 Edit `.env` if needed (defaults work for local Docker setup).
 
+Set `JWT_SECRET_KEY` to a long random value; it signs login tokens. Generate one with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
 ### 3. Setup MinIO (Local S3 Storage)
 
 MinIO provides S3-compatible object storage for local development. Create the required bucket:
@@ -111,6 +117,8 @@ The API runs at <http://localhost:8000>
 
 - Create all database tables (users, roles, games, user_roles, video_clips, etc.)
 - Seed the `roles` table with default roles: Player, Developer, Admin
+- Hash any old plain-text passwords (safe to run on every startup)
+- Create the demo accounts below
 
 #### Troubleshooting
 
@@ -148,6 +156,8 @@ This starts Next.js on `localhost:3000` and opens an Electron window that loads 
 | Build | `pnpm run build` | Builds Next.js for production |
 | Package | `pnpm run dist:mac` / `dist:win` / `dist:linux` | Builds the installer for the current OS in `frontend/dist/` |
 | Lint | `pnpm run lint` | Runs ESLint |
+| Unit tests | `pnpm test` | Runs Vitest |
+| E2E tests | `pnpm run test:e2e` | Runs Playwright against a running stack (see [End-to-end tests](#end-to-end-tests-playwright)) |
 
 #### Desktop app (packaged demo build)
 
@@ -167,15 +177,20 @@ pnpm install
 NEXT_PUBLIC_API_URL=https://<demo-backend-url> pnpm run dist:mac      # macOS / Linux shell
 # PowerShell: $env:NEXT_PUBLIC_API_URL="https://<demo-backend-url>"; pnpm run dist:win
 ```
-`NEXT_PUBLIC_API_URL` is baked in at build time; omit it to target `http://localhost:8000`.
+`NEXT_PUBLIC_API_URL` is baked in at build time. The `dist:*` scripts stop with an error if it is missing, so a demo installer can't accidentally point at `localhost`. For a build against your own local backend, set `LUDERA_ALLOW_LOCAL_API=1` instead.
+
+Share the `.dmg` (or `.zip`) from `frontend/dist/` with classmates, for example as a GitHub release asset or a shared-drive link. They don't need the repo.
 
 **Install and run** (teammate):
 
 *macOS*
-1. Open `Ludera-<version>-mac-arm64.dmg` and drag **Ludera** to Applications (or unzip the `.zip`).
-2. The build is unsigned, so macOS will refuse the first launch. Run once:
-   `xattr -dr com.apple.quarantine /Applications/Ludera.app`
-   (or System Settings > Privacy & Security > **Open Anyway**), then open Ludera.
+1. Open `Ludera-<version>-mac-arm64.dmg` and drag **Ludera** to Applications (or unzip the `.zip`). The build is Apple Silicon only.
+2. The build is unsigned, so macOS refuses the first launch ("Ludera is damaged" or "cannot be verified"). Open Terminal and run once:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Ludera.app
+   ```
+   (or try to open Ludera, then go to System Settings > Privacy & Security and click **Open Anyway**).
+3. Open Ludera from Applications. Closing the window keeps it running in the Dock; click the Dock icon to bring it back.
 
 *Windows*: run the `.exe`. The installer is unsigned, so SmartScreen shows a warning: click **More info > Run anyway**.
 
@@ -198,6 +213,27 @@ lsof -ti:3000 | xargs kill -9
 - **Backend**: <http://localhost:8000/health/db> returns `{"db_status": "connected"}`
 - **MinIO**: <http://localhost:9001> shows the MinIO console
 - **Frontend**: Electron window opens with the app
+
+### Demo Accounts
+
+The backend seeds these accounts on startup (local development only). Log in at <http://localhost:3000/login>.
+
+| Email | Password | Role | Use it for |
+| ----- | -------- | ---- | ---------- |
+| `admin@ludera.dev` | `ludera123` | Admin | `/admin/moderation` (approve/reject games and clips) |
+| `aurora@ludera.dev` | `ludera123` | Developer | Aurora Studio: create games, upload clips |
+| `pixel@ludera.dev` | `ludera123` | Developer | Pixel Forge |
+| `neon@ludera.dev` | `ludera123` | Developer | Neon Games |
+| `ember@ludera.dev` | `ludera123` | Developer | Ember Works |
+| `player@ludera.dev` | `ludera123` | Player | `demo_player`: personalized feed demo |
+
+Anyone can create a player account at `/signup` (tick "I'm a game developer" to publish games).
+
+### Authentication
+
+- `POST /auth/register` and `POST /auth/login` return a JWT. The frontend sends it as `Authorization: Bearer <token>`.
+- Protected routes take the user from the token only. IDs sent in headers, query strings, or the body are never trusted.
+- Developer routes need the Developer role and admin routes need the Admin role (403 otherwise). A missing, expired, or invalid token returns 401.
 
 ---
 
@@ -232,9 +268,61 @@ pnpm test
 
 Tests live next to the code they test as `*.test.ts` / `*.test.tsx`. Backend calls are faked, so the backend does not need to be running.
 
+### End-to-end tests (Playwright)
+
+Four browser tests in `frontend/e2e/` drive the real app: Next.js, the FastAPI API, Postgres and MinIO.
+
+| Spec | What it checks |
+|------|----------------|
+| `01-auth.spec.ts` | Sign up a fresh user, log out, log back in |
+| `02-feed-playback.spec.ts` | A signed-in player opens the feed and a clip actually plays |
+| `03-game-page.spec.ts` | A feed clip's title opens its game page with the game details |
+| `04-developer-upload.spec.ts` | A developer uploads a clip (stored in MinIO) and sees it in their clip list |
+
+Every test makes its own users, game and clip through the API, with unique names, so tests don't depend on each other or on seeded accounts. The clips use the small committed file `frontend/e2e/fixtures/test-clip.mp4` (VP9 in MP4, which Playwright's Chromium can play). The seeded admin (`admin@ludera.dev`) approves the test games and clips.
+
+Use a **separate, throwaway database** (for example `capstone_e2e`), never your dev database or Neon. The API seeds it on startup. Each run adds a few users, games and clips, so drop and recreate it now and then.
+
+1. Start Postgres and MinIO (`docker compose up -d`), then create the database and the bucket:
+
+   ```bash
+   docker exec capstone-db createdb -U capstone capstone_e2e
+   cd backend && uv run python setup_minio.py
+   ```
+
+2. Start the API on the E2E database. Environment variables override `backend/.env`:
+
+   ```bash
+   cd backend
+   DATABASE_URL=postgresql://capstone:capstone@localhost:5432/capstone_e2e \
+     uv run uvicorn main:app --host 127.0.0.1 --port 8000
+   ```
+
+3. In another terminal, build and start the frontend against that API, then run the tests:
+
+   ```bash
+   cd frontend
+   pnpm exec playwright install chromium   # once
+   NEXT_PUBLIC_API_URL=http://127.0.0.1:8000 pnpm run build
+   pnpm exec next start -H 127.0.0.1 -p 3000 &
+   E2E_BASE_URL=http://127.0.0.1:3000 E2E_API_URL=http://127.0.0.1:8000 pnpm run test:e2e
+   ```
+
+`E2E_BASE_URL` and `E2E_API_URL` default to ports 3100 and 8100. Failed tests keep a trace in `frontend/test-results/`; open it with `pnpm exec playwright show-trace <path>/trace.zip`, or open the HTML report with `pnpm exec playwright show-report`. The key screenshot of each test is saved to `frontend/e2e-screenshots/`.
+
+Vitest ignores `frontend/e2e/`, and Playwright only looks in `frontend/e2e/`.
+
 ### Continuous Integration
 
-`.github/workflows/tests.yaml` runs both test suites automatically on every pull request to `main`. A pull request with failing tests shows a red ❌ and must be fixed before merging.
+`.github/workflows/tests.yaml` runs on every pull request to `main`. It has three jobs: backend (pytest), frontend (Vitest), and E2E (Playwright). A pull request with failing tests shows a red ❌ and must be fixed before merging.
+
+The E2E job starts Postgres 16 (service container, database `capstone_e2e`) and MinIO, creates the bucket, starts the API (which seeds the empty database), builds and starts Next.js, then runs Playwright. Whether the tests pass or fail, it then:
+
+- writes a pass/fail summary to the run's summary page;
+- uploads the HTML report, traces, screenshots and server logs as the `e2e-report` artifact;
+- pushes the screenshots to the `ci-e2e-screenshots` branch (one folder per PR and run), and posts or updates one comment on the PR with the summary and the screenshots inline.
+
+Don't merge or delete `ci-e2e-screenshots` by hand while PRs are open; old comments link to its images. To prune it, delete old `pr-*` folders.
 
 ---
 
@@ -257,6 +345,7 @@ No code changes required.
 - [Local video uploads](docs/local-video-uploads.md) explains how to upload a clip with local MinIO.
 - [Desktop packaging](docs/desktop-packaging.md) explains how the Electron installers are built.
 - [Discovery ranking](docs/recommendation-system.md) explains how the feed is ranked.
+- [Game demos](docs/game-demos.md) explains which demo URLs play on the game page and the iframe limits.
 - [Definition of Done](docs/team/definition-of-done.md) is the team checklist for finished work.
 - [Working agreement](docs/team/working-agreement.md) is the team Scrum agreement.
 

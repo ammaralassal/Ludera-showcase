@@ -5,14 +5,13 @@
  *
  * Auth note
  * ---------
- * Until JWT middleware is wired up the API identifies callers via the
- * `X-Developer-Id` header.  The helper `withDeveloper()` reads the
- * developer UUID from `localStorage` (key: "developer_id") so the portal
- * page can set it once and every subsequent call will include it.
- *
- * Replace the `X-Developer-Id` approach with a Bearer token header once
- * authentication is implemented.
+ * Developer endpoints send the signed-in user's token
+ * (`Authorization: Bearer <token>`, see lib/auth.ts). The backend takes the
+ * developer from the token, so no user id is passed in from the page.
  */
+
+import type { Genre } from "./genres";
+import { authHeaders, getToken } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -29,6 +28,8 @@ export interface VideoClip {
   status: string;
   rejection_reason: string | null;
   uploaded_at: string;
+  like_count: number;
+  liked: boolean;
 }
 
 export interface VideoClipListResponse {
@@ -39,13 +40,15 @@ export interface VideoClipListResponse {
 /** Public feed clip. Reason is set only when the feed was personalized. */
 export interface FeedClip extends VideoClip {
   developer_username: string | null;
+  /** Genre of the clip's game; null for games created before genres existed */
+  genre: string | null;
   recommendation_reason: string | null;
   /** Live count from the comments table */
   comments_count: number;
 }
 
 /** Which ranker produced the feed (see backend/services/recommendations.py). */
-export type FeedRanker = "jev" | "rules" | "recency";
+export type FeedRanker = "jev" | "rules" | "recency" | "watch";
 
 export interface FeedListResponse {
   items: FeedClip[];
@@ -57,7 +60,7 @@ export interface FeedListResponse {
 }
 
 /** Why a game sits where it does in the ranked feed */
-export type TraceBucket = "followed_game" | "followed_studio" | "similar" | "other";
+export type TraceBucket = "followed_game" | "saved" | "followed_studio" | "similar" | "other";
 
 export interface TraceGame {
   game_id: string;
@@ -106,6 +109,8 @@ export interface FeedOptions {
   explain?: boolean;
   /** Skip the backend's Jev cache (a live call) */
   fresh?: boolean;
+  /** Only clips of games in this genre */
+  genre?: Genre;
 }
 
 export interface UploadProgress {
@@ -113,14 +118,6 @@ export interface UploadProgress {
   percent: number;
   /** Human-readable status label */
   label: string;
-}
-
-// ─── Header builder ──────────────────────────────────────────────────────────
-
-function authHeaders(developerId: string): Record<string, string> {
-  return {
-    "X-Developer-Id": developerId,
-  };
 }
 
 // ─── API helpers ─────────────────────────────────────────────────────────────
@@ -132,7 +129,6 @@ function authHeaders(developerId: string): Record<string, string> {
  * progress to the UI via `onProgress`.
  */
 export async function uploadClip(
-  developerId: string,
   gameId: string,
   title: string,
   file: File,
@@ -180,24 +176,22 @@ export async function uploadClip(
     xhr.open("POST", `${API_BASE}/videos/upload`);
     // Set auth header; Content-Type is intentionally omitted so the browser
     // sets the correct multipart boundary automatically.
-    xhr.setRequestHeader("X-Developer-Id", developerId);
+    const token = getToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     xhr.send(formData);
   });
 }
 
 /**
- * Fetch all active clips for the authenticated developer.
+ * Fetch the signed-in developer's clips.
  * Optionally filter by `gameId`.
  */
-export async function listClips(
-  developerId: string,
-  gameId?: string
-): Promise<VideoClipListResponse> {
+export async function listClips(gameId?: string): Promise<VideoClipListResponse> {
   const url = new URL(`${API_BASE}/videos`);
   if (gameId) url.searchParams.set("game_id", gameId);
 
   const res = await fetch(url.toString(), {
-    headers: authHeaders(developerId),
+    headers: authHeaders(),
   });
 
   if (!res.ok) {
@@ -211,9 +205,9 @@ export async function listClips(
 /**
  * Fetch a single clip by ID (returns a fresh presigned playback URL).
  */
-export async function getClip(developerId: string, clipId: string): Promise<VideoClip> {
+export async function getClip(clipId: string): Promise<VideoClip> {
   const res = await fetch(`${API_BASE}/videos/${clipId}`, {
-    headers: authHeaders(developerId),
+    headers: authHeaders(),
   });
 
   if (!res.ok) {
@@ -227,10 +221,10 @@ export async function getClip(developerId: string, clipId: string): Promise<Vide
 /**
  * Soft-delete a clip (marks it as deleted; S3 object is preserved).
  */
-export async function deleteClip(developerId: string, clipId: string): Promise<void> {
+export async function deleteClip(clipId: string): Promise<void> {
   const res = await fetch(`${API_BASE}/videos/${clipId}`, {
     method: "DELETE",
-    headers: authHeaders(developerId),
+    headers: authHeaders(),
   });
 
   if (!res.ok && res.status !== 204) {
@@ -241,30 +235,29 @@ export async function deleteClip(developerId: string, clipId: string): Promise<v
 
 /**
  * Fetch the public video feed (all active clips, no auth required).
- * Pass `viewerId` to get it ranked for that user (CAP-45).
+ * A signed-in user gets it ranked for them (CAP-45).
  */
 export async function fetchFeed(
   limit = 20,
   offset = 0,
   gameId?: string,
-  viewerId?: string,
   options: FeedOptions = {},
 ): Promise<FeedListResponse> {
   const url = new URL(`${API_BASE}/videos/feed`);
   url.searchParams.set("limit", String(limit));
   url.searchParams.set("offset", String(offset));
   if (gameId) url.searchParams.set("game_id", gameId);
-  if (viewerId) url.searchParams.set("viewer_id", viewerId);
   if (options.explain) url.searchParams.set("explain", "true");
   if (options.fresh) url.searchParams.set("fresh", "true");
-  const res = await fetch(url.toString());
+  if (options.genre) url.searchParams.set("genre", options.genre);
+  const res = await fetch(url.toString(), { headers: authHeaders() });
   if (!res.ok) throw new Error(`Failed to load feed (${res.status})`);
   return res.json() as Promise<FeedListResponse>;
 }
 
 /**
- * Personalized feed with a safety net: if the ranked request fails (bad
- * viewer id, backend error), retry as the plain newest-first feed.
+ * Personalized feed with a safety net: if the ranked request fails, retry as
+ * the plain newest-first feed.
  */
 export async function fetchFeedForViewer(
   viewerId: string | null,
@@ -272,11 +265,12 @@ export async function fetchFeedForViewer(
   offset = 0,
   options: FeedOptions = {},
 ): Promise<FeedListResponse> {
-  if (!viewerId) return fetchFeed(limit, offset);
+  const plain = { genre: options.genre };
+  if (!viewerId) return fetchFeed(limit, offset, undefined, plain);
   try {
-    return await fetchFeed(limit, offset, undefined, viewerId, options);
+    return await fetchFeed(limit, offset, undefined, options);
   } catch {
-    return fetchFeed(limit, offset);
+    return fetchFeed(limit, offset, undefined, plain);
   }
 }
 

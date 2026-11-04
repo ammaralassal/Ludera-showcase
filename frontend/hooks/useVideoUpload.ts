@@ -51,7 +51,7 @@ export interface UseVideoUploadActions {
   /** Clear selection and reset state. */
   clearFile: () => void;
   /** Submit the selected file to the backend. */
-  submit: (developerId: string, gameId: string, title: string) => Promise<void>;
+  submit: (gameId: string, title: string) => Promise<void>;
   /** Reset to idle after success/error. */
   reset: () => void;
 }
@@ -139,7 +139,7 @@ export function useVideoUpload(): UseVideoUploadState & UseVideoUploadActions {
 
   // ── submit ──────────────────────────────────────────────────────────────────
   const submit = useCallback(
-    async (developerId: string, gameId: string, title: string) => {
+    async (gameId: string, title: string) => {
       if (!selectedFile) {
         setError("No file selected. Please choose an MP4 clip first.");
         return;
@@ -155,7 +155,6 @@ export function useVideoUpload(): UseVideoUploadState & UseVideoUploadActions {
 
       try {
         const clip = await uploadClip(
-          developerId,
           gameId,
           title.trim(),
           selectedFile,

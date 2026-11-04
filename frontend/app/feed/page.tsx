@@ -1,7 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
+import ClipGameLink from "../components/clip-game-link";
+import ClipLikeButton from "../components/clip-like-button";
 import PostCard from "../components/post-card";
 import CommentSection from "../components/comment-section";
 import GameDetailsModal from "../components/game-details-modal";
@@ -12,12 +15,16 @@ import Link from "next/link";
 import {
   fetchFeedForViewer,
   type FeedClip,
+  type FeedRanker,
   type FeedTrace,
   type TraceGame,
   type TraceStudio,
 } from "../../lib/videosApi";
+import WatchedVideo from "../components/watched-video";
 import { followGame, followUser, unfollowGame, unfollowUser } from "../../lib/followsApi";
 import { fetchPostFeed, type Post } from "../../lib/postsApi";
+import { GENRES, parseGenre, type Genre } from "../../lib/genres";
+import { getSessionUser } from "../../lib/auth";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -36,6 +43,8 @@ interface FeedVideo {
   /** Why this clip was recommended; null when the feed is newest-first */
   reason: string | null;
   commentsCount: number;
+  likeCount: number;
+  liked: boolean;
 }
 
 /** Merged feed — one entry per piece of content */
@@ -62,12 +71,14 @@ function clipToFeedVideo(clip: FeedClip): FeedVideo {
     developerName: clip.developer_username ?? "Developer",
     developerUsername: clip.developer_username ?? clip.developer_id,
     description: "",
-    genre: "",
+    genre: clip.genre ?? "",
     platform: "",
     releaseStatus: "",
     tags: [],
     reason: clip.recommendation_reason,
     commentsCount: clip.comments_count,
+    likeCount: clip.like_count,
+    liked: clip.liked,
   };
 }
 
@@ -109,12 +120,68 @@ function ReasonChip({ reason, flash }: { reason: string | null; flash?: boolean 
   );
 }
 
+function GenreFilter({
+  active,
+  onSelect,
+  compact,
+}: {
+  active: Genre | null;
+  onSelect: (genre: Genre | null) => void;
+  compact?: boolean;
+}) {
+  const size = compact ? "btn-sm text-xs" : "btn-sm";
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter clips by genre">
+      <button
+        type="button"
+        onClick={() => onSelect(null)}
+        aria-pressed={active === null}
+        className={`btn ${size} ${active === null ? "btn-primary" : "btn-secondary"}`}
+      >
+        All
+      </button>
+      {GENRES.map((g) => (
+        <button
+          key={g}
+          type="button"
+          onClick={() => onSelect(active === g ? null : g)}
+          aria-pressed={active === g}
+          className={`btn ${size} ${active === g ? "btn-primary" : "btn-secondary"}`}
+        >
+          {g}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function NoGenreClips({ genre }: { genre: Genre }) {
+  return (
+    <p className="text-center text-[var(--text-muted)] py-12">
+      No {genre} clips yet. Try another genre.
+    </p>
+  );
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function FeedPage() {
+  return (
+    <Suspense fallback={null}>
+      <FeedPageContent />
+    </Suspense>
+  );
+}
+
+function FeedPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const genre = parseGenre(searchParams.get("genre"));
+
   const [videos, setVideos] = useState<FeedVideo[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [personalized, setPersonalized] = useState(false);
+  const [ranker, setRanker] = useState<FeedRanker>("recency");
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [selectedGame, setSelectedGame] = useState<FeedVideo | null>(null);
@@ -129,11 +196,16 @@ export default function FeedPage() {
   const [flashIds, setFlashIds] = useState<Set<string>>(new Set());
 
   const drawerOpenRef = useRef(false);
+  const genreRef = useRef(genre);
   const requestSeq = useRef(0);
   const reasonsRef = useRef(new Map<string, string | null>());
   const listRef = useRef<HTMLDivElement>(null);
 
-  const feedItems = useMemo(() => interleave(videos, posts), [videos, posts]);
+  // Posts have no genre, so a genre filter shows clips only
+  const feedItems = useMemo(
+    () => interleave(videos, genre ? [] : posts),
+    [videos, posts, genre]
+  );
   useFlip(listRef, feedItems.map(itemKey).join());
 
   // ── Data ────────────────────────────────────────────────────────────────────
@@ -150,6 +222,7 @@ export default function FeedPage() {
         const res = await fetchFeedForViewer(viewer, 20, 0, {
           explain: drawerOpenRef.current,
           fresh: options.fresh ?? drawerOpenRef.current,
+          genre: genreRef.current ?? undefined,
         });
         if (seq !== requestSeq.current) return;
         const next = res.items.map(clipToFeedVideo);
@@ -167,6 +240,7 @@ export default function FeedPage() {
         setFlashIds(changed);
         setVideos(next);
         setPersonalized(res.personalized);
+        setRanker(res.ranker);
         if (res.trace || !drawerOpenRef.current || !viewer) {
           if (res.trace) setTrace(res.trace);
           setJevError(null);
@@ -190,7 +264,7 @@ export default function FeedPage() {
   // First load: ranked videos + posts in parallel. allSettled so a backend
   // outage still shows mock posts (and vice versa).
   useEffect(() => {
-    const viewer = localStorage.getItem("currentUserId");
+    const viewer = getSessionUser()?.user_id ?? null;
     let open = false;
     try {
       open = localStorage.getItem(JEV_DRAWER_KEY) === "1";
@@ -204,6 +278,20 @@ export default function FeedPage() {
       setLoading(false)
     );
   }, [loadVideos]);
+
+  // Reload when the genre in the URL changes (chip click, back/forward)
+  useEffect(() => {
+    if (genreRef.current === genre) return;
+    genreRef.current = genre;
+    reasonsRef.current = new Map();
+    loadVideos(viewerId);
+  }, [genre, loadVideos, viewerId]);
+
+  const selectGenre = (next: Genre | null) => {
+    router.replace(next ? `/feed?genre=${encodeURIComponent(next)}` : "/feed", {
+      scroll: false,
+    });
+  };
 
   // Re-rank when the tab comes back, e.g. after following someone elsewhere
   useEffect(() => {
@@ -244,11 +332,11 @@ export default function FeedPage() {
   };
 
   // Change a follow, then ask Jev again (fresh) so the drawer shows a live call
-  const changeFollow = async (id: string, action: (viewer: string) => Promise<void>) => {
+  const changeFollow = async (id: string, action: () => Promise<void>) => {
     if (!viewerId) return;
     setPending((p) => new Set(p).add(id));
     try {
-      await action(viewerId);
+      await action();
       await loadVideos(viewerId, { fresh: true });
     } catch (error) {
       setJevError(error instanceof Error ? error.message : "Couldn't change that follow.");
@@ -262,13 +350,13 @@ export default function FeedPage() {
   };
 
   const toggleStudio = (studio: TraceStudio) =>
-    changeFollow(studio.user_id, (viewer) =>
-      studio.followed ? unfollowUser(studio.user_id, viewer) : followUser(studio.user_id, viewer)
+    changeFollow(studio.user_id, () =>
+      studio.followed ? unfollowUser(studio.user_id) : followUser(studio.user_id)
     );
 
   const toggleGame = (game: TraceGame) =>
-    changeFollow(game.game_id, (viewer) =>
-      game.followed ? unfollowGame(game.game_id, viewer) : followGame(game.game_id, viewer)
+    changeFollow(game.game_id, () =>
+      game.followed ? unfollowGame(game.game_id) : followGame(game.game_id)
     );
 
   const jevUi = (
@@ -299,7 +387,7 @@ export default function FeedPage() {
     );
   }
 
-  if (feedItems.length === 0) {
+  if (feedItems.length === 0 && !genre) {
     return (
       <div className="h-screen bg-[var(--bg-primary)] flex flex-col items-center justify-center gap-6">
         <p className="text-[var(--text-muted)] text-lg">No clips yet</p>
@@ -327,7 +415,9 @@ export default function FeedPage() {
               <p className="text-sm text-[var(--text-muted)] mt-1">
                 {personalized
                   ? "Picked for you from the studios and games you follow"
-                  : "Newest clips from indie developers"}
+                  : ranker === "watch"
+                    ? "Trending by watch time this week"
+                    : "Newest clips from indie developers"}
               </p>
             </div>
             <button
@@ -343,21 +433,34 @@ export default function FeedPage() {
             </button>
           </div>
 
+          <GenreFilter active={genre} onSelect={selectGenre} />
+          {genre && feedItems.length === 0 && <NoGenreClips genre={genre} />}
+
           {/* Feed items */}
           <div className="space-y-4" ref={listRef}>
             {feedItems.map((item) => (
               <div key={itemKey(item)} data-flip-id={itemKey(item)}>
               {item.kind === "video" ? (
                 <div key={item.data.id} className="card overflow-hidden">
-                  <video
+                  <WatchedVideo
+                    clipId={item.data.id}
                     src={item.data.videoUrl}
                     controls
+                    aria-label={`Gameplay clip: ${item.data.gameTitle}`}
                     className="w-full rounded-lg aspect-video object-contain bg-black"
                   />
                   <div className="mt-3 flex items-center justify-between gap-4">
                     <div className="min-w-0">
                       <ReasonChip reason={item.data.reason} flash={flashIds.has(item.data.id)} />
-                      <p className="font-medium truncate">{item.data.gameTitle}</p>
+                      <ClipGameLink
+                        clipId={item.data.id}
+                        gameId={item.data.gameId}
+                        source="feed"
+                        title="Open the game page"
+                        className="block font-medium truncate text-[var(--text-primary)] hover:text-[var(--accent-primary)]"
+                      >
+                        {item.data.gameTitle}
+                      </ClipGameLink>
                       <Link
                         href={`/user/${item.data.developerUsername}`}
                         className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent-primary)] truncate"
@@ -365,12 +468,19 @@ export default function FeedPage() {
                         @{item.data.developerUsername}
                       </Link>
                     </div>
-                    <button
-                      className="btn btn-secondary btn-sm flex-shrink-0"
-                      onClick={() => setSelectedGame(item.data)}
-                    >
-                      View Details
-                    </button>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <ClipLikeButton
+                        clipId={item.data.id}
+                        likeCount={item.data.likeCount}
+                        liked={item.data.liked}
+                      />
+                      <button
+                        className="btn btn-secondary btn-sm flex-shrink-0"
+                        onClick={() => setSelectedGame(item.data)}
+                      >
+                        View Details
+                      </button>
+                    </div>
                   </div>
                   <CommentSection
                     target={{ kind: "clip", id: item.data.id }}
@@ -404,6 +514,7 @@ export default function FeedPage() {
           game={selectedGame}
           isOpen={!!selectedGame}
           onClose={() => setSelectedGame(null)}
+          currentUserId={viewerId}
         />
       </div>
     );
@@ -447,20 +558,34 @@ export default function FeedPage() {
 
           {/* Scrollable content */}
           <div className="h-full w-full overflow-y-auto pt-14 pb-6">
+            <div className="px-3 pb-3">
+              <GenreFilter active={genre} onSelect={selectGenre} compact />
+              {genre && feedItems.length === 0 && <NoGenreClips genre={genre} />}
+            </div>
             <div className="px-3 space-y-3" ref={listRef}>
               {feedItems.map((item) => (
                 <div key={itemKey(item)} data-flip-id={itemKey(item)}>
                 {item.kind === "video" ? (
                   <div key={item.data.id} className="card overflow-hidden !p-3">
-                    <video
+                    <WatchedVideo
+                      clipId={item.data.id}
                       src={item.data.videoUrl}
                       controls
+                      aria-label={`Gameplay clip: ${item.data.gameTitle}`}
                       className="w-full rounded-lg aspect-video object-contain bg-black"
                     />
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <ReasonChip reason={item.data.reason} flash={flashIds.has(item.data.id)} />
-                        <p className="font-medium text-sm truncate">{item.data.gameTitle}</p>
+                        <ClipGameLink
+                          clipId={item.data.id}
+                          gameId={item.data.gameId}
+                          source="feed"
+                          title="Open the game page"
+                          className="block font-medium text-sm truncate text-[var(--text-primary)] hover:text-[var(--accent-primary)]"
+                        >
+                          {item.data.gameTitle}
+                        </ClipGameLink>
                         <Link
                           href={`/user/${item.data.developerUsername}`}
                           className="block text-xs text-[var(--text-muted)] hover:text-[var(--accent-primary)] truncate"
@@ -468,12 +593,19 @@ export default function FeedPage() {
                           @{item.data.developerUsername}
                         </Link>
                       </div>
-                      <button
-                        className="btn btn-secondary btn-sm flex-shrink-0 text-xs"
-                        onClick={() => setSelectedGame(item.data)}
-                      >
-                        Details
-                      </button>
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <ClipLikeButton
+                          clipId={item.data.id}
+                          likeCount={item.data.likeCount}
+                          liked={item.data.liked}
+                        />
+                        <button
+                          className="btn btn-secondary btn-sm flex-shrink-0 text-xs"
+                          onClick={() => setSelectedGame(item.data)}
+                        >
+                          Details
+                        </button>
+                      </div>
                     </div>
                     <CommentSection
                       target={{ kind: "clip", id: item.data.id }}
@@ -503,6 +635,7 @@ export default function FeedPage() {
         game={selectedGame}
         isOpen={!!selectedGame}
         onClose={() => setSelectedGame(null)}
+        currentUserId={viewerId}
       />
     </div>
   );

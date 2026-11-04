@@ -13,25 +13,16 @@ from models.game import Game
 from models.video_clip import VideoClip
 from models.user import User
 from models.developer_profile import DeveloperProfile
+from schemas.game import Genre
 from schemas.homepage import (
     ClipWithGame,
     DeveloperCard,
     GameWithDeveloper,
     HomepageResponse,
 )
+from services.watch_time import with_recent_watch_order
 
 router = APIRouter(tags=["homepage"])
-
-HARDCODED_CATEGORIES = [
-    "Action",
-    "RPG",
-    "Puzzle",
-    "Adventure",
-    "Platformer",
-    "Strategy",
-    "Simulation",
-    "Horror",
-]
 
 
 def _game_with_dev(game: Game, user: User, profile: DeveloperProfile | None, clip_count: int) -> GameWithDeveloper:
@@ -53,16 +44,14 @@ def _game_with_dev(game: Game, user: User, profile: DeveloperProfile | None, cli
 
 @router.get("/homepage", response_model=HomepageResponse, summary="Homepage data")
 def get_homepage(db: Session = Depends(get_db)) -> HomepageResponse:
-    # ── Trending clips (10 newest active) ────────────────────────────────
-    clip_rows = (
+    # ── Trending clips (watch volume, then newest) ───────────────────────
+    clip_rows = with_recent_watch_order(
         db.query(VideoClip, Game, User)
         .join(Game, VideoClip.game_id == Game.game_id)
         .join(User, VideoClip.developer_id == User.user_id)
-        .filter(VideoClip.status == "active")
-        .order_by(VideoClip.uploaded_at.desc())
-        .limit(10)
-        .all()
-    )
+        .filter(VideoClip.status == "active"),
+        db,
+    ).limit(10).all()
 
     trending_clips = [
         ClipWithGame(
@@ -142,10 +131,14 @@ def get_homepage(db: Session = Depends(get_db)) -> HomepageResponse:
         for profile, user in dev_rows
     ]
 
-    # ── Categories ───────────────────────────────────────────────────────
-    platform_rows = db.query(Game.platform).distinct().all()
-    platforms = [r[0] for r in platform_rows]
-    categories = sorted(set(HARDCODED_CATEGORIES + platforms))
+    # ── Categories: genres that have at least one approved game ─────────
+    tagged = {
+        genre
+        for (genre,) in db.query(Game.genre)
+        .filter(Game.approval_status == "approved", Game.genre.isnot(None))
+        .distinct()
+    }
+    categories = [g.value for g in Genre if g.value in tagged]
 
     return HomepageResponse(
         hero_carousel=hero_carousel,

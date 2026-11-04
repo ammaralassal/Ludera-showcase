@@ -12,8 +12,8 @@ import {
   type Post,
   type PostFieldErrors,
 } from "../../../lib/postsApi";
+import { getSessionUser } from "../../../lib/auth";
 
-const LS_DEVELOPER_ID = "developer_id";
 
 /** Mirrors backend/schemas/post.py so most mistakes never leave the browser. */
 function validate(body: string, mediaUrl: string): PostFieldErrors {
@@ -36,7 +36,7 @@ function validate(body: string, mediaUrl: string): PostFieldErrors {
 }
 
 export default function DeveloperPostsPage() {
-  // undefined = not read from localStorage yet; null = not a developer
+  // undefined = session not read yet; null = not a developer
   const [developerId, setDeveloperId] = useState<string | null | undefined>(undefined);
 
   const [body, setBody] = useState("");
@@ -55,7 +55,8 @@ export default function DeveloperPostsPage() {
   const mediaId = useId();
 
   useEffect(() => {
-    setDeveloperId(localStorage.getItem(LS_DEVELOPER_ID));
+    const user = getSessionUser();
+    setDeveloperId(user?.roles.includes("developer") ? user.user_id : null);
   }, []);
 
   const loadPosts = useCallback(async () => {
@@ -87,7 +88,7 @@ export default function DeveloperPostsPage() {
     setPublishing(true);
     setFormError(null);
     try {
-      const post = await createPost(developerId, {
+      const post = await createPost({
         body: body.trim(),
         media_url: mediaUrl.trim() || null,
       });
@@ -113,7 +114,7 @@ export default function DeveloperPostsPage() {
     if (!confirm("Delete this post? This can't be undone.")) return;
     setDeletingId(postId);
     try {
-      await deletePost(developerId, postId);
+      await deletePost(postId);
       setPosts((prev) => (prev ?? []).filter((p) => p.post_id !== postId));
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to delete post.");

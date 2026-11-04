@@ -10,6 +10,7 @@ import {
   type FollowersCount,
 } from "../../../lib/followsApi";
 import FollowButton from "../../components/follow-button";
+import { useSession } from "../../../lib/useSession";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -39,14 +40,8 @@ export default function ProfilePage() {
   const [error, setError] = useState("");
   const [resubmittingIds, setResubmittingIds] = useState<Set<string>>(new Set());
 
-  // TODO: Replace with actual authentication
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-
-  useEffect(() => {
-    // In production, this would come from auth context
-    const userId = localStorage.getItem("currentUserId");
-    setCurrentUserId(userId);
-  }, []);
+  const { user } = useSession();
+  const currentUserId = user?.user_id ?? null;
 
   useEffect(() => {
     async function fetchProfile() {
@@ -73,11 +68,8 @@ export default function ProfilePage() {
     fetchProfile();
   }, [username]);
 
-  // Fetch games once we have both profile and currentUserId resolved.
-  // currentUserId starts as null (not yet read) so we wait until the
-  // localStorage effect has run (currentUserId is a string or explicitly null
-  // from the effect). We track whether the localStorage effect has run with a
-  // separate flag by checking that the profile is loaded.
+  // Fetch games once the profile is loaded. The owner sees all their games
+  // (including pending/rejected); everyone else sees approved games only.
   useEffect(() => {
     if (!profile) return;
 
@@ -85,7 +77,7 @@ export default function ProfilePage() {
       try {
         let gamesList: Game[];
         if (currentUserId && currentUserId === profile!.user_id) {
-          gamesList = await getMyGames(currentUserId);
+          gamesList = await getMyGames();
         } else {
           gamesList = await listGames(profile!.user_id);
         }
@@ -97,8 +89,7 @@ export default function ProfilePage() {
     }
 
     fetchGames();
-    // We deliberately re-run this when currentUserId changes so that if the
-    // localStorage value loads after the profile, we switch to the authed view.
+    // Re-run when the session changes (e.g. the owner logs in or out).
   }, [profile, currentUserId]);
 
   const handleFollowChange = async (isFollowing: boolean) => {
@@ -116,7 +107,7 @@ export default function ProfilePage() {
     if (!currentUserId) return;
     setResubmittingIds((prev) => new Set(prev).add(gameId));
     try {
-      const updated = await resubmitGame(gameId, currentUserId);
+      const updated = await resubmitGame(gameId);
       setGames((prev) =>
         prev.map((g) =>
           g.game_id === updated.game_id ? updated : g

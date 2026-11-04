@@ -9,6 +9,7 @@ import { useFlip } from "./useFlip";
 
 const BUCKET_COLOR: Record<TraceBucket, string> = {
   followed_game: "var(--jev-follow)",
+  saved: "var(--jev-follow)",
   followed_studio: "var(--jev-follow)",
   similar: "var(--jev-similar)",
   other: "var(--jev-other)",
@@ -250,10 +251,11 @@ function Meter({
 }
 
 function Verdict({ game, trace }: { game: TraceGame; trace: FeedTrace }) {
-  if (game.bucket === "followed_game" || game.bucket === "followed_studio") {
+  if (game.bucket === "followed_game" || game.bucket === "followed_studio" || game.bucket === "saved") {
+    const source = game.bucket === "saved" ? "save" : "follow";
     return (
       <p className="text-xs" style={{ color: "var(--jev-follow)" }}>
-        Label comes from the follow itself: &ldquo;{game.reason}&rdquo;
+        Label comes from the {source} itself: &ldquo;{game.reason}&rdquo;
       </p>
     );
   }
@@ -406,7 +408,7 @@ function Ranking({ trace }: { trace: FeedTrace }) {
                   </span>
                 ) : (
                   <span className="text-[11px] text-[var(--text-muted)]">
-                    {game.bucket === "other" ? "by date" : "follow"}
+                    {game.bucket === "other" ? "by date" : game.bucket === "saved" ? "saved" : "follow"}
                   </span>
                 )}
                 <span className="text-right font-mono text-xs">
@@ -490,8 +492,7 @@ export default function JevDrawer({
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
         {!hasViewer ? (
           <p className="text-sm text-[var(--text-muted)]">
-            No viewer is set. Set <code>localStorage.currentUserId</code> to the demo viewer UUID the
-            backend prints on startup, then reload.
+            Log in to see the feed ranked for you.
           </p>
         ) : (
           <>

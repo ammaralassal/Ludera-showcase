@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { clearSession, saveSession } from "./auth";
 
 import {
   describeNotification,
@@ -10,7 +13,17 @@ import {
   type AppNotification,
 } from "./notificationsApi";
 
+beforeEach(() => {
+  saveSession({
+    access_token: "token-bob",
+    token_type: "bearer",
+    expires_in: 3600,
+    user: { user_id: "u-bob", username: "bob", email: "bob@example.com", role: "player", roles: ["player"] },
+  });
+});
+
 afterEach(() => {
+  clearSession();
   vi.unstubAllGlobals();
 });
 
@@ -42,7 +55,7 @@ describe("notificationsApi", () => {
     expect(url).toBe(
       "http://localhost:8000/users/u-bob/notifications?limit=5&offset=0&unread_only=true",
     );
-    expect(init.headers).toEqual({ "X-User-Id": "u-bob" });
+    expect(init.headers).toEqual({ Authorization: "Bearer token-bob" });
     expect(result.items).toEqual([notification]);
   });
 
@@ -64,12 +77,12 @@ describe("notificationsApi", () => {
 
     expect(fakeFetch).toHaveBeenNthCalledWith(1, "http://localhost:8000/notifications/n-1/read", {
       method: "POST",
-      headers: { "X-User-Id": "u-bob" },
+      headers: { Authorization: "Bearer token-bob" },
     });
     expect(fakeFetch).toHaveBeenNthCalledWith(
       2,
       "http://localhost:8000/users/u-bob/notifications/read-all",
-      { method: "POST", headers: { "X-User-Id": "u-bob" } },
+      { method: "POST", headers: { Authorization: "Bearer token-bob" } },
     );
   });
 

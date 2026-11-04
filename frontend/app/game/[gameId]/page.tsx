@@ -4,6 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { getGame, type Game } from "../../../lib/gamesApi";
+import {
+  classifyDemo,
+  demoActionLabel,
+  demoSandbox,
+  type DemoSource,
+} from "../../../lib/demoSource";
 import { fetchFeed, type FeedClip } from "../../../lib/videosApi";
 import type { CommentTarget } from "../../../lib/commentsApi";
 import {
@@ -23,8 +29,11 @@ import {
 } from "../../../lib/postsApi";
 import FollowButton from "../../components/follow-button";
 import FollowGameButton from "../../components/follow-game-button";
+import SaveGameButton from "../../components/save-game-button";
 import FriendsPlayingTag from "../../components/friends-playing-tag";
 import CommentSection, { CommentThread } from "../../components/comment-section";
+import WatchedVideo from "../../components/watched-video";
+import { useSession } from "../../../lib/useSession";
 
 // ─────────────────────────────────────────────────────────
 // Helpers
@@ -166,7 +175,8 @@ function Lightbox({
             overflowY: "auto",
           }}
         >
-          <video
+          <WatchedVideo
+            clipId={media.comments.target.kind === "clip" ? media.comments.target.id : undefined}
             src={media.url}
             controls
             autoPlay
@@ -615,8 +625,130 @@ function FeedTab({
   );
 }
 
-function DemosTab({ demoUrl }: { demoUrl: string | null }) {
-  if (!demoUrl) {
+const demoCardStyle: React.CSSProperties = {
+  backgroundColor: "var(--bg-secondary)",
+  borderRadius: "12px",
+  padding: "20px 22px",
+  border: "1px solid var(--bg-elevated)",
+};
+
+function DemoBadge({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      style={{
+        fontSize: "0.6875rem",
+        fontWeight: 700,
+        padding: "2px 8px",
+        borderRadius: "4px",
+        backgroundColor: "rgba(0,138,255,0.13)",
+        color: "var(--accent-primary)",
+        border: "1px solid rgba(0,138,255,0.4)",
+        letterSpacing: "0.04em",
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** In-page player. The iframe is only mounted after the player clicks Play,
+ * so opening the tab never starts a download or sound on its own. */
+function DemoPlayer({
+  source,
+  autoStart,
+}: {
+  source: Extract<DemoSource, { kind: "embed" }>;
+  /** Set when the player got here by clicking a "Play Demo" button */
+  autoStart: boolean;
+}) {
+  const [started, setStarted] = useState(autoStart);
+  useEffect(() => {
+    if (autoStart) setStarted(true);
+  }, [autoStart]);
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  const goFullscreen = () => {
+    frameRef.current?.requestFullscreen?.().catch(() => {});
+  };
+
+  return (
+    <div style={{ ...demoCardStyle, display: "flex", flexDirection: "column", gap: "14px" }}>
+      <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+        <span style={{ fontWeight: 600, fontSize: "0.9375rem", color: "var(--text-primary)" }}>
+          Playable Demo
+        </span>
+        <DemoBadge>Plays in Ludera</DemoBadge>
+      </div>
+
+      <div
+        ref={frameRef}
+        style={{
+          position: "relative",
+          width: "100%",
+          aspectRatio: "16/9",
+          borderRadius: "8px",
+          overflow: "hidden",
+          backgroundColor: "#000",
+        }}
+      >
+        {started ? (
+          <iframe
+            src={source.src}
+            title="Game demo"
+            sandbox={demoSandbox(source)}
+            allow="fullscreen; gamepad; autoplay"
+            allowFullScreen
+            referrerPolicy="no-referrer"
+            style={{ width: "100%", height: "100%", border: 0, display: "block" }}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setStarted(true)}
+            className="btn btn-primary"
+            style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)" }}
+          >
+            ▶ Play in Ludera
+          </button>
+        )}
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "12px",
+          flexWrap: "wrap",
+          fontSize: "0.8125rem",
+          color: "var(--text-muted)",
+        }}
+      >
+        <span>Click the game to give it keyboard focus.</span>
+        <div style={{ display: "flex", gap: "8px" }}>
+          {started && (
+            <button type="button" onClick={goFullscreen} className="btn btn-secondary btn-sm">
+              Fullscreen
+            </button>
+          )}
+          <a
+            href={source.src}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-secondary btn-sm"
+          >
+            Open in new tab ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DemosTab({ demoUrl, autoStart }: { demoUrl: string | null; autoStart: boolean }) {
+  const source = classifyDemo(demoUrl);
+
+  if (source.kind === "none") {
     return (
       <div
         style={{
@@ -631,88 +763,53 @@ function DemosTab({ demoUrl }: { demoUrl: string | null }) {
     );
   }
 
+  if (source.kind === "embed") return <DemoPlayer source={source} autoStart={autoStart} />;
+
+  // A store page or another site: a plain outbound link, never styled as
+  // something that plays here.
+  const where = source.kind === "store" ? source.store : new URL(source.href).hostname;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-      <div
-        style={{
-          backgroundColor: "var(--bg-secondary)",
-          borderRadius: "12px",
-          padding: "20px 22px",
-          border: "1px solid var(--bg-elevated)",
-          display: "flex",
-          gap: "16px",
-          alignItems: "flex-start",
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              display: "flex",
-              gap: "10px",
-              alignItems: "center",
-              marginBottom: "6px",
-              flexWrap: "wrap",
-            }}
-          >
-            <span
-              style={{
-                fontWeight: 600,
-                fontSize: "0.9375rem",
-                color: "var(--text-primary)",
-              }}
-            >
-              Playable Demo
-            </span>
-            <span
-              style={{
-                fontSize: "0.6875rem",
-                fontWeight: 700,
-                padding: "2px 8px",
-                borderRadius: "4px",
-                backgroundColor: "rgba(0,138,255,0.13)",
-                color: "var(--accent-primary)",
-                border: "1px solid rgba(0,138,255,0.4)",
-                letterSpacing: "0.04em",
-              }}
-            >
-              Latest
-            </span>
-          </div>
-          <p
-            style={{
-              margin: "0 0 12px",
-              fontSize: "0.875rem",
-              color: "var(--text-muted)",
-              lineHeight: 1.55,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            Try the latest build directly from the developer.
-          </p>
-          <div
-            style={{
-              fontSize: "0.8125rem",
-              color: "var(--text-muted)",
-              wordBreak: "break-all",
-            }}
-          >
-            {demoUrl}
-          </div>
+    <div
+      style={{
+        ...demoCardStyle,
+        display: "flex",
+        gap: "16px",
+        alignItems: "center",
+        flexWrap: "wrap",
+      }}
+    >
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: 600, fontSize: "0.9375rem", color: "var(--text-primary)", marginBottom: "6px" }}>
+          Demo on {where}
         </div>
-        <a
-          href={demoUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn btn-primary btn-sm"
-          style={{ flexShrink: 0, whiteSpace: "nowrap" }}
-        >
-          Play Demo
-        </a>
+        <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-muted)", lineHeight: 1.55 }}>
+          This demo is hosted outside Ludera and opens in your browser.
+        </p>
       </div>
+      <a
+        href={source.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn btn-secondary btn-sm"
+        style={{ flexShrink: 0, whiteSpace: "nowrap" }}
+      >
+        {demoActionLabel(source)} ↗
+      </a>
     </div>
   );
+}
+
+function demoStatusLabel(source: DemoSource): string {
+  switch (source.kind) {
+    case "embed":
+      return "Playable here";
+    case "store":
+      return `On ${source.store}`;
+    case "external":
+      return "External site";
+    case "none":
+      return "—";
+  }
 }
 
 function AboutTab({ game }: { game: Game }) {
@@ -768,9 +865,10 @@ function AboutTab({ game }: { game: Game }) {
           {[
             { label: "Status", value: statusLabel(game.status), valueColor: sc },
             { label: "Platform", value: game.platform },
+            { label: "Genre", value: game.genre ?? "—" },
             {
               label: "Demo",
-              value: game.demo_url ? "Available" : "—",
+              value: demoStatusLabel(classifyDemo(game.demo_url)),
               valueColor: game.demo_url ? "var(--accent-primary)" : undefined,
             },
             {
@@ -1002,14 +1100,25 @@ export default function GameDetailPage() {
   const [postsError, setPostsError] = useState<string | null>(null);
   const [friendsPlaying, setFriendsPlaying] =
     useState<FriendsPlayingData | null>(null);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [developerId, setDeveloperId] = useState<string | null>(null);
+  const { user } = useSession();
+  const currentUserId = user?.user_id ?? null;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // ?tab=demos opens the Demos tab; &play=1 also starts the demo (homepage
+  // "Play Demo" button)
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<
     "clips" | "posts" | "demos" | "about"
-  >("clips");
+  >(searchParams.get("tab") === "demos" ? "demos" : "clips");
+  const [demoAutoStart, setDemoAutoStart] = useState(searchParams.get("play") === "1");
+  const tabContentRef = useRef<HTMLElement>(null);
+
+  const playDemo = () => {
+    setActiveTab("demos");
+    setDemoAutoStart(true);
+    tabContentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const [lightbox, setLightbox] = useState<LightboxState>(null);
 
   const closeLightbox = useCallback(() => setLightbox(null), []);
@@ -1041,12 +1150,6 @@ export default function GameDetailPage() {
     setActiveTab("clips");
     openClip(clip);
   }, [clipParam, loading, clips, openClip]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setCurrentUserId(window.localStorage.getItem("currentUserId"));
-    setDeveloperId(window.localStorage.getItem("developer_id"));
-  }, []);
 
   useEffect(() => {
     if (!gameId) return;
@@ -1118,9 +1221,12 @@ export default function GameDetailPage() {
 
   // Friends-playing badge data
   useEffect(() => {
-    if (!currentUserId || !gameId) return;
+    if (!currentUserId || !gameId) {
+      setFriendsPlaying(null);
+      return;
+    }
     let cancelled = false;
-    getFriendsPlayingGame(gameId, currentUserId)
+    getFriendsPlayingGame(gameId)
       .then((data) => {
         if (cancelled) return;
         setFriendsPlaying(data);
@@ -1134,7 +1240,7 @@ export default function GameDetailPage() {
   }, [currentUserId, gameId]);
 
   const isOwner =
-    !!game && developerId !== null && developerId === game.developer_id;
+    !!game && currentUserId !== null && currentUserId === game.developer_id;
   const isPending = game?.approval_status === "pending_approval";
   const isRejected = game?.approval_status === "rejected";
 
@@ -1178,6 +1284,7 @@ export default function GameDetailPage() {
     game.studio_name ?? game.developer_username ?? "Unknown studio";
   const username = game.developer_username ?? "";
   const hasCover = !!game.cover_image_url;
+  const demo = classifyDemo(game.demo_url);
 
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "var(--bg-primary)" }}>
@@ -1314,6 +1421,7 @@ export default function GameDetailPage() {
                       {statusLabel(game.status)}
                     </span>
                     <FollowGameButton gameId={gameId} currentUserId={currentUserId} />
+                    <SaveGameButton gameId={gameId} currentUserId={currentUserId} />
                   </div>
                   <p
                     style={{
@@ -1389,6 +1497,38 @@ export default function GameDetailPage() {
                   {game.platform}
                 </Tag>
               </div>
+
+              {game.genre && (
+                <>
+                  <span
+                    style={{
+                      fontSize: "0.8125rem",
+                      fontWeight: 700,
+                      color: "var(--text-muted)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.1em",
+                      paddingTop: "4px",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Genre
+                  </span>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <Link
+                      href={`/search?genre=${encodeURIComponent(game.genre)}`}
+                      style={{ textDecoration: "none" }}
+                    >
+                      <Tag
+                        bg="var(--bg-elevated)"
+                        color="var(--accent-primary)"
+                        border="1px solid var(--accent-primary)"
+                      >
+                        {game.genre}
+                      </Tag>
+                    </Link>
+                  </div>
+                </>
+              )}
 
               {devProfile &&
                 (devProfile.steam_url ||
@@ -1537,7 +1677,10 @@ export default function GameDetailPage() {
             alignItems: "start",
           }}
         >
-          <main>
+          <main
+            ref={tabContentRef}
+            style={{ scrollMarginTop: `${HEADER_H + TAB_BAR_H + CONTENT_PAD}px` }}
+          >
             {activeTab === "clips" && (
               <ClipsTab clips={clips} onOpenClip={openClip} />
             )}
@@ -1549,7 +1692,7 @@ export default function GameDetailPage() {
                 onMediaClick={(url, type) => setLightbox({ url, type })}
               />
             )}
-            {activeTab === "demos" && <DemosTab demoUrl={game.demo_url} />}
+            {activeTab === "demos" && <DemosTab demoUrl={game.demo_url} autoStart={demoAutoStart} />}
             {activeTab === "about" && <AboutTab game={game} />}
           </main>
 
@@ -1592,6 +1735,7 @@ export default function GameDetailPage() {
                 {[
                   { k: "Status", v: statusLabel(game.status), vc: sc },
                   { k: "Platform", v: game.platform, vc: undefined },
+                  { k: "Genre", v: game.genre ?? "—", vc: undefined },
                   { k: "Clips", v: String(clips.length), vc: undefined },
                   {
                     k: "Listed",
@@ -1629,7 +1773,7 @@ export default function GameDetailPage() {
               </div>
             </div>
 
-            {game.demo_url && (
+            {demo.kind !== "none" && (
               <div
                 style={{
                   backgroundColor: "rgba(0,138,255,0.07)",
@@ -1647,17 +1791,28 @@ export default function GameDetailPage() {
                     lineHeight: 1.55,
                   }}
                 >
-                  Free demo available
+                  {demo.kind === "embed" ? "Free demo, plays right here" : "Free demo available"}
                 </p>
-                <a
-                  href={game.demo_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-primary"
-                  style={{ width: "100%", fontSize: "0.875rem" }}
-                >
-                  ▶ Play Demo
-                </a>
+                {demo.kind === "embed" ? (
+                  <button
+                    type="button"
+                    onClick={playDemo}
+                    className="btn btn-primary"
+                    style={{ width: "100%", fontSize: "0.875rem" }}
+                  >
+                    ▶ Play Demo
+                  </button>
+                ) : (
+                  <a
+                    href={demo.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-secondary"
+                    style={{ width: "100%", fontSize: "0.875rem" }}
+                  >
+                    {demoActionLabel(demo)} ↗
+                  </a>
+                )}
               </div>
             )}
           </aside>

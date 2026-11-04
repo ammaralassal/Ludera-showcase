@@ -17,7 +17,7 @@ export default function FollowGameButton({ gameId, currentUserId }: FollowGameBu
 
   useEffect(() => {
     if (!currentUserId) return;
-    getGameFollowStatus(gameId, currentUserId)
+    getGameFollowStatus(gameId)
       .then(setIsFollowing)
       .catch((error) => console.error("Failed to load game follow status:", error))
       .finally(() => setLoading(false));
@@ -30,9 +30,9 @@ export default function FollowGameButton({ gameId, currentUserId }: FollowGameBu
     setActionLoading(true);
     try {
       if (previous) {
-        await unfollowGame(gameId, currentUserId);
+        await unfollowGame(gameId);
       } else {
-        await followGame(gameId, currentUserId);
+        await followGame(gameId);
       }
     } catch (error) {
       setIsFollowing(previous);
