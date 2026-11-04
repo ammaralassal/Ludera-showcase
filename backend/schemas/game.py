@@ -1,11 +1,29 @@
+from enum import Enum
 from pydantic import BaseModel
 from uuid import UUID
 from datetime import datetime
+
+
+class Genre(str, Enum):
+    """Fixed genre list. The frontend mirrors it in lib/genres.ts."""
+
+    ACTION = "Action"
+    ADVENTURE = "Adventure"
+    RPG = "RPG"
+    HORROR = "Horror"
+    PUZZLE = "Puzzle"
+    STRATEGY = "Strategy"
+    SIMULATION = "Simulation"
+    PLATFORMER = "Platformer"
+    COZY = "Cozy"
+    RACING = "Racing"
+
 
 class GameCreate(BaseModel):
     title: str
     description: str | None = None
     platform: str
+    genre: Genre
     demo_url: str | None = None
     cover_image_url: str | None = None
     status: str = "in_development"
@@ -16,6 +34,7 @@ class GameResponse(BaseModel):
     title: str
     description: str | None
     platform: str
+    genre: str | None = None
     demo_url: str | None
     cover_image_url: str | None = None
     status: str
@@ -37,6 +56,7 @@ class GameSearchResult(BaseModel):
     title: str
     description: str | None
     platform: str
+    genre: str | None = None
     demo_url: str | None
     cover_image_url: str | None = None
     status: str

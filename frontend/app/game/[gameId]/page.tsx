@@ -769,6 +769,7 @@ function AboutTab({ game }: { game: Game }) {
           {[
             { label: "Status", value: statusLabel(game.status), valueColor: sc },
             { label: "Platform", value: game.platform },
+            { label: "Genre", value: game.genre ?? "—" },
             {
               label: "Demo",
               value: game.demo_url ? "Available" : "—",
@@ -1379,6 +1380,38 @@ export default function GameDetailPage() {
                 </Tag>
               </div>
 
+              {game.genre && (
+                <>
+                  <span
+                    style={{
+                      fontSize: "0.8125rem",
+                      fontWeight: 700,
+                      color: "var(--text-muted)",
+                      textTransform: "uppercase",
+                      letterSpacing: "0.1em",
+                      paddingTop: "4px",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Genre
+                  </span>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <Link
+                      href={`/search?genre=${encodeURIComponent(game.genre)}`}
+                      style={{ textDecoration: "none" }}
+                    >
+                      <Tag
+                        bg="var(--bg-elevated)"
+                        color="var(--accent-primary)"
+                        border="1px solid var(--accent-primary)"
+                      >
+                        {game.genre}
+                      </Tag>
+                    </Link>
+                  </div>
+                </>
+              )}
+
               {devProfile &&
                 (devProfile.steam_url ||
                   devProfile.itch_url ||
@@ -1581,6 +1614,7 @@ export default function GameDetailPage() {
                 {[
                   { k: "Status", v: statusLabel(game.status), vc: sc },
                   { k: "Platform", v: game.platform, vc: undefined },
+                  { k: "Genre", v: game.genre ?? "—", vc: undefined },
                   { k: "Clips", v: String(clips.length), vc: undefined },
                   {
                     k: "Listed",

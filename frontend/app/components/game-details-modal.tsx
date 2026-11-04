@@ -118,7 +118,7 @@ export default function GameDetailsModal({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <h3 className="text-sm text-[var(--text-muted)] mb-1">Genre</h3>
-              <p>{game.genre}</p>
+              <p>{game.genre || "—"}</p>
             </div>
             <div>
               <h3 className="text-sm text-[var(--text-muted)] mb-1">Platform</h3>

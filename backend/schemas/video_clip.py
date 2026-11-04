@@ -42,6 +42,8 @@ class FeedClipResponse(VideoClipResponse):
     """Public feed clip, with optional personalization fields."""
 
     developer_username: str | None = None
+    # Genre of the clip's game; None for games created before genres existed
+    genre: str | None = None
     recommendation_reason: str | None = None
     comments_count: int = 0
 

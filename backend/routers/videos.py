@@ -52,6 +52,7 @@ from models.follows import UserFollowsGame, UserFollowsUser
 from models.users_game_list import UsersGameList
 from models.game import Game
 from models.user import User
+from schemas.game import Genre
 from schemas.video_clip import (
     FeedClipResponse,
     FeedListResponse,
@@ -203,6 +204,7 @@ def _clip_response(clip: VideoClip, fresh_url: bool = False) -> VideoClipRespons
         "Returns all active clips for the public feed. No auth required. "
         "Pass `viewer_id` to rank the feed for that user (Jev, with a rules "
         "fallback). Without it, or with `game_id`, the feed is newest-first. "
+        "`genre` keeps only clips of games in that genre. "
         "`explain=true` adds a ranking trace; `fresh=true` skips the Jev cache."
     ),
 )
@@ -211,6 +213,7 @@ def public_feed(
     offset: int = 0,
     game_id: UUID | None = None,
     viewer_id: UUID | None = None,
+    genre: Genre | None = None,
     explain: bool = False,
     fresh: bool = False,
     db: Session = Depends(get_db),
@@ -221,7 +224,7 @@ def public_feed(
     drawer). ``fresh`` skips the Jev cache so the drawer shows a live call.
     """
     query = (
-        db.query(VideoClip, User.username, Game.title, Game.description)
+        db.query(VideoClip, User.username, Game.title, Game.description, Game.genre)
         .join(User, User.user_id == VideoClip.developer_id)
         .join(Game, Game.game_id == VideoClip.game_id)
         .filter(VideoClip.status == CLIP_STATUS_ACTIVE)
@@ -231,6 +234,8 @@ def public_feed(
     )
     if game_id is not None:
         query = query.filter(VideoClip.game_id == game_id)
+    if genre is not None:
+        query = query.filter(Game.genre == genre.value)
 
     viewer = _load_viewer(db, viewer_id) if viewer_id and game_id is None else None
 
@@ -239,14 +244,20 @@ def public_feed(
         rows = query.offset(offset).limit(limit).all()
         return FeedListResponse(
             items=_with_comment_counts(
-                db, [_feed_clip(clip, username) for clip, username, _t, _d in rows]
+                db,
+                [
+                    _feed_clip(clip, username, game_genre)
+                    for clip, username, _t, _d, game_genre in rows
+                ],
             ),
             total=total,
         )
 
     # Rank the whole pool, then paginate, so page 1 holds the best matches.
     rows = query.all()
-    by_id = {clip.clip_id: (clip, username) for clip, username, _t, _d in rows}
+    by_id = {
+        clip.clip_id: (clip, username, game_genre) for clip, username, _t, _d, game_genre in rows
+    }
     ranking = recommend(
         [
             RankInput(
@@ -258,7 +269,7 @@ def public_feed(
                 game_title=title,
                 game_description=description or "",
             )
-            for clip, username, title, description in rows
+            for clip, username, title, description, _g in rows
         ],
         viewer,
         fresh=fresh,
@@ -278,9 +289,9 @@ def public_feed(
 
 def _build_trace(db: Session, viewer_id: UUID, viewer: Viewer, rows, ranking) -> FeedTrace:
     """Per-game view of the ranking: Jev's answers, labels, and rank moves."""
-    game_of_clip = {clip.clip_id: clip.game_id for clip, _u, _t, _d in rows}
+    game_of_clip = {clip.clip_id: clip.game_id for clip, _u, _t, _d, _g in rows}
     info = {}  # game_id -> (title, developer_id, username), newest-first order
-    for clip, username, title, _d in rows:
+    for clip, username, title, _d, _g in rows:
         info.setdefault(clip.game_id, (title, clip.developer_id, username))
     baseline = {gid: i + 1 for i, gid in enumerate(info)}
 
@@ -388,11 +399,15 @@ def _load_viewer(db: Session, viewer_id: UUID) -> Viewer:
 
 
 def _feed_clip(
-    clip: VideoClip, developer_username: str, reason: str | None = None
+    clip: VideoClip,
+    developer_username: str,
+    genre: str | None = None,
+    reason: str | None = None,
 ) -> FeedClipResponse:
     return FeedClipResponse(
         **_clip_response(clip).model_dump(),
         developer_username=developer_username,
+        genre=genre,
         recommendation_reason=reason,
     )
 

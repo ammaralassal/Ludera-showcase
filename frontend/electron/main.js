@@ -3,12 +3,29 @@ const { app, BrowserWindow, shell, utilityProcess } = require('electron');
 const path = require('node:path');
 const net = require('node:net');
 const http = require('node:http');
+const { isInAppUrl, canOpenExternally } = require('./navigation');
 
 const APP_NAME = 'Ludera';
 const isDev = !app.isPackaged;
 const NEXT_DEV_URL = 'http://localhost:3000';
 
 app.setName(APP_NAME);
+
+// Launching Ludera while it is already running (Finder/Start menu/taskbar)
+// focuses the existing window instead of starting a second app - and with it
+// a second bundled Next server.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      createWindow();
+      return;
+    }
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  });
+}
 
 let mainWindow;
 let serverProcess;
@@ -55,6 +72,15 @@ async function startNextServer() {
     cwd: serverDir,
     env: { ...process.env, PORT: String(port), HOSTNAME: '127.0.0.1', NODE_ENV: 'production' },
   });
+  const child = serverProcess;
+  child.once('exit', () => {
+    // If the server dies, forget its URL so the next window starts a fresh
+    // one instead of loading a dead port.
+    if (serverProcess === child) {
+      serverProcess = undefined;
+      serverUrlPromise = undefined;
+    }
+  });
   const url = `http://127.0.0.1:${port}`;
   await waitForServer(url);
   return url;
@@ -79,6 +105,10 @@ const errorPage = (message) =>
       <div style="text-align:center"><h1>Ludera couldn't start</h1><p>${message}</p></div></body>`
   );
 
+function openExternal(url) {
+  if (canOpenExternally(url)) shell.openExternal(url);
+}
+
 async function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -96,19 +126,18 @@ async function createWindow() {
   // Open external links (window.open / target="_blank") in the user's
   // browser, not inside the app window.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    openExternal(url);
     return { action: 'deny' };
   });
 
   // Same for a plain in-page navigation (an <a href> click, not just a new
   // window/tab) to anything outside the app's own server - otherwise it
   // navigates the Ludera window itself away to the external site.
-  mainWindow.webContents.on('will-navigate', (event, url) => {
-    const target = new URL(url);
-    const current = new URL(mainWindow.webContents.getURL());
-    if (target.origin !== current.origin) {
+  const contents = mainWindow.webContents;
+  contents.on('will-navigate', (event, url) => {
+    if (!isInAppUrl(url, contents.getURL())) {
       event.preventDefault();
-      shell.openExternal(url);
+      openExternal(url);
     }
   });
 
@@ -120,7 +149,11 @@ async function createWindow() {
   }
 }
 
-app.whenReady().then(createWindow);
+// Only the instance holding the lock opens a window; a duplicate launch is
+// already quitting.
+app.whenReady().then(() => {
+  if (app.hasSingleInstanceLock()) createWindow();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

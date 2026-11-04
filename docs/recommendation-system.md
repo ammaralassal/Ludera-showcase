@@ -129,7 +129,7 @@ Not built yet, so not used (each would be one more field in Jev's state, not a r
 2. Start the backend. The log prints `Demo viewer UUID ...`.
 3. In the browser console on the app: `localStorage.setItem("currentUserId", "<that uuid>")`, then open `/feed`.
 4. Before a demo: `cd backend && uv run python scripts/compare_rankers.py` should end with `OK`.
-5. Unit tests (no key, no network): `cd backend && uv run pytest test_recommendations.py`. Name the file: a bare `pytest` also collects `test_upload_debug.py`, which runs upload code as soon as it is imported.
+5. Unit tests (no key, no network): `cd backend && uv run pytest tests/test_recommendations.py`.
 
 ## Known limits
 

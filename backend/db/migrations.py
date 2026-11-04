@@ -12,6 +12,7 @@ data migrations.
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from seed import SEED_GAME_GENRES
 from models.users_game_list import UsersGameList
 
 
@@ -97,3 +98,26 @@ def run_migrations(db: Session) -> None:
     # The first users_game_list stored a generated game_id and a developer_id.
     # Nothing read those rows. A library is the player and the game they saved.
     _rebuild_player_library(db)
+
+    # Game genre (filter by genre)
+    if not _column_exists(db, "games", "genre"):
+        db.execute(text("ALTER TABLE games ADD COLUMN genre VARCHAR(20)"))
+        db.commit()
+
+    # Seed-data backfill: tag already-seeded fixtures so genre filters have
+    # demo content. Idempotent — only fills nulls for the known seed studios.
+    for title, genre in SEED_GAME_GENRES.items():
+        db.execute(
+            text("""
+                UPDATE games SET genre = :genre
+                WHERE genre IS NULL AND title = :title
+                  AND developer_id IN (
+                      SELECT user_id FROM users
+                      WHERE username IN (
+                          'aurora_studio', 'pixel_forge', 'neon_games', 'ember_works'
+                      )
+                  )
+            """),
+            {"genre": genre, "title": title},
+        )
+    db.commit()
