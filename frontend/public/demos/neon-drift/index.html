@@ -1,0 +1,137 @@
+<!doctype html>
+<!-- Neon Drift demo: a tiny lane-dodging racer served from /demos/ for the
+     seed data. Self-contained (no network, no storage) so it runs in the
+     sandboxed iframe on the game page, in the browser and in Electron. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Drift - Demo</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05040b; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Neon Drift: use the left and right arrow keys, A and D, or tap either side to change lanes"></canvas>
+<script>
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const LANES = 3;
+  const FONT = "ui-monospace, Menlo, Consolas, monospace";
+
+  let w = 0, h = 0, dpr = 1;
+  let state = "ready"; // ready | playing | crashed
+  let lane = 1, carX = 0, obstacles = [], score = 0, best = 0, speed = 0, spawnIn = 0, stripe = 0, last = 0;
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    carX = laneCenter(lane); // the road is sized from the frame, so re-centre the car
+  }
+  const road = () => { const rw = Math.min(w * 0.6, h * 0.9); return { x: (w - rw) / 2, w: rw, lw: rw / LANES }; };
+  const laneCenter = (i) => { const r = road(); return r.x + r.lw * (i + 0.5); };
+
+  window.addEventListener("resize", resize);
+  resize();
+
+  function start() {
+    state = "playing"; lane = 1; carX = laneCenter(1);
+    obstacles = []; score = 0; speed = h * 0.45; spawnIn = 0.6;
+  }
+
+  function steer(dir) {
+    if (state !== "playing") { start(); return; }
+    lane = Math.max(0, Math.min(LANES - 1, lane + dir));
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (["ArrowLeft", "a", "A"].includes(e.key)) { steer(-1); e.preventDefault(); }
+    else if (["ArrowRight", "d", "D"].includes(e.key)) { steer(1); e.preventDefault(); }
+    else if (e.key === " " || e.key === "Enter") { if (state !== "playing") start(); e.preventDefault(); }
+    // Never let game keys scroll the page around the demo
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") e.preventDefault();
+  });
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.focus();
+    if (state !== "playing") { start(); return; }
+    steer(e.offsetX < w / 2 ? -1 : 1);
+  });
+
+  function update(dt) {
+    stripe = (stripe + speed * dt) % 60;
+    carX += (laneCenter(lane) - carX) * Math.min(1, dt * 14);
+    if (state !== "playing") return;
+    const r = road();
+    speed += h * 0.02 * dt;
+    score += dt * 10;
+    spawnIn -= dt;
+    if (spawnIn <= 0) {
+      const free = Math.floor(Math.random() * LANES);
+      for (let i = 0; i < LANES; i++) if (i !== free && Math.random() < 0.55) obstacles.push({ lane: i, y: -r.lw });
+      spawnIn = Math.max(0.35, 0.9 - score / 400);
+    }
+    obstacles.forEach((o) => (o.y += speed * dt));
+    obstacles = obstacles.filter((o) => o.y < h + r.lw);
+
+    const carW = r.lw * 0.45, carH = carW * 1.6, carY = h - carH * 1.6;
+    for (const o of obstacles) {
+      const ox = laneCenter(o.lane), size = r.lw * 0.5;
+      if (Math.abs(ox - carX) < (carW + size) / 2 && Math.abs(o.y - carY) < (carH + size) / 2) {
+        state = "crashed"; best = Math.max(best, Math.floor(score));
+      }
+    }
+  }
+
+  function glow(color, blur) { ctx.shadowColor = color; ctx.shadowBlur = blur; }
+
+  function draw() {
+    const r = road();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#05040b"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#0d0b1d"; ctx.fillRect(r.x, 0, r.w, h);
+
+    glow("#ff2bd6", 12); ctx.fillStyle = "#ff2bd6";
+    ctx.fillRect(r.x - 3, 0, 3, h); ctx.fillRect(r.x + r.w, 0, 3, h);
+    ctx.shadowBlur = 0; ctx.fillStyle = "rgba(255,43,214,.35)";
+    for (let i = 1; i < LANES; i++) for (let y = -60 + stripe; y < h; y += 60) ctx.fillRect(r.x + r.lw * i - 1, y, 2, 30);
+
+    const size = r.lw * 0.5;
+    glow("#ffb000", 14); ctx.fillStyle = "#ffb000";
+    for (const o of obstacles) ctx.fillRect(laneCenter(o.lane) - size / 2, o.y - size / 2, size, size);
+
+    const carW = r.lw * 0.45, carH = carW * 1.6, carY = h - carH * 1.6;
+    glow("#00e5ff", 18); ctx.fillStyle = state === "crashed" ? "#ff4d6d" : "#00e5ff";
+    ctx.fillRect(carX - carW / 2, carY - carH / 2, carW, carH);
+
+    ctx.shadowBlur = 0; ctx.fillStyle = "#d7d7ea"; ctx.textAlign = "left";
+    ctx.font = `${Math.max(12, h * 0.035)}px ${FONT}`;
+    ctx.fillText(`SCORE ${Math.floor(score)}`, 16, 28);
+    if (best) ctx.fillText(`BEST ${best}`, 16, 28 + h * 0.045);
+
+    if (state !== "playing") {
+      ctx.fillStyle = "rgba(5,4,11,.7)"; ctx.fillRect(0, 0, w, h);
+      ctx.textAlign = "center"; glow("#00e5ff", 16); ctx.fillStyle = "#00e5ff";
+      ctx.font = `bold ${Math.max(20, h * 0.08)}px ${FONT}`;
+      ctx.fillText(state === "crashed" ? "CRASHED" : "NEON DRIFT", w / 2, h * 0.42);
+      ctx.shadowBlur = 0; ctx.fillStyle = "#d7d7ea";
+      ctx.font = `${Math.max(12, h * 0.035)}px ${FONT}`;
+      ctx.fillText(state === "crashed" ? `Score ${Math.floor(score)} · click or press Space to retry` : "Click or press Space to start", w / 2, h * 0.52);
+      ctx.fillStyle = "#7a7a99";
+      ctx.fillText("← → or A / D to switch lanes · tap a side on touch", w / 2, h * 0.59);
+    }
+  }
+
+  function frame(t) {
+    const dt = Math.min(0.05, (t - last) / 1000 || 0);
+    last = t;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>

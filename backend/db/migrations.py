@@ -12,7 +12,7 @@ data migrations.
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from seed import SEED_GAME_GENRES
+from seed import SEED_DEMO_URLS, SEED_GAME_GENRES
 from models.users_game_list import UsersGameList
 
 
@@ -119,5 +119,25 @@ def run_migrations(db: Session) -> None:
                   )
             """),
             {"genre": genre, "title": title},
+        )
+    db.commit()
+
+    # Seed-data backfill: swap the unplayable https://ludera.dev/demo/...
+    # placeholders for the checked-in demo builds (or no demo). Idempotent —
+    # only touches seed studios' games that still have a placeholder.
+    for title, demo_url in SEED_DEMO_URLS.items():
+        db.execute(
+            text("""
+                UPDATE games SET demo_url = :demo_url
+                WHERE title = :title
+                  AND demo_url LIKE 'https://ludera.dev/demo/%'
+                  AND developer_id IN (
+                      SELECT user_id FROM users
+                      WHERE username IN (
+                          'aurora_studio', 'pixel_forge', 'neon_games', 'ember_works'
+                      )
+                  )
+            """),
+            {"demo_url": demo_url, "title": title},
         )
     db.commit()
