@@ -47,6 +47,26 @@ def test_feed_can_filter_by_game(client, make_user, make_game, make_clip):
     assert [clip["title"] for clip in response.json()["items"]] == ["Clip from A"]
 
 
+def test_feed_can_filter_by_genre(client, make_user, make_game, make_clip):
+    dev = make_user("aurora", developer=True)
+    horror = make_game(dev, title="Hollow Signal", genre="Horror")
+    cozy = make_game(dev, title="Greenhouse", genre="Cozy")
+    make_clip(horror, title="Spooky clip")
+    make_clip(cozy, title="Garden clip")
+
+    response = client.get("/videos/feed", params={"genre": "Cozy"})
+
+    body = response.json()
+    assert [(c["title"], c["genre"]) for c in body["items"]] == [("Garden clip", "Cozy")]
+    assert body["total"] == 1
+
+
+def test_feed_rejects_unknown_genre(client):
+    response = client.get("/videos/feed", params={"genre": "Sports"})
+
+    assert response.status_code == 422
+
+
 def test_player_cannot_list_developer_clips(client, make_user, auth_headers):
     player = make_user("just_a_player", developer=False)
 

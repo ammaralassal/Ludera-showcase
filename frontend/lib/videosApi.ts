@@ -14,6 +14,8 @@
  * authentication is implemented.
  */
 
+import type { Genre } from "./genres";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 // ─── Types (mirrors backend Pydantic schemas) ────────────────────────────────
@@ -41,6 +43,8 @@ export interface VideoClipListResponse {
 /** Public feed clip. Reason is set only when the feed was personalized. */
 export interface FeedClip extends VideoClip {
   developer_username: string | null;
+  /** Genre of the clip's game; null for games created before genres existed */
+  genre: string | null;
   recommendation_reason: string | null;
   /** Live count from the comments table */
   comments_count: number;
@@ -108,6 +112,8 @@ export interface FeedOptions {
   explain?: boolean;
   /** Skip the backend's Jev cache (a live call) */
   fresh?: boolean;
+  /** Only clips of games in this genre */
+  genre?: Genre;
 }
 
 export interface UploadProgress {
@@ -259,6 +265,7 @@ export async function fetchFeed(
   if (viewerId) url.searchParams.set("viewer_id", viewerId);
   if (options.explain) url.searchParams.set("explain", "true");
   if (options.fresh) url.searchParams.set("fresh", "true");
+  if (options.genre) url.searchParams.set("genre", options.genre);
   const res = await fetch(url.toString());
   if (!res.ok) throw new Error(`Failed to load feed (${res.status})`);
   return res.json() as Promise<FeedListResponse>;
@@ -274,11 +281,12 @@ export async function fetchFeedForViewer(
   offset = 0,
   options: FeedOptions = {},
 ): Promise<FeedListResponse> {
-  if (!viewerId) return fetchFeed(limit, offset);
+  const plain = { genre: options.genre };
+  if (!viewerId) return fetchFeed(limit, offset, undefined, undefined, plain);
   try {
     return await fetchFeed(limit, offset, undefined, viewerId, options);
   } catch {
-    return fetchFeed(limit, offset);
+    return fetchFeed(limit, offset, undefined, undefined, plain);
   }
 }
 

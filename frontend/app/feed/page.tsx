@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import ClipLikeButton from "../components/clip-like-button";
 import PostCard from "../components/post-card";
@@ -19,6 +20,7 @@ import {
 } from "../../lib/videosApi";
 import { followGame, followUser, unfollowGame, unfollowUser } from "../../lib/followsApi";
 import { fetchPostFeed, type Post } from "../../lib/postsApi";
+import { GENRES, parseGenre, type Genre } from "../../lib/genres";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -65,7 +67,7 @@ function clipToFeedVideo(clip: FeedClip): FeedVideo {
     developerName: clip.developer_username ?? "Developer",
     developerUsername: clip.developer_username ?? clip.developer_id,
     description: "",
-    genre: "",
+    genre: clip.genre ?? "",
     platform: "",
     releaseStatus: "",
     tags: [],
@@ -114,9 +116,64 @@ function ReasonChip({ reason, flash }: { reason: string | null; flash?: boolean 
   );
 }
 
+function GenreFilter({
+  active,
+  onSelect,
+  compact,
+}: {
+  active: Genre | null;
+  onSelect: (genre: Genre | null) => void;
+  compact?: boolean;
+}) {
+  const size = compact ? "btn-sm text-xs" : "btn-sm";
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Filter clips by genre">
+      <button
+        type="button"
+        onClick={() => onSelect(null)}
+        aria-pressed={active === null}
+        className={`btn ${size} ${active === null ? "btn-primary" : "btn-secondary"}`}
+      >
+        All
+      </button>
+      {GENRES.map((g) => (
+        <button
+          key={g}
+          type="button"
+          onClick={() => onSelect(active === g ? null : g)}
+          aria-pressed={active === g}
+          className={`btn ${size} ${active === g ? "btn-primary" : "btn-secondary"}`}
+        >
+          {g}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function NoGenreClips({ genre }: { genre: Genre }) {
+  return (
+    <p className="text-center text-[var(--text-muted)] py-12">
+      No {genre} clips yet. Try another genre.
+    </p>
+  );
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function FeedPage() {
+  return (
+    <Suspense fallback={null}>
+      <FeedPageContent />
+    </Suspense>
+  );
+}
+
+function FeedPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const genre = parseGenre(searchParams.get("genre"));
+
   const [videos, setVideos] = useState<FeedVideo[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [personalized, setPersonalized] = useState(false);
@@ -134,11 +191,16 @@ export default function FeedPage() {
   const [flashIds, setFlashIds] = useState<Set<string>>(new Set());
 
   const drawerOpenRef = useRef(false);
+  const genreRef = useRef(genre);
   const requestSeq = useRef(0);
   const reasonsRef = useRef(new Map<string, string | null>());
   const listRef = useRef<HTMLDivElement>(null);
 
-  const feedItems = useMemo(() => interleave(videos, posts), [videos, posts]);
+  // Posts have no genre, so a genre filter shows clips only
+  const feedItems = useMemo(
+    () => interleave(videos, genre ? [] : posts),
+    [videos, posts, genre]
+  );
   useFlip(listRef, feedItems.map(itemKey).join());
 
   // ── Data ────────────────────────────────────────────────────────────────────
@@ -155,6 +217,7 @@ export default function FeedPage() {
         const res = await fetchFeedForViewer(viewer, 20, 0, {
           explain: drawerOpenRef.current,
           fresh: options.fresh ?? drawerOpenRef.current,
+          genre: genreRef.current ?? undefined,
         });
         if (seq !== requestSeq.current) return;
         const next = res.items.map(clipToFeedVideo);
@@ -209,6 +272,20 @@ export default function FeedPage() {
       setLoading(false)
     );
   }, [loadVideos]);
+
+  // Reload when the genre in the URL changes (chip click, back/forward)
+  useEffect(() => {
+    if (genreRef.current === genre) return;
+    genreRef.current = genre;
+    reasonsRef.current = new Map();
+    loadVideos(viewerId);
+  }, [genre, loadVideos, viewerId]);
+
+  const selectGenre = (next: Genre | null) => {
+    router.replace(next ? `/feed?genre=${encodeURIComponent(next)}` : "/feed", {
+      scroll: false,
+    });
+  };
 
   // Re-rank when the tab comes back, e.g. after following someone elsewhere
   useEffect(() => {
@@ -304,7 +381,7 @@ export default function FeedPage() {
     );
   }
 
-  if (feedItems.length === 0) {
+  if (feedItems.length === 0 && !genre) {
     return (
       <div className="h-screen bg-[var(--bg-primary)] flex flex-col items-center justify-center gap-6">
         <p className="text-[var(--text-muted)] text-lg">No clips yet</p>
@@ -347,6 +424,9 @@ export default function FeedPage() {
               Phone View
             </button>
           </div>
+
+          <GenreFilter active={genre} onSelect={selectGenre} />
+          {genre && feedItems.length === 0 && <NoGenreClips genre={genre} />}
 
           {/* Feed items */}
           <div className="space-y-4" ref={listRef}>
@@ -459,6 +539,10 @@ export default function FeedPage() {
 
           {/* Scrollable content */}
           <div className="h-full w-full overflow-y-auto pt-14 pb-6">
+            <div className="px-3 pb-3">
+              <GenreFilter active={genre} onSelect={selectGenre} compact />
+              {genre && feedItems.length === 0 && <NoGenreClips genre={genre} />}
+            </div>
             <div className="px-3 space-y-3" ref={listRef}>
               {feedItems.map((item) => (
                 <div key={itemKey(item)} data-flip-id={itemKey(item)}>
