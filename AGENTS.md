@@ -59,6 +59,8 @@ TEST_DATABASE_URL=postgresql://capstone:capstone@localhost:5432/capstone_test uv
 
 The frontend job runs `pnpm test`, which is Vitest. Tests live next to the feature as `*.test.ts` or `*.test.tsx`. Fake API calls with `vi.mock` or `vi.stubGlobal("fetch", ...)` rather than calling a real backend.
 
+The E2E job runs Playwright (`pnpm run test:e2e`) against the real stack: Postgres 16 with a throwaway `capstone_e2e` database, MinIO, the API and a production Next.js build. Specs live in `frontend/e2e/`. Each test creates its own users, game and clip through the API (helpers in `frontend/e2e/helpers.ts`). Use role and label selectors, Playwright's auto-waits, and no fixed sleeps. The job also posts the screenshots on the PR. The local setup is in `README.md` ("End-to-end tests").
+
 Manual S3 and MinIO debug scripts are in `backend/scripts/` (for example `uv run python -m scripts.debug_upload`). They are not tests.
 
 Before opening a PR, run both test suites and `pnpm run lint`, and add or update tests for the behavior you changed.
