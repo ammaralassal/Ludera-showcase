@@ -155,6 +155,7 @@ export default function GameDetailsModal({
               gameId={game.gameId}
               currentUserId={currentUserId}
               className="flex-1"
+              size="md"
             />
           </div>
         </div>

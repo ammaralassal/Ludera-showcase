@@ -53,4 +53,16 @@ describe("SaveGameButton", () => {
     expect(await screen.findByRole("button", { name: "Save" })).toBeTruthy();
     expect(unsaveGame).toHaveBeenCalledWith("game-1", "user-1");
   });
+
+  it("is a toggle button that reports its pressed state", async () => {
+    render(<SaveGameButton gameId="game-1" currentUserId="user-1" />);
+
+    const button = await screen.findByRole("button", { name: "Save" });
+    await vi.waitFor(() => expect(button.getAttribute("aria-busy")).toBe("false"));
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(button);
+    const saved = await screen.findByRole("button", { name: "Saved" });
+    expect(saved.getAttribute("aria-pressed")).toBe("true");
+  });
 });

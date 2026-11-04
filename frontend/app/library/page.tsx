@@ -30,6 +30,7 @@ export default function LibraryPage() {
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
   const [games, setGames] = useState<LibraryGame[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     setUserId(localStorage.getItem("currentUserId"));
@@ -38,6 +39,7 @@ export default function LibraryPage() {
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
+    setError(null);
     listLibrary(userId)
       .then((rows) => {
         if (!cancelled) setGames(rows);
@@ -50,12 +52,20 @@ export default function LibraryPage() {
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, attempt]);
+
+  function retry() {
+    setGames(null);
+    setError(null);
+    setAttempt((n) => n + 1);
+  }
 
   if (userId === undefined || (userId && games === null && !error)) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <p className="text-[var(--text-muted)]">Loading...</p>
+        <p role="status" className="text-[var(--text-muted)]">
+          Loading your library…
+        </p>
       </main>
     );
   }
@@ -75,12 +85,20 @@ export default function LibraryPage() {
     <main className="min-h-screen">
       <div className="max-w-5xl mx-auto px-6 py-12">
         <h1 className="mb-8">Library</h1>
-        {error && <p className="text-[var(--text-muted)]">{error}</p>}
+        {error && (
+          <div role="alert" className="card text-center py-10">
+            <p className="text-[var(--text-primary)]">{error}</p>
+            <p className="mt-2 text-[var(--text-muted)]">Check your connection and try again.</p>
+            <button type="button" className="btn btn-secondary mt-6" onClick={retry}>
+              Try again
+            </button>
+          </div>
+        )}
         {games && games.length === 0 && (
           <div className="card text-center py-10">
             <p className="text-[var(--text-primary)]">Your library is empty.</p>
             <p className="mt-2 text-[var(--text-muted)] max-w-md mx-auto">
-              Open a game and choose Save, or save it from the feed details, and it will show up here.
+              Open a game and choose Save, or choose View Details on a feed clip and save it there. Saved games show up here.
             </p>
             <Link href="/feed" className="btn btn-primary mt-6 inline-flex">
               Browse the feed

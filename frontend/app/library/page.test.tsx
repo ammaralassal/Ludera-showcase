@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import LibraryPage from "./page";
@@ -44,7 +44,7 @@ describe("Library page", () => {
 
     expect(await screen.findByText("Your library is empty.")).toBeTruthy();
     expect(
-      screen.getByText(/Open a game and choose Save, or save it from the feed details/)
+      screen.getByText(/Open a game and choose Save, or choose View Details on a feed clip/)
     ).toBeTruthy();
   });
 
@@ -61,5 +61,17 @@ describe("Library page", () => {
     expect(screen.getByRole("link", { name: /Glyph Quest/ }).getAttribute("href")).toBe(
       "/game/game-1"
     );
+  });
+
+  it("offers a retry when the library fails to load", async () => {
+    localStorage.setItem("currentUserId", "user-1");
+    vi.mocked(listLibrary).mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce([glyph]);
+
+    render(<LibraryPage />);
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Couldn't load your library.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Glyph Quest" })).toBeTruthy();
+    expect(listLibrary).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import {
   getSaveStatus,
@@ -13,6 +13,8 @@ interface SaveGameButtonProps {
   gameId: string;
   currentUserId: string | null;
   className?: string;
+  /** "md" matches a full-size .btn beside it, as in the feed details modal. */
+  size?: "sm" | "md";
 }
 
 /** Toggle this game in the signed-in player's library. */
@@ -20,7 +22,9 @@ export default function SaveGameButton({
   gameId,
   currentUserId,
   className,
+  size = "sm",
 }: SaveGameButtonProps) {
+  const statusId = useId();
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(Boolean(currentUserId));
   const [busy, setBusy] = useState(false);
@@ -74,7 +78,7 @@ export default function SaveGameButton({
     }
   }
 
-  const label = loading ? "…" : saved ? "Saved" : "Save";
+  const label = saved ? "Saved" : "Save";
 
   return (
     <span className={`inline-flex flex-col items-stretch gap-1 ${className ?? ""}`}>
@@ -83,15 +87,23 @@ export default function SaveGameButton({
         onClick={() => void toggle()}
         disabled={loading || busy}
         aria-pressed={saved}
-        className={`btn btn-sm ${saved ? "btn-primary" : "btn-secondary"}`}
+        aria-busy={loading || busy}
+        aria-describedby={prompt ? statusId : undefined}
+        className={`btn ${size === "sm" ? "btn-sm" : ""} ${
+          saved ? "btn-primary" : "btn-secondary"
+        } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] disabled:cursor-wait disabled:opacity-70`}
       >
         {label}
       </button>
-      {prompt && (
-        <span role="status" className="text-xs text-[var(--text-muted)]">
-          {prompt}
-        </span>
-      )}
+      {/* Always mounted so screen readers announce the message when it appears. */}
+      <span
+        id={statusId}
+        role="status"
+        aria-live="polite"
+        className="text-xs text-[var(--text-muted)] empty:hidden"
+      >
+        {prompt ?? ""}
+      </span>
     </span>
   );
 }
