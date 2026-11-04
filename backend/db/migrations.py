@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from core.security import hash_password, is_password_hash
 from seed import SEED_DEMO_URLS, SEED_GAME_GENRES
+from models.clip_analytics import ClipClickThrough, ClipView
 from models.users_game_list import UsersGameList
 
 
@@ -141,6 +142,13 @@ def run_migrations(db: Session) -> None:
             """),
             {"demo_url": demo_url, "title": title},
         )
+    db.commit()
+
+    # Clip analytics (CAP-52): additive event tables. create_all() already
+    # builds them on startup; checkfirst makes this a no-op when they exist
+    # and keeps the step safe if migrations run on their own.
+    for table in (ClipView.__table__, ClipClickThrough.__table__):
+        table.create(bind=db.get_bind(), checkfirst=True)
     db.commit()
 
     # Password hashing (CAP-57): older rows stored the raw password.
