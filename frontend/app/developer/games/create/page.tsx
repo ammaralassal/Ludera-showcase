@@ -4,10 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { createGame, type Game } from "../../../../lib/gamesApi";
 import { GENRES, parseGenre } from "../../../../lib/genres";
+import { useSession } from "../../../../lib/useSession";
 
 const PLATFORMS = ["PC", "Console", "Mobile", "Web", "Multi-platform"];
 
 export default function CreateGamePage() {
+  const { user } = useSession();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [submittedGame, setSubmittedGame] = useState<Game | null>(null);
@@ -33,9 +35,8 @@ export default function CreateGamePage() {
     setError("");
     setIsSubmitting(true);
 
-    const developerId = localStorage.getItem("developer_id");
-    if (!developerId) {
-      setError("No developer account found. Please create an account first.");
+    if (!user) {
+      setError("Please log in with your developer account first.");
       setIsSubmitting(false);
       return;
     }
@@ -48,7 +49,7 @@ export default function CreateGamePage() {
     }
 
     try {
-      const game = await createGame(developerId, {
+      const game = await createGame({
         title: formData.title,
         platform: formData.platform,
         genre,
@@ -68,7 +69,7 @@ export default function CreateGamePage() {
 
   // Success state — game is now pending approval
   if (submittedGame) {
-    const devUsername = localStorage.getItem("developer_username") ?? "";
+    const devUsername = user?.username ?? "";
     return (
       <div className="min-h-screen flex items-center justify-center p-8">
         <div className="w-full max-w-lg text-center">

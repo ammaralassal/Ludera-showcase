@@ -18,6 +18,12 @@ from models.developer_profile import DeveloperProfile
 from models.follows import UserFollowsGame, UserFollowsUser
 from models.game import Game
 from models.video_clip import VideoClip
+from core.security import hash_password
+
+# Demo password for every seed account (listed in README.md). Local/dev only.
+SEED_PASSWORD = "ludera123"
+# What older versions of this file stored, unhashed, as the password.
+_LEGACY_SEED_PASSWORD = "seed"
 
 PLAYER_ROLE_ID = 1
 DEVELOPER_ROLE_ID = 2
@@ -29,7 +35,6 @@ ADMIN_ROLE_ID = 3
 _DEMO_VIEWER = {
     "username": "demo_player",
     "email": "player@ludera.dev",
-    "password_hash": "seed",
 }
 _DEMO_VIEWER_FOLLOWS_DEVELOPER = "neon_games"
 _DEMO_VIEWER_FOLLOWS_GAME = "Glyph Quest"
@@ -38,7 +43,6 @@ _ADMIN_USERNAME = "ludera_admin"
 _ADMIN_USER = {
     "username": _ADMIN_USERNAME,
     "email": "admin@ludera.dev",
-    "password_hash": "seed",
 }
 
 # ── Seed constants ───────────────────────────────────────────────────────────
@@ -46,10 +50,10 @@ _ADMIN_USER = {
 _SENTINEL_USERNAME = "aurora_studio"  # If this user exists, skip seeding
 
 _USERS = [
-    {"username": "aurora_studio", "email": "aurora@ludera.dev", "password_hash": "seed"},
-    {"username": "pixel_forge", "email": "pixel@ludera.dev", "password_hash": "seed"},
-    {"username": "neon_games", "email": "neon@ludera.dev", "password_hash": "seed"},
-    {"username": "ember_works", "email": "ember@ludera.dev", "password_hash": "seed"},
+    {"username": "aurora_studio", "email": "aurora@ludera.dev"},
+    {"username": "pixel_forge", "email": "pixel@ludera.dev"},
+    {"username": "neon_games", "email": "neon@ludera.dev"},
+    {"username": "ember_works", "email": "ember@ludera.dev"},
 ]
 
 _PROFILES = [
@@ -126,6 +130,24 @@ _CLIP_TITLES = [
 ]
 
 
+def upgrade_legacy_seed_passwords(db: Session) -> None:
+    """Give seed accounts from older local databases the documented password.
+
+    Older seeds stored the literal string "seed". Run this before the generic
+    password-hashing migration so those accounts end up with SEED_PASSWORD
+    (like freshly seeded ones) instead of a hash of "seed".
+    """
+    usernames = [_ADMIN_USERNAME, _DEMO_VIEWER["username"]] + [u["username"] for u in _USERS]
+    users = (
+        db.query(User)
+        .filter(User.username.in_(usernames), User.password_hash == _LEGACY_SEED_PASSWORD)
+        .all()
+    )
+    for user in users:
+        user.password_hash = hash_password(SEED_PASSWORD)
+    db.commit()
+
+
 def seed_admin_user(db: Session) -> uuid.UUID:
     """Ensure a demo admin account exists and return its UUID.
 
@@ -134,7 +156,11 @@ def seed_admin_user(db: Session) -> uuid.UUID:
     """
     admin = db.query(User).filter(User.username == _ADMIN_USERNAME).first()
     if admin is None:
-        admin = User(user_id=uuid.uuid4(), **_ADMIN_USER)
+        admin = User(
+            user_id=uuid.uuid4(),
+            password_hash=hash_password(SEED_PASSWORD),
+            **_ADMIN_USER,
+        )
         db.add(admin)
         db.flush()
 
@@ -166,7 +192,7 @@ def seed_demo_viewer(db: Session) -> uuid.UUID | None:
 
     viewer = db.query(User).filter(User.username == _DEMO_VIEWER["username"]).first()
     if viewer is None:
-        viewer = User(user_id=uuid.uuid4(), **_DEMO_VIEWER)
+        viewer = User(user_id=uuid.uuid4(), password_hash=hash_password(SEED_PASSWORD), **_DEMO_VIEWER)
         db.add(viewer)
         db.flush()
         db.add(UserRole(user_id=viewer.user_id, role_id=PLAYER_ROLE_ID))
@@ -192,7 +218,7 @@ def seed_homepage_data(db: Session) -> None:
     for udata in _USERS:
         uid = uuid.uuid4()
         user_ids.append(uid)
-        db.add(User(user_id=uid, **udata))
+        db.add(User(user_id=uid, password_hash=hash_password(SEED_PASSWORD), **udata))
 
     db.flush()
 

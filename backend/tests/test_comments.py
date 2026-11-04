@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from core.security import create_access_token
 from db.base import Base
 from db.deps import get_db
 from models.clip_watch import ClipWatchEvent
@@ -112,7 +113,7 @@ def ctx():
 
 
 def _as(user_id):
-    return {"X-User-Id": user_id}
+    return {"Authorization": f"Bearer {create_access_token(user_id, role='player')}"}
 
 
 TARGETS = [("videos", "clip"), ("posts", "post")]

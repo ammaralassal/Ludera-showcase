@@ -1,3 +1,5 @@
+import { authHeaders } from "./auth";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export interface FollowUser {
@@ -30,17 +32,15 @@ export interface FriendsPlayingData {
 /**
  * Follow a user
  * @param userId - The user to follow
- * @param currentUserId - The current user (in production, this comes from auth token)
  */
 export async function followUser(
-  userId: string,
-  currentUserId: string
+  userId: string
 ): Promise<void> {
   const url = new URL(`${API_BASE}/follows/users/${userId}`);
-  url.searchParams.set("current_user_id", currentUserId);
 
   const res = await fetch(url.toString(), {
     method: "POST",
+    headers: authHeaders(),
   });
 
   if (!res.ok) {
@@ -52,17 +52,15 @@ export async function followUser(
 /**
  * Unfollow a user
  * @param userId - The user to unfollow
- * @param currentUserId - The current user (in production, this comes from auth token)
  */
 export async function unfollowUser(
-  userId: string,
-  currentUserId: string
+  userId: string
 ): Promise<void> {
   const url = new URL(`${API_BASE}/follows/users/${userId}`);
-  url.searchParams.set("current_user_id", currentUserId);
 
   const res = await fetch(url.toString(), {
     method: "DELETE",
+    headers: authHeaders(),
   });
 
   if (!res.ok) {
@@ -73,15 +71,11 @@ export async function unfollowUser(
 
 /**
  * Get list of users the current user follows
- * @param currentUserId - The current user
  */
-export async function getFollowing(
-  currentUserId: string
-): Promise<FollowUser[]> {
+export async function getFollowing(): Promise<FollowUser[]> {
   const url = new URL(`${API_BASE}/follows/users/following`);
-  url.searchParams.set("current_user_id", currentUserId);
 
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { headers: authHeaders() });
 
   if (!res.ok) {
     throw new Error(`Failed to get following list (${res.status})`);
@@ -92,15 +86,11 @@ export async function getFollowing(
 
 /**
  * Get list of users who follow the current user
- * @param currentUserId - The current user
  */
-export async function getFollowers(
-  currentUserId: string
-): Promise<FollowUser[]> {
+export async function getFollowers(): Promise<FollowUser[]> {
   const url = new URL(`${API_BASE}/follows/users/followers`);
-  url.searchParams.set("current_user_id", currentUserId);
 
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { headers: authHeaders() });
 
   if (!res.ok) {
     throw new Error(`Failed to get followers list (${res.status})`);
@@ -112,16 +102,13 @@ export async function getFollowers(
 /**
  * Check if current user follows a specific user
  * @param userId - The user to check
- * @param currentUserId - The current user
  */
 export async function getFollowStatus(
-  userId: string,
-  currentUserId: string
+  userId: string
 ): Promise<FollowStatus> {
   const url = new URL(`${API_BASE}/follows/users/${userId}/status`);
-  url.searchParams.set("current_user_id", currentUserId);
 
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { headers: authHeaders() });
 
   if (!res.ok) {
     throw new Error(`Failed to get follow status (${res.status})`);
@@ -149,16 +136,13 @@ export async function getFollowersCount(
 /**
  * Get friends playing a specific game
  * @param gameId - The game to check
- * @param currentUserId - The current user
  */
 export async function getFriendsPlayingGame(
-  gameId: string,
-  currentUserId: string
+  gameId: string
 ): Promise<FriendsPlayingData> {
   const url = new URL(`${API_BASE}/follows/games/${gameId}/friends-playing`);
-  url.searchParams.set("current_user_id", currentUserId);
 
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { headers: authHeaders() });
 
   if (!res.ok) {
     throw new Error(`Failed to get friends playing game (${res.status})`);
@@ -170,11 +154,9 @@ export async function getFriendsPlayingGame(
 /**
  * Get friends playing data for multiple games at once
  * @param gameIds - Array of game IDs
- * @param currentUserId - The current user
  */
 export async function getFriendsPlayingBatch(
-  gameIds: string[],
-  currentUserId: string
+  gameIds: string[]
 ): Promise<Record<string, FriendsPlayingData>> {
   if (gameIds.length === 0) {
     return {};
@@ -182,9 +164,8 @@ export async function getFriendsPlayingBatch(
 
   const url = new URL(`${API_BASE}/follows/games/friends-playing/batch`);
   gameIds.forEach((id) => url.searchParams.append("game_ids", id));
-  url.searchParams.set("current_user_id", currentUserId);
 
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { headers: authHeaders() });
 
   if (!res.ok) {
     throw new Error(`Failed to get friends playing batch (${res.status})`);
@@ -197,12 +178,10 @@ export async function getFriendsPlayingBatch(
 /**
  * Follow a game. Feeds the discovery ranker (CAP-45).
  * @param gameId - The game to follow
- * @param currentUserId - The current user (in production, this comes from auth token)
  */
-export async function followGame(gameId: string, currentUserId: string): Promise<void> {
+export async function followGame(gameId: string): Promise<void> {
   const url = new URL(`${API_BASE}/follows/games/${gameId}`);
-  url.searchParams.set("current_user_id", currentUserId);
-  const res = await fetch(url.toString(), { method: "POST" });
+  const res = await fetch(url.toString(), { method: "POST", headers: authHeaders() });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body?.detail ?? `Failed to follow game (${res.status})`);
@@ -210,10 +189,9 @@ export async function followGame(gameId: string, currentUserId: string): Promise
 }
 
 /** Unfollow a game. Idempotent. */
-export async function unfollowGame(gameId: string, currentUserId: string): Promise<void> {
+export async function unfollowGame(gameId: string): Promise<void> {
   const url = new URL(`${API_BASE}/follows/games/${gameId}`);
-  url.searchParams.set("current_user_id", currentUserId);
-  const res = await fetch(url.toString(), { method: "DELETE" });
+  const res = await fetch(url.toString(), { method: "DELETE", headers: authHeaders() });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body?.detail ?? `Failed to unfollow game (${res.status})`);
@@ -222,12 +200,10 @@ export async function unfollowGame(gameId: string, currentUserId: string): Promi
 
 /** Whether the current user follows a game. */
 export async function getGameFollowStatus(
-  gameId: string,
-  currentUserId: string
+  gameId: string
 ): Promise<boolean> {
   const url = new URL(`${API_BASE}/follows/games/${gameId}/status`);
-  url.searchParams.set("current_user_id", currentUserId);
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { headers: authHeaders() });
   if (!res.ok) throw new Error(`Failed to load follow status (${res.status})`);
   const body = (await res.json()) as { is_following: boolean };
   return body.is_following;

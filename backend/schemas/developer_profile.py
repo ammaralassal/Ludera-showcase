@@ -5,7 +5,8 @@ from typing import Optional
 
 
 class DeveloperProfileCreate(BaseModel):
-    user_id: UUID
+    # Optional and ignored: the profile is always created for the signed-in user.
+    user_id: Optional[UUID] = None
     studio_name: str = Field(..., min_length=3, max_length=50)
     bio: Optional[str] = Field(None, max_length=500)
     steam_url: Optional[str] = None

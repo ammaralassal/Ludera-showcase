@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { saveSession } from "./auth";
 import { attachClipWatch, createWatchSession, reportClipWatch } from "./clipWatch";
 
 afterEach(() => {
@@ -75,7 +76,12 @@ describe("reportClipWatch", () => {
   it("posts with keepalive and ignores a rejected beacon", () => {
     const fetchMock = vi.fn(() => Promise.reject(new Error("offline")));
     vi.stubGlobal("fetch", fetchMock);
-    localStorage.setItem("currentUserId", "11111111-1111-4111-8111-111111111111");
+    saveSession({
+      access_token: "test-token",
+      token_type: "bearer",
+      expires_in: 3600,
+      user: { user_id: "user-1", username: "user-1", email: "user-1@ludera.dev", role: "player", roles: ["player"] },
+    });
 
     expect(() => reportClipWatch("clip-1", 5)).not.toThrow();
 
@@ -87,21 +93,19 @@ describe("reportClipWatch", () => {
         body: JSON.stringify({ watched_seconds: 5 }),
         headers: expect.objectContaining({
           "Content-Type": "application/json",
-          "X-User-Id": "11111111-1111-4111-8111-111111111111",
+          Authorization: "Bearer test-token",
         }),
       }),
     );
   });
 
-  it("stays anonymous when currentUserId is missing or not a uuid", () => {
+  it("stays anonymous when nobody is signed in", () => {
     const fetchMock = vi.fn(() => Promise.resolve(new Response()));
     vi.stubGlobal("fetch", fetchMock);
-    localStorage.setItem("currentUserId", "demo_player");
-
     reportClipWatch("clip-1", 2);
 
     const init = fetchMock.mock.calls[0][1] as RequestInit;
-    expect(init.headers).not.toHaveProperty("X-User-Id");
+    expect(init.headers).not.toHaveProperty("Authorization");
   });
 
   it("does not call fetch for zero seconds", () => {

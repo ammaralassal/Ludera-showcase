@@ -79,6 +79,12 @@ cp .env.example .env
 
 Edit `.env` if needed (defaults work for local Docker setup).
 
+Set `JWT_SECRET_KEY` to a long random value; it signs login tokens. Generate one with:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
 ### 3. Setup MinIO (Local S3 Storage)
 
 MinIO provides S3-compatible object storage for local development. Create the required bucket:
@@ -111,6 +117,8 @@ The API runs at <http://localhost:8000>
 
 - Create all database tables (users, roles, games, user_roles, video_clips, etc.)
 - Seed the `roles` table with default roles: Player, Developer, Admin
+- Hash any old plain-text passwords (safe to run on every startup)
+- Create the demo accounts below
 
 #### Troubleshooting
 
@@ -203,6 +211,27 @@ lsof -ti:3000 | xargs kill -9
 - **Backend**: <http://localhost:8000/health/db> returns `{"db_status": "connected"}`
 - **MinIO**: <http://localhost:9001> shows the MinIO console
 - **Frontend**: Electron window opens with the app
+
+### Demo Accounts
+
+The backend seeds these accounts on startup (local development only). Log in at <http://localhost:3000/login>.
+
+| Email | Password | Role | Use it for |
+| ----- | -------- | ---- | ---------- |
+| `admin@ludera.dev` | `ludera123` | Admin | `/admin/moderation` (approve/reject games and clips) |
+| `aurora@ludera.dev` | `ludera123` | Developer | Aurora Studio: create games, upload clips |
+| `pixel@ludera.dev` | `ludera123` | Developer | Pixel Forge |
+| `neon@ludera.dev` | `ludera123` | Developer | Neon Games |
+| `ember@ludera.dev` | `ludera123` | Developer | Ember Works |
+| `player@ludera.dev` | `ludera123` | Player | `demo_player`: personalized feed demo |
+
+Anyone can create a player account at `/signup` (tick "I'm a game developer" to publish games).
+
+### Authentication
+
+- `POST /auth/register` and `POST /auth/login` return a JWT. The frontend sends it as `Authorization: Bearer <token>`.
+- Protected routes take the user from the token only. IDs sent in headers, query strings, or the body are never trusted.
+- Developer routes need the Developer role and admin routes need the Admin role (403 otherwise). A missing, expired, or invalid token returns 401.
 
 ---
 

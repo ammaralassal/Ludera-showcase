@@ -4,7 +4,7 @@
 Endpoints
 ---------
 GET    /posts/feed        Public, newest first. Optional ?developer_id= filter.
-POST   /posts             Create a post (Developer role, X-Developer-Id header).
+POST   /posts             Create a post (Developer role).
 DELETE /posts/{post_id}   Delete one of your own posts.
 
 comments_count comes from the comments table (routers/comments.py). Posts

@@ -45,6 +45,6 @@ describe("Game details modal", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save" }));
 
     expect(await screen.findByRole("button", { name: "Saved" })).toBeTruthy();
-    expect(saveGame).toHaveBeenCalledWith("game-1", "user-1");
+    expect(saveGame).toHaveBeenCalledWith("game-1");
   });
 });

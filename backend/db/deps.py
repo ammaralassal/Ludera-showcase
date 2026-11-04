@@ -1,11 +1,28 @@
-from typing import Optional
+"""
+FastAPI dependencies shared by the routers.
+
+- get_db:            a database session per request
+- get_current_user:  the user from the `Authorization: Bearer <token>` header (401 otherwise)
+- get_optional_user: same, but None for anonymous callers and bad tokens
+- get_optional_user_strict: None for anonymous callers, 401 for a bad token
+- require_role(...): get_current_user + a role check (403 otherwise)
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
 from uuid import UUID
 
-from fastapi import Depends, Header, HTTPException, status
+import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from core.security import ROLE_IDS, decode_access_token
 from db.database import SessionLocal
 from models.user import User
+from models.user_roles import UserRole
+
 
 def get_db():
     db = SessionLocal()
@@ -15,53 +32,93 @@ def get_db():
         db.close()
 
 
-def _active_user_from_header(x_user_id: Optional[str], db: Session) -> Optional[User]:
-    """None when the header is absent. 401 when it is present but not an active user."""
-    if x_user_id is None:
-        return None
-    try:
-        user_uuid = UUID(x_user_id) if x_user_id else None
-    except ValueError:
-        user_uuid = None
+# auto_error=False so we can return our own 401 message (FastAPI's default is 403).
+_bearer = HTTPBearer(auto_error=False)
 
-    user = db.get(User, user_uuid) if user_uuid else None
-    if user is None or user.is_active is False:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Sign in to continue.",
-        )
+
+def _unauthorized(detail: str) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def _user_from_token(token: str, db: Session) -> User:
+    try:
+        claims = decode_access_token(token)
+    except jwt.ExpiredSignatureError:
+        raise _unauthorized("Token has expired. Please log in again.")
+    except jwt.InvalidTokenError:
+        raise _unauthorized("Invalid token.")
+
+    try:
+        user_id = UUID(str(claims["sub"]))
+    except ValueError:
+        raise _unauthorized("Invalid token.")
+
+    user = db.get(User, user_id)
+    if user is None or not user.is_active:
+        raise _unauthorized("Invalid token.")
     return user
 
 
-def optional_current_user(
-    x_user_id: Optional[str] = Header(
-        None,
-        alias="X-User-Id",
-        description="UUID of the signed-in user (demo auth until JWT lands). Omit for an anonymous viewer.",
-    ),
-    db: Session = Depends(get_db),
-) -> Optional[User]:
-    """The signed-in user, or None when X-User-Id is absent."""
-    return _active_user_from_header(x_user_id, db)
-
-
-def require_current_user(
-    x_user_id: Optional[str] = Header(
-        None,
-        alias="X-User-Id",
-        description="UUID of the signed-in user (demo auth until JWT lands).",
-    ),
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: Session = Depends(get_db),
 ) -> User:
-    """Resolve the signed-in user from X-User-Id, or 401.
+    """The signed-in user. 401 when the token is missing, expired, or not valid."""
+    if credentials is None:
+        raise _unauthorized("Not authenticated.")
+    return _user_from_token(credentials.credentials, db)
 
-    A missing header is a 401 too (not FastAPI's default 422), so clients can
-    treat every auth failure the same way.
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """The signed-in user, or None for anonymous callers (public endpoints)."""
+    if credentials is None:
+        return None
+    try:
+        return _user_from_token(credentials.credentials, db)
+    except HTTPException:
+        return None
+
+
+def get_optional_user_strict(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """The signed-in user, None with no token, and 401 for a token that is not valid."""
+    if credentials is None:
+        return None
+    return _user_from_token(credentials.credentials, db)
+
+
+def require_role(role: str) -> Callable[..., User]:
+    """Dependency factory: the signed-in user, who must have `role` (403 otherwise).
+
+    Roles are checked against the database on every request, so removing a
+    role takes effect immediately even for tokens that were already issued.
     """
-    user = _active_user_from_header(x_user_id, db)
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Sign in to continue.",
+    role_id = ROLE_IDS[role]  # fails at startup on a typo, not at request time
+
+    def dependency(
+        user: User = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ) -> User:
+        has_role = (
+            db.query(UserRole)
+            .filter(UserRole.user_id == user.user_id, UserRole.role_id == role_id)
+            .first()
+            is not None
         )
-    return user
+        if not has_role:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"{role.capitalize()} role required.",
+            )
+        return user
+
+    return dependency

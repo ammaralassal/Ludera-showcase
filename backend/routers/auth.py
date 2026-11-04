@@ -3,6 +3,7 @@
 
 POST /auth/register  Create an account (password is hashed) and return a token.
 POST /auth/login     Check email + password and return a signed JWT.
+GET  /auth/me        The signed-in user (checks that a stored token still works).
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from core.security import (
     verify_dummy_password,
     verify_password,
 )
-from db.deps import get_db
+from db.deps import get_current_user, get_db
 from models.user import User
 from models.user_roles import UserRole
 from schemas.auth import AuthUser, LoginRequest, RegisterRequest, TokenResponse
@@ -36,19 +37,23 @@ def _role_ids(db: Session, user: User) -> list[int]:
     return [row[0] for row in rows]
 
 
-def build_token_response(db: Session, user: User) -> TokenResponse:
+def build_auth_user(db: Session, user: User) -> AuthUser:
     role_ids = _role_ids(db, user)
-    role = primary_role(role_ids)
+    return AuthUser(
+        user_id=user.user_id,
+        username=user.username,
+        email=user.email,
+        role=primary_role(role_ids),
+        roles=role_names(role_ids) or ["player"],
+    )
+
+
+def build_token_response(db: Session, user: User) -> TokenResponse:
+    auth_user = build_auth_user(db, user)
     return TokenResponse(
-        access_token=create_access_token(user.user_id, role),
+        access_token=create_access_token(user.user_id, auth_user.role),
         expires_in=token_expiry_minutes() * 60,
-        user=AuthUser(
-            user_id=user.user_id,
-            username=user.username,
-            email=user.email,
-            role=role,
-            roles=role_names(role_ids) or ["player"],
-        ),
+        user=auth_user,
     )
 
 
@@ -96,3 +101,8 @@ def login(data: LoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=INVALID_CREDENTIALS)
 
     return build_token_response(db, user)
+
+
+@router.get("/me", response_model=AuthUser, summary="The signed-in user")
+def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> AuthUser:
+    return build_auth_user(db, user)

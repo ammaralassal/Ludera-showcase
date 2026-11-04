@@ -15,12 +15,17 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from core.security import create_access_token
 from db.base import Base
 from db.deps import get_db
 from models.developer_profile import DeveloperProfile
 from models.user import User
 from models.user_profile import UserProfile
 from routers import user_profiles
+
+
+def _as(user_id):
+    return {"Authorization": f"Bearer {create_access_token(user_id, role='player')}"}
 
 
 @pytest.fixture()
@@ -100,7 +105,7 @@ def test_unknown_user_404(ctx):
 
 def test_player_can_save_and_public_page_reflects_it(ctx):
     client, ids, Session = ctx
-    res = client.put("/me/profile", json=_valid(), headers={"X-User-Id": ids["player"]})
+    res = client.put("/me/profile", json=_valid(), headers=_as(ids["player"]))
     assert res.status_code == 200, res.text
 
     public = client.get("/user-profiles/player1").json()
@@ -122,7 +127,7 @@ def test_saving_does_not_touch_developer_profile(ctx):
     res = client.put(
         "/me/profile",
         json=_valid(display_name="New Name", avatar_url=None),
-        headers={"X-User-Id": ids["dev"]},
+        headers=_as(ids["dev"]),
     )
     assert res.status_code == 200
     db = Session()
@@ -144,7 +149,7 @@ def test_saving_does_not_touch_developer_profile(ctx):
 )
 def test_invalid_input_rejected_and_not_persisted(ctx, overrides, field):
     client, ids, Session = ctx
-    res = client.put("/me/profile", json=_valid(**overrides), headers={"X-User-Id": ids["player"]})
+    res = client.put("/me/profile", json=_valid(**overrides), headers=_as(ids["player"]))
     assert res.status_code == 422
     assert any(err["loc"][-1] == field for err in res.json()["detail"])
 
@@ -155,7 +160,7 @@ def test_invalid_input_rejected_and_not_persisted(ctx, overrides, field):
 
 def test_invalid_update_keeps_previous_values(ctx):
     client, ids, _ = ctx
-    headers = {"X-User-Id": ids["player"]}
+    headers = _as(ids["player"])
     client.put("/me/profile", json=_valid(), headers=headers)
     res = client.put("/me/profile", json=_valid(bio="x" * 501, theme="studio"), headers=headers)
     assert res.status_code == 422
@@ -167,7 +172,7 @@ def test_invalid_update_keeps_previous_values(ctx):
 
 def test_blank_urls_clear_images(ctx):
     client, ids, _ = ctx
-    headers = {"X-User-Id": ids["player"]}
+    headers = _as(ids["player"])
     client.put("/me/profile", json=_valid(), headers=headers)
     res = client.put("/me/profile", json=_valid(avatar_url="", banner_url="  "), headers=headers)
     assert res.status_code == 200
@@ -177,10 +182,10 @@ def test_blank_urls_clear_images(ctx):
 
 @pytest.mark.parametrize(
     "headers",
-    [{}, {"X-User-Id": "not-a-uuid"}, {"X-User-Id": str(uuid.uuid4())}],
+    [{}, {"Authorization": "Bearer not-a-token"}, _as(uuid.uuid4())],
 )
 def test_requires_authenticated_user(ctx, headers):
     client, _, _ = ctx
     res = client.put("/me/profile", json=_valid(), headers=headers)
-    assert res.status_code in (401, 422)  # 422 = header missing entirely
-    assert client.get("/me/profile", headers=headers).status_code in (401, 422)
+    assert res.status_code == 401
+    assert client.get("/me/profile", headers=headers).status_code == 401

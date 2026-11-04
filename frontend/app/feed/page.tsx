@@ -23,6 +23,7 @@ import WatchedVideo from "../components/watched-video";
 import { followGame, followUser, unfollowGame, unfollowUser } from "../../lib/followsApi";
 import { fetchPostFeed, type Post } from "../../lib/postsApi";
 import { GENRES, parseGenre, type Genre } from "../../lib/genres";
+import { getSessionUser } from "../../lib/auth";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -262,7 +263,7 @@ function FeedPageContent() {
   // First load: ranked videos + posts in parallel. allSettled so a backend
   // outage still shows mock posts (and vice versa).
   useEffect(() => {
-    const viewer = localStorage.getItem("currentUserId");
+    const viewer = getSessionUser()?.user_id ?? null;
     let open = false;
     try {
       open = localStorage.getItem(JEV_DRAWER_KEY) === "1";
@@ -330,11 +331,11 @@ function FeedPageContent() {
   };
 
   // Change a follow, then ask Jev again (fresh) so the drawer shows a live call
-  const changeFollow = async (id: string, action: (viewer: string) => Promise<void>) => {
+  const changeFollow = async (id: string, action: () => Promise<void>) => {
     if (!viewerId) return;
     setPending((p) => new Set(p).add(id));
     try {
-      await action(viewerId);
+      await action();
       await loadVideos(viewerId, { fresh: true });
     } catch (error) {
       setJevError(error instanceof Error ? error.message : "Couldn't change that follow.");
@@ -348,13 +349,13 @@ function FeedPageContent() {
   };
 
   const toggleStudio = (studio: TraceStudio) =>
-    changeFollow(studio.user_id, (viewer) =>
-      studio.followed ? unfollowUser(studio.user_id, viewer) : followUser(studio.user_id, viewer)
+    changeFollow(studio.user_id, () =>
+      studio.followed ? unfollowUser(studio.user_id) : followUser(studio.user_id)
     );
 
   const toggleGame = (game: TraceGame) =>
-    changeFollow(game.game_id, (viewer) =>
-      game.followed ? unfollowGame(game.game_id, viewer) : followGame(game.game_id, viewer)
+    changeFollow(game.game_id, () =>
+      game.followed ? unfollowGame(game.game_id) : followGame(game.game_id)
     );
 
   const jevUi = (

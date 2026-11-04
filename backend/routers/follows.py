@@ -1,8 +1,15 @@
+"""
+/follows -- following users and "friends are playing".
+
+Every endpoint except the public follower counts acts as the signed-in user
+(from the Bearer token). A `current_user_id` sent by the client is ignored.
+"""
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from uuid import UUID
 
-from db.deps import get_db
+from db.deps import get_current_user, get_db
 from models.follows import UserFollowsUser, UserFollowsGame
 from models.user import User
 from models.game import Game
@@ -14,19 +21,20 @@ router = APIRouter(prefix="/follows", tags=["follows"])
 @router.post("/users/{user_id}", response_model=FollowResponse)
 def follow_user(
     user_id: UUID,
-    current_user_id: UUID,  # In production, this would come from auth token
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Follow a user.
+    Follow a user as the signed-in user.
 
     Args:
         user_id: The ID of the user to follow
-        current_user_id: The ID of the current user (follower)
 
     Returns:
         FollowResponse with the follow relationship details
     """
+    current_user_id = current_user.user_id
+
     # Check if trying to follow self
     if user_id == current_user_id:
         raise HTTPException(status_code=400, detail="Cannot follow yourself")
@@ -35,11 +43,6 @@ def follow_user(
     user_to_follow = db.query(User).filter(User.user_id == user_id).first()
     if not user_to_follow:
         raise HTTPException(status_code=404, detail="User not found")
-
-    # Check if current user exists
-    current_user = db.query(User).filter(User.user_id == current_user_id).first()
-    if not current_user:
-        raise HTTPException(status_code=404, detail="Current user not found")
 
     # Check if already following
     existing_follow = db.query(UserFollowsUser).filter(
@@ -66,22 +69,21 @@ def follow_user(
 @router.delete("/users/{user_id}")
 def unfollow_user(
     user_id: UUID,
-    current_user_id: UUID,  # In production, this would come from auth token
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Unfollow a user.
+    Unfollow a user as the signed-in user.
 
     Args:
         user_id: The ID of the user to unfollow
-        current_user_id: The ID of the current user (follower)
 
     Returns:
         Success message
     """
     # Find the follow relationship
     follow = db.query(UserFollowsUser).filter(
-        UserFollowsUser.follower_id == current_user_id,
+        UserFollowsUser.follower_id == current_user.user_id,
         UserFollowsUser.followed_id == user_id
     ).first()
 
@@ -97,29 +99,20 @@ def unfollow_user(
 
 @router.get("/users/following", response_model=list[FollowUserResponse])
 def get_following(
-    current_user_id: UUID,  # In production, this would come from auth token
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Get list of users the current user follows.
-
-    Args:
-        current_user_id: The ID of the current user
+    Get list of users the signed-in user follows.
 
     Returns:
         List of users the current user follows
     """
-    # Check if current user exists
-    current_user = db.query(User).filter(User.user_id == current_user_id).first()
-    if not current_user:
-        raise HTTPException(status_code=404, detail="Current user not found")
-
-    # Get all users that current user follows
     following = db.query(User).join(
         UserFollowsUser,
         UserFollowsUser.followed_id == User.user_id
     ).filter(
-        UserFollowsUser.follower_id == current_user_id
+        UserFollowsUser.follower_id == current_user.user_id
     ).all()
 
     return following
@@ -127,29 +120,20 @@ def get_following(
 
 @router.get("/users/followers", response_model=list[FollowUserResponse])
 def get_followers(
-    current_user_id: UUID,  # In production, this would come from auth token
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Get list of users who follow the current user.
-
-    Args:
-        current_user_id: The ID of the current user
+    Get list of users who follow the signed-in user.
 
     Returns:
         List of users who follow the current user
     """
-    # Check if current user exists
-    current_user = db.query(User).filter(User.user_id == current_user_id).first()
-    if not current_user:
-        raise HTTPException(status_code=404, detail="Current user not found")
-
-    # Get all users who follow current user
     followers = db.query(User).join(
         UserFollowsUser,
         UserFollowsUser.follower_id == User.user_id
     ).filter(
-        UserFollowsUser.followed_id == current_user_id
+        UserFollowsUser.followed_id == current_user.user_id
     ).all()
 
     return followers
@@ -158,21 +142,20 @@ def get_followers(
 @router.get("/users/{user_id}/status")
 def get_follow_status(
     user_id: UUID,
-    current_user_id: UUID,  # In production, this would come from auth token
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Check if current user follows a specific user.
+    Check if the signed-in user follows a specific user.
 
     Args:
         user_id: The ID of the user to check
-        current_user_id: The ID of the current user
 
     Returns:
         Dict with is_following boolean
     """
     follow = db.query(UserFollowsUser).filter(
-        UserFollowsUser.follower_id == current_user_id,
+        UserFollowsUser.follower_id == current_user.user_id,
         UserFollowsUser.followed_id == user_id
     ).first()
 
@@ -185,7 +168,7 @@ def get_followers_count(
     db: Session = Depends(get_db)
 ):
     """
-    Get follower and following counts for a user.
+    Get follower and following counts for a user (public).
 
     Args:
         user_id: The ID of the user
@@ -212,18 +195,24 @@ def get_followers_count(
     }
 
 
+def _following_ids(db: Session, user_id: UUID) -> list[UUID]:
+    rows = db.query(UserFollowsUser.followed_id).filter(
+        UserFollowsUser.follower_id == user_id
+    ).all()
+    return [row[0] for row in rows]
+
+
 @router.get("/games/{game_id}/friends-playing")
 def get_friends_playing_game(
     game_id: UUID,
-    current_user_id: UUID,  # In production, this would come from auth token
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Get list of friends (users the current user follows) who are following/playing a specific game.
+    Get list of friends (users the signed-in user follows) who are following/playing a specific game.
 
     Args:
         game_id: The ID of the game
-        current_user_id: The ID of the current user
 
     Returns:
         Dict with friends_playing list and count
@@ -233,17 +222,7 @@ def get_friends_playing_game(
     if not game:
         raise HTTPException(status_code=404, detail="Game not found")
 
-    # Check if current user exists
-    current_user = db.query(User).filter(User.user_id == current_user_id).first()
-    if not current_user:
-        raise HTTPException(status_code=404, detail="Current user not found")
-
-    # Get all users the current user follows
-    following_ids = db.query(UserFollowsUser.followed_id).filter(
-        UserFollowsUser.follower_id == current_user_id
-    ).all()
-    following_ids = [fid[0] for fid in following_ids]
-
+    following_ids = _following_ids(db, current_user.user_id)
     if not following_ids:
         return {"friends_playing": [], "count": 0}
 
@@ -272,30 +251,20 @@ def get_friends_playing_game(
 @router.get("/games/friends-playing/batch")
 def get_friends_playing_batch(
     game_ids: list[UUID] = Query(..., description="List of game IDs to check"),
-    current_user_id: UUID = Query(..., description="Current user ID"),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """
-    Get friends playing data for multiple games at once.
+    Get friends playing data for multiple games at once, for the signed-in user.
     Returns a map of game_id -> { friends_playing: [...], count: int }
 
     Args:
         game_ids: List of game IDs to check
-        current_user_id: The ID of the current user
 
     Returns:
         Dict mapping game_id to friends playing data
     """
-    # Check if current user exists
-    current_user = db.query(User).filter(User.user_id == current_user_id).first()
-    if not current_user:
-        raise HTTPException(status_code=404, detail="Current user not found")
-
-    # Get all users the current user follows
-    following_ids = db.query(UserFollowsUser.followed_id).filter(
-        UserFollowsUser.follower_id == current_user_id
-    ).all()
-    following_ids = [fid[0] for fid in following_ids]
+    following_ids = _following_ids(db, current_user.user_id)
 
     if not following_ids or not game_ids:
         # Return empty result for each game
@@ -313,7 +282,6 @@ def get_friends_playing_batch(
     # Group by game_id
     result = {}
     for game_id in game_ids:
-        game_id_str = str(game_id)
         friends_for_game = [
             {
                 "user_id": str(user.user_id),
@@ -323,16 +291,10 @@ def get_friends_playing_batch(
             for follow, user in follows_records
             if follow.game_id == game_id
         ]
-        result[game_id_str] = {
+        result[str(game_id)] = {
             "friends_playing": friends_for_game,
             "count": len(friends_for_game)
         }
-
-    # Fill in games with no friends playing
-    for game_id in game_ids:
-        game_id_str = str(game_id)
-        if game_id_str not in result:
-            result[game_id_str] = {"friends_playing": [], "count": 0}
 
     return result
 
@@ -340,23 +302,21 @@ def get_friends_playing_batch(
 @router.post("/games/{game_id}", response_model=GameFollowResponse)
 def follow_game(
     game_id: UUID,
-    current_user_id: UUID,  # In production, this would come from auth token
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """Follow a game. Idempotent: following twice returns the existing row."""
     if db.query(Game).filter(Game.game_id == game_id).first() is None:
         raise HTTPException(status_code=404, detail="Game not found")
-    if db.query(User).filter(User.user_id == current_user_id).first() is None:
-        raise HTTPException(status_code=404, detail="Current user not found")
 
     existing = db.query(UserFollowsGame).filter(
-        UserFollowsGame.user_id == current_user_id,
+        UserFollowsGame.user_id == current_user.user_id,
         UserFollowsGame.game_id == game_id
     ).first()
     if existing:
         return existing
 
-    follow = UserFollowsGame(user_id=current_user_id, game_id=game_id)
+    follow = UserFollowsGame(user_id=current_user.user_id, game_id=game_id)
     db.add(follow)
     db.commit()
     db.refresh(follow)
@@ -366,12 +326,12 @@ def follow_game(
 @router.delete("/games/{game_id}")
 def unfollow_game(
     game_id: UUID,
-    current_user_id: UUID,  # In production, this would come from auth token
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """Unfollow a game. Idempotent."""
     follow = db.query(UserFollowsGame).filter(
-        UserFollowsGame.user_id == current_user_id,
+        UserFollowsGame.user_id == current_user.user_id,
         UserFollowsGame.game_id == game_id
     ).first()
     if follow:
@@ -383,12 +343,12 @@ def unfollow_game(
 @router.get("/games/{game_id}/status")
 def get_game_follow_status(
     game_id: UUID,
-    current_user_id: UUID,  # In production, this would come from auth token
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """Check if the current user follows a game."""
     follow = db.query(UserFollowsGame).filter(
-        UserFollowsGame.user_id == current_user_id,
+        UserFollowsGame.user_id == current_user.user_id,
         UserFollowsGame.game_id == game_id
     ).first()
     return {"is_following": follow is not None}

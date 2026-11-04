@@ -6,6 +6,7 @@ import {
   NotSignedInError,
   unlikeClip,
 } from "../../lib/clipLikesApi";
+import { getSessionUser } from "../../lib/auth";
 
 interface ClipLikeButtonProps {
   clipId: string;
@@ -16,7 +17,7 @@ interface ClipLikeButtonProps {
 function useCurrentUserId(): string | null | undefined {
   const [userId, setUserId] = useState<string | null | undefined>(undefined);
   useEffect(() => {
-    setUserId(localStorage.getItem("currentUserId"));
+    setUserId(getSessionUser()?.user_id ?? null);
   }, []);
   return userId;
 }
@@ -40,7 +41,7 @@ export default function ClipLikeButton({ clipId, likeCount, liked }: ClipLikeBut
   async function toggle() {
     if (pending || userId === undefined) return;
     if (!userId) {
-      setPrompt("Sign in to like this clip. Pick an account in the header.");
+      setPrompt("Log in to like this clip.");
       return;
     }
 
@@ -54,8 +55,8 @@ export default function ClipLikeButton({ clipId, likeCount, liked }: ClipLikeBut
 
     try {
       const result = nextLiked
-        ? await likeClip(clipId, userId)
-        : await unlikeClip(clipId, userId);
+        ? await likeClip(clipId)
+        : await unlikeClip(clipId);
       setIsLiked(result.liked);
       setCount(result.like_count);
     } catch (error) {
@@ -63,7 +64,7 @@ export default function ClipLikeButton({ clipId, likeCount, liked }: ClipLikeBut
       setCount(previousCount);
       setPrompt(
         error instanceof NotSignedInError
-          ? "Sign in to like this clip. Pick an account in the header."
+          ? "Log in to like this clip."
           : error instanceof Error
             ? error.message
             : "Couldn't update that like.",

@@ -44,6 +44,6 @@ describe("FollowButton", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
 
     expect(await screen.findByRole("button", { name: "Following" })).toBeTruthy();
-    expect(followUser).toHaveBeenCalledWith("bob", "alice");
+    expect(followUser).toHaveBeenCalledWith("bob");
   });
 });

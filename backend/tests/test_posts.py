@@ -16,6 +16,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from core.security import create_access_token
 from db.base import Base
 from db.deps import get_db
 from models.comment import Comment
@@ -95,7 +96,7 @@ def ctx():
 
 
 def _as(user_id):
-    return {"X-Developer-Id": user_id}
+    return {"Authorization": f"Bearer {create_access_token(user_id, role='player')}"}
 
 
 def test_empty_feed_is_really_empty(ctx):
@@ -186,13 +187,13 @@ def test_invalid_post_rejected_and_not_persisted(ctx, body, field):
 
 @pytest.mark.parametrize(
     "who, expected",
-    [("missing", 422), ("not-a-uuid", 401), ("player", 403), ("unknown", 403)],
+    [("missing", 401), ("bad-token", 401), ("player", 403), ("unknown", 401)],
 )
 def test_only_developers_can_post(ctx, who, expected):
     client, ids, Session = ctx
     headers = {
         "missing": {},
-        "not-a-uuid": _as("not-a-uuid"),
+        "bad-token": {"Authorization": "Bearer not-a-token"},
         "player": _as(ids["player"]),
         "unknown": _as(str(uuid.uuid4())),
     }[who]

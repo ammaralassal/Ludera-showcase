@@ -7,7 +7,6 @@
  *
  * Props
  * -----
- * developerId  – UUID of the authenticated developer (from session/localStorage).
  * gameId       – UUID of the game this clip belongs to.
  * onSuccess    – called with the newly created VideoClip after a successful upload.
  *
@@ -28,14 +27,13 @@ import { type VideoClip, formatBytes, formatDuration } from "../lib/videosApi";
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface VideoUploaderProps {
-  developerId: string;
   gameId: string;
   onSuccess?: (clip: VideoClip) => void;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function VideoUploader({ developerId, gameId, onSuccess }: VideoUploaderProps) {
+export default function VideoUploader({ gameId, onSuccess }: VideoUploaderProps) {
   const id = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
@@ -90,9 +88,9 @@ export default function VideoUploader({ developerId, gameId, onSuccess }: VideoU
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
-      void submit(developerId, gameId, title);
+      void submit(gameId, title);
     },
-    [submit, developerId, gameId, title]
+    [submit, gameId, title]
   );
 
   // ── Success callback (fire once on transition to success) ──────────────────

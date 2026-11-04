@@ -9,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
-from db.deps import get_db, optional_current_user
+from db.deps import get_db, get_optional_user_strict
 from models.user import User
 from models.video_clip import CLIP_STATUS_ACTIVE, VideoClip
 from schemas.clip_watch import ClipWatchAggregate, WatchEventCreate, WatchEventResponse
@@ -36,7 +36,7 @@ def post_watch(
     clip_id: UUID,
     body: WatchEventCreate,
     db: Session = Depends(get_db),
-    user: User | None = Depends(optional_current_user),
+    user: User | None = Depends(get_optional_user_strict),
 ):
     clip = _clip_or_404(db, clip_id)
     if clip.status != CLIP_STATUS_ACTIVE:

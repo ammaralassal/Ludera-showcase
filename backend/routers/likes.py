@@ -4,7 +4,7 @@ PUT    /videos/{clip_id}/like   Like a clip. A repeat like leaves the one row in
 DELETE /videos/{clip_id}/like   Unlike a clip. Removes the row. A second unlike is a no-op.
 GET    /me/likes                Clips the signed-in gamer has liked, newest first.
 
-Identity is require_current_user (X-User-Id until JWT replaces that one dependency).
+Identity is get_current_user (the Bearer token).
 """
 
 from uuid import UUID
@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from db.deps import get_db, require_current_user
+from db.deps import get_current_user, get_db
 from models.clip_like import ClipLike
 from models.game import Game
 from models.user import User
@@ -58,7 +58,7 @@ def _state(db: Session, clip_id: UUID, user_id: UUID) -> ClipLikeState:
 )
 def like_clip(
     clip_id: UUID,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ClipLikeState:
     _active_clip_or_404(db, clip_id)
@@ -78,7 +78,7 @@ def like_clip(
 )
 def unlike_clip(
     clip_id: UUID,
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ClipLikeState:
     _active_clip_or_404(db, clip_id)
@@ -95,7 +95,7 @@ def unlike_clip(
     summary="List clips the signed-in gamer has liked",
 )
 def list_my_likes(
-    user: User = Depends(require_current_user),
+    user: User = Depends(get_current_user),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),

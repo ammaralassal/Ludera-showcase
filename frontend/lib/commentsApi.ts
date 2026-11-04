@@ -3,11 +3,9 @@
  *
  * Typed client for comment threads on clips and posts
  * (backend/routers/comments.py).
- *
- * Auth note: posting and deleting identify the signed-in user via the
- * `X-User-Id` header, read from localStorage ("currentUserId"). Replace with a
- * Bearer token once authentication is implemented.
  */
+
+import { authHeaders } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -81,12 +79,11 @@ export async function listComments(
 
 export async function createComment(
   target: CommentTarget,
-  userId: string,
   body: string,
 ): Promise<Comment> {
   const res = await fetch(threadUrl(target), {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-User-Id": userId },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ body }),
   });
   if (res.ok) return res.json() as Promise<Comment>;
@@ -94,10 +91,10 @@ export async function createComment(
   throw new Error(await errorMessage(res, "Failed to post comment"));
 }
 
-export async function deleteComment(userId: string, commentId: string): Promise<void> {
+export async function deleteComment(commentId: string): Promise<void> {
   const res = await fetch(`${API_BASE}/comments/${encodeURIComponent(commentId)}`, {
     method: "DELETE",
-    headers: { "X-User-Id": userId },
+    headers: authHeaders(),
   });
   if (res.ok) return;
   if (res.status === 401) throw new NotSignedInError("Sign in to delete comments.");

@@ -492,8 +492,7 @@ export default function JevDrawer({
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4">
         {!hasViewer ? (
           <p className="text-sm text-[var(--text-muted)]">
-            No viewer is set. Set <code>localStorage.currentUserId</code> to the demo viewer UUID the
-            backend prints on startup, then reload.
+            Log in to see the feed ranked for you.
           </p>
         ) : (
           <>

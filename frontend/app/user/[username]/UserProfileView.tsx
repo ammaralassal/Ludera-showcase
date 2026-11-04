@@ -14,6 +14,7 @@ import {
 } from "../../../lib/profileThemes";
 import { loadProfilePageData, type ProfilePageData } from "./loadProfilePageData";
 import DeveloperPosts from "../../components/developer-posts";
+import { getSessionUser } from "../../../lib/auth";
 
 const PROFILE_TABS = [
   { id: "games", label: "Games" },
@@ -374,7 +375,7 @@ export default function UserProfileView({
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    setCurrentUserId(localStorage.getItem("currentUserId"));
+    setCurrentUserId(getSessionUser()?.user_id ?? null);
   }, []);
 
   const initialData = initial && initial !== "not_found" ? initial : null;

@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import { clearSession } from "@/lib/auth";
+import { useSession } from "@/lib/useSession";
 import {
   getPendingGames,
   getPendingClips,
@@ -34,11 +38,9 @@ function formatDuration(seconds: number | null): string {
 
 function GameCard({
   game,
-  adminId,
   onRemove,
 }: {
   game: PendingGame;
-  adminId: string;
   onRemove: (gameId: string) => void;
 }) {
   const [showRejectForm, setShowRejectForm] = useState(false);
@@ -50,7 +52,7 @@ function GameCard({
     if (!confirm(`Approve '${game.title}'?`)) return;
     setBusy(true);
     try {
-      await approveGame(game.game_id, adminId);
+      await approveGame(game.game_id);
       setSuccessMsg("Approved!");
       setTimeout(() => onRemove(game.game_id), 800);
     } catch (err) {
@@ -64,7 +66,7 @@ function GameCard({
     if (!rejectReason.trim()) return;
     setBusy(true);
     try {
-      await rejectGame(game.game_id, adminId, rejectReason.trim());
+      await rejectGame(game.game_id, rejectReason.trim());
       setSuccessMsg("Rejected.");
       setTimeout(() => onRemove(game.game_id), 800);
     } catch (err) {
@@ -233,11 +235,9 @@ function GameCard({
 
 function ClipCard({
   clip,
-  adminId,
   onRemove,
 }: {
   clip: PendingClip;
-  adminId: string;
   onRemove: (clipId: string) => void;
 }) {
   const [showRejectForm, setShowRejectForm] = useState(false);
@@ -249,7 +249,7 @@ function ClipCard({
     if (!confirm(`Approve clip '${clip.title}'?`)) return;
     setBusy(true);
     try {
-      await approveClip(clip.clip_id, adminId);
+      await approveClip(clip.clip_id);
       setSuccessMsg("Approved!");
       setTimeout(() => onRemove(clip.clip_id), 800);
     } catch (err) {
@@ -263,7 +263,7 @@ function ClipCard({
     if (!rejectReason.trim()) return;
     setBusy(true);
     try {
-      await rejectClip(clip.clip_id, adminId, rejectReason.trim());
+      await rejectClip(clip.clip_id, rejectReason.trim());
       setSuccessMsg("Rejected.");
       setTimeout(() => onRemove(clip.clip_id), 800);
     } catch (err) {
@@ -393,8 +393,9 @@ function ClipCard({
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function ModerationPage() {
-  const [adminId, setAdminId] = useState<string | null>(null);
-  const [adminInput, setAdminInput] = useState("");
+  const router = useRouter();
+  const { user, ready } = useSession();
+  const isAdmin = !!user?.roles.includes("admin");
 
   const [games, setGames] = useState<PendingGame[]>([]);
   const [clips, setClips] = useState<PendingClip[]>([]);
@@ -402,22 +403,14 @@ export default function ModerationPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Read admin ID from localStorage on mount
+  // Load the queues once we know the signed-in user is an admin.
   useEffect(() => {
-    const stored = localStorage.getItem("adminUserId");
-    if (stored && stored.trim()) {
-      setAdminId(stored.trim());
-    }
-  }, []);
-
-  // Fetch data whenever adminId changes (and is truthy)
-  useEffect(() => {
-    if (!adminId) return;
+    if (!isAdmin) return;
 
     setLoading(true);
     setError("");
 
-    Promise.all([getPendingGames(adminId), getPendingClips(adminId)])
+    Promise.all([getPendingGames(), getPendingClips()])
       .then(([g, c]) => {
         setGames(g);
         setClips(c);
@@ -427,13 +420,11 @@ export default function ModerationPage() {
         setError(err instanceof Error ? err.message : "Failed to load moderation data");
       })
       .finally(() => setLoading(false));
-  }, [adminId]);
+  }, [isAdmin]);
 
-  function handleAdminLogin() {
-    const trimmed = adminInput.trim();
-    if (!trimmed) return;
-    localStorage.setItem("adminUserId", trimmed);
-    setAdminId(trimmed);
+  function handleSignOut() {
+    clearSession();
+    router.push("/");
   }
 
   function removeGame(gameId: string) {
@@ -445,7 +436,15 @@ export default function ModerationPage() {
   }
 
   // ── Auth gate ──
-  if (!adminId) {
+  if (!ready) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <p style={{ color: "var(--text-muted)" }}>Loading...</p>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
     return (
       <div
         className="min-h-screen flex flex-col items-center justify-center gap-6"
@@ -454,25 +453,16 @@ export default function ModerationPage() {
         <div style={{ textAlign: "center", marginBottom: 8 }}>
           <h2 style={{ marginBottom: 8 }}>Admin access required</h2>
           <p style={{ color: "var(--text-muted)", fontSize: "0.875rem" }}>
-            Enter your admin UUID to continue
+            {user
+              ? `You're signed in as ${user.username}, which is not an admin account.`
+              : "Log in with an admin account to moderate games and clips."}
           </p>
         </div>
-        <div style={{ width: "100%", maxWidth: 400, display: "flex", flexDirection: "column", gap: 12 }}>
-          <input
-            type="text"
-            placeholder="Admin UUID"
-            value={adminInput}
-            onChange={(e) => setAdminInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleAdminLogin()}
-          />
-          <button
-            className="btn btn-primary"
-            onClick={handleAdminLogin}
-            disabled={!adminInput.trim()}
-          >
-            Login as Admin
-          </button>
-        </div>
+        {!user && (
+          <Link href="/login?next=/admin/moderation" className="btn btn-primary">
+            Log in
+          </Link>
+        )}
         <Link href="/" className="btn btn-secondary btn-sm">
           Back to Home
         </Link>
@@ -496,11 +486,7 @@ export default function ModerationPage() {
         <p style={{ color: "var(--text-muted)" }}>{error}</p>
         <button
           className="btn btn-secondary"
-          onClick={() => {
-            setError("");
-            setAdminId(null);
-            localStorage.removeItem("adminUserId");
-          }}
+          onClick={handleSignOut}
         >
           Sign out and retry
         </button>
@@ -537,11 +523,7 @@ export default function ModerationPage() {
         >
           <button
             className="btn btn-secondary btn-sm"
-            onClick={() => {
-              localStorage.removeItem("adminUserId");
-              setAdminId(null);
-              setAdminInput("");
-            }}
+            onClick={handleSignOut}
           >
             Sign out
           </button>
@@ -604,7 +586,6 @@ export default function ModerationPage() {
                 <GameCard
                   key={game.game_id}
                   game={game}
-                  adminId={adminId}
                   onRemove={removeGame}
                 />
               ))
@@ -631,7 +612,6 @@ export default function ModerationPage() {
                 <ClipCard
                   key={clip.clip_id}
                   clip={clip}
-                  adminId={adminId}
                   onRemove={removeClip}
                 />
               ))

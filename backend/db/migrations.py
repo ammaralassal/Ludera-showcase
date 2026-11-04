@@ -12,6 +12,7 @@ data migrations.
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from core.security import hash_password, is_password_hash
 from seed import SEED_GAME_GENRES
 from models.users_game_list import UsersGameList
 
@@ -121,3 +122,24 @@ def run_migrations(db: Session) -> None:
             {"genre": genre, "title": title},
         )
     db.commit()
+    # Password hashing (CAP-57): older rows stored the raw password.
+    hash_plaintext_passwords(db)
+
+
+def hash_plaintext_passwords(db: Session) -> int:
+    """Hash every users.password_hash value that is not a hash yet.
+
+    Idempotent: values that are already hashes are left untouched, so running
+    it again changes nothing. Returns the number of rows updated.
+    """
+    rows = db.execute(text("SELECT user_id, password_hash FROM users")).all()
+    updated = 0
+    for user_id, stored in rows:
+        if stored and not is_password_hash(stored):
+            db.execute(
+                text("UPDATE users SET password_hash = :h WHERE user_id = :id"),
+                {"h": hash_password(stored), "id": user_id},
+            )
+            updated += 1
+    db.commit()
+    return updated

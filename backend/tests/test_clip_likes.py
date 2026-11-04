@@ -4,6 +4,8 @@ import uuid
 
 import pytest
 
+from core.security import create_access_token
+
 from models.clip_like import ClipLike
 
 
@@ -37,7 +39,7 @@ def test_gamer_can_like_a_clip_and_the_count_shows_on_feed_and_clip(
     assert item["like_count"] == 1
     assert item["liked"] is False
 
-    viewed = client.get("/videos/feed", params={"viewer_id": str(gamer.user_id)}).json()
+    viewed = client.get("/videos/feed", headers=auth_headers(gamer)).json()
     viewed_item = next(row for row in viewed["items"] if row["clip_id"] == str(clip.clip_id))
     assert viewed_item["like_count"] == 1
     assert viewed_item["liked"] is True
@@ -128,7 +130,7 @@ def test_liked_clips_list_is_only_the_current_gamers_newest_first(
     assert theirs["items"][0]["clip_id"] == str(older.clip_id)
 
 
-@pytest.mark.parametrize("headers", [{}, {"X-User-Id": "not-a-uuid"}, {"X-User-Id": str(uuid.uuid4())}])
+@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer not-a-token"}, {"Authorization": f"Bearer {create_access_token(uuid.uuid4(), role='player')}"}])
 def test_like_requires_a_real_signed_in_gamer(client, make_user, make_game, make_clip, headers):
     dev = make_user("dev", developer=True)
     clip = make_clip(make_game(dev))
@@ -154,7 +156,7 @@ def test_a_like_ranks_that_clip_ahead_of_a_newer_one(
     newer = make_clip(make_game(dev, title="Greenhouse"), title="New")
     _like(client, liked_clip.clip_id, auth_headers(gamer))
 
-    ranked = client.get("/videos/feed", params={"viewer_id": str(gamer.user_id)}).json()
+    ranked = client.get("/videos/feed", headers=auth_headers(gamer)).json()
     assert ranked["personalized"] is True
     assert ranked["ranker"] != "recency"
     assert ranked["items"][0]["clip_id"] == str(liked_clip.clip_id)

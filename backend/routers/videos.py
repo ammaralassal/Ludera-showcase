@@ -11,13 +11,10 @@ DELETE /videos/{clip_id}/hard  Hard-delete: removes DB row AND S3 object.
 
 Access control
 --------------
-Every endpoint requires the caller to supply a ``X-Developer-Id`` header
-containing a valid developer UUID.  The handler verifies that a ``user_roles``
-row exists for that user with ``role_id = 2`` (Developer).
-
-Note: A full JWT-based auth system has not been implemented yet in this
-codebase.  The header-based approach is intentionally minimal and should be
-replaced with JWT middleware once authentication is wired up.
+Every endpoint except ``/videos/feed`` requires an
+``Authorization: Bearer <token>`` header from a user with the Developer role.
+The developer is always the user in the token; IDs sent in headers, query
+strings or the body are never trusted.
 """
 
 from __future__ import annotations
@@ -27,11 +24,11 @@ import logging
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, Header, HTTPException, UploadFile, File, status
+from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, File, status
 from sqlalchemy.orm import Session
 
-from db.deps import get_db
-from models.user_roles import UserRole
+from db.deps import get_db, get_optional_user, require_role
+from models.user import User
 from models.video_clip import (
     VideoClip,
     CLIP_STATUS_UPLOADING,
@@ -84,55 +81,14 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/videos", tags=["videos"])
 
-# Role ID that identifies a Developer (matches seeded roles in main.py).
-DEVELOPER_ROLE_ID = 2
-
 
 # ---------------------------------------------------------------------------
 # Dependency: resolve & authorise developer
 # ---------------------------------------------------------------------------
 
-def require_developer(
-    x_developer_id: str = Header(
-        ...,
-        alias="X-Developer-Id",
-        description="UUID of the authenticated developer making the request.",
-    ),
-    db: Session = Depends(get_db),
-) -> UUID:
-    """
-    Validate the X-Developer-Id header and confirm the user has the
-    Developer role.  Returns the resolved developer UUID.
-
-    Raises 401 if the header is missing or malformed.
-    Raises 403 if the user does not hold the Developer role.
-    """
-    try:
-        dev_uuid = UUID(x_developer_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="X-Developer-Id header must be a valid UUID.",
-        )
-
-    role_row = (
-        db.query(UserRole)
-        .filter(
-            UserRole.user_id == dev_uuid,
-            UserRole.role_id == DEVELOPER_ROLE_ID,
-        )
-        .first()
-    )
-    if role_row is None:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                "Access denied. This endpoint is restricted to users with "
-                "the Developer role."
-            ),
-        )
-
-    return dev_uuid
+def require_developer(user: User = Depends(require_role("developer"))) -> UUID:
+    """The signed-in developer's id (401 without a valid token, 403 without the role)."""
+    return user.user_id
 
 
 # ---------------------------------------------------------------------------
@@ -206,8 +162,8 @@ def _clip_response(clip: VideoClip, fresh_url: bool = False) -> VideoClipRespons
     summary="Public video feed",
     description=(
         "Returns all active clips for the public feed. No auth required. "
-        "Pass `viewer_id` to rank the feed for that user when they follow a "
-        "game or a studio (Jev, with a rules fallback). Otherwise the feed "
+        "With a Bearer token the feed is ranked for that user when they follow "
+        "a game or a studio (Jev, with a rules fallback). Otherwise the feed "
         "sorts by recent watch volume, then by upload time. "
         "`genre` keeps only clips of games in that genre. "
         "`explain=true` adds a ranking trace; `fresh=true` skips the Jev cache."
@@ -217,13 +173,13 @@ def public_feed(
     limit: int = 20,
     offset: int = 0,
     game_id: UUID | None = None,
-    viewer_id: UUID | None = None,
     genre: Genre | None = None,
     explain: bool = False,
     fresh: bool = False,
+    current_user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> FeedListResponse:
-    """Public feed of all active clips, personalized when ``viewer_id`` is set.
+    """Public feed of all active clips, personalized for the signed-in user.
 
     ``explain`` adds a ``trace`` of how the feed was ranked (the Jev demo
     drawer). ``fresh`` skips the Jev cache so the drawer shows a live call.
@@ -242,6 +198,7 @@ def public_feed(
     if genre is not None:
         query = query.filter(Game.genre == genre.value)
 
+    viewer_id = current_user.user_id if current_user else None
     viewer = _load_viewer(db, viewer_id) if viewer_id and game_id is None else None
 
     if viewer is None or not (viewer.has_preferences or explain):
@@ -479,7 +436,7 @@ def _attach_like_counts(db: Session, items: list[VideoClipResponse]) -> list[Vid
         "Accept a multipart/form-data request containing the MP4 file and "
         "associated metadata.  Validates the file then uploads it to S3 and "
         "persists metadata in PostgreSQL.  "
-        "**Requires Developer role** (pass UUID in `X-Developer-Id` header)."
+        "**Requires Developer role** (Bearer token)."
     ),
 )
 async def upload_clip(

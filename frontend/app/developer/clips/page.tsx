@@ -10,46 +10,59 @@ import {
   formatBytes,
   formatDuration,
 } from "../../../lib/videosApi";
-import { getGame } from "../../../lib/gamesApi";
+import { getMyGames, type Game } from "../../../lib/gamesApi";
+import { useSession } from "../../../lib/useSession";
 
-const LS_DEVELOPER_ID = "developer_id";
+// Remembers which of the developer's games was last selected (not an identity).
 const LS_GAME_ID = "game_id";
 
 export default function DeveloperClipsPage() {
-  const [developerId, setDeveloperId] = useState<string | null>(null);
+  const { user, ready } = useSession();
+  const isDeveloper = !!user?.roles.includes("developer");
+  const [myGames, setMyGames] = useState<Game[]>([]);
+  const [gamesLoaded, setGamesLoaded] = useState(false);
   const [gameId, setGameId] = useState<string | null>(null);
-  const [gameApprovalStatus, setGameApprovalStatus] = useState<string | null>(null);
   const [clips, setClips] = useState<VideoClip[]>([]);
   const [loadingClips, setLoadingClips] = useState(false);
   const [clipsError, setClipsError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [showUploader, setShowUploader] = useState(false);
 
+  // Load the signed-in developer's games and pick the one to manage.
   useEffect(() => {
-    const devId = localStorage.getItem(LS_DEVELOPER_ID);
-    const gmId = localStorage.getItem(LS_GAME_ID);
-    setDeveloperId(devId);
-    setGameId(gmId);
-    if (gmId) {
-      getGame(gmId)
-        .then((g) => setGameApprovalStatus(g.approval_status))
-        .catch(() => {});
-    }
-  }, []);
+    if (!ready || !isDeveloper) return;
+    getMyGames()
+      .then((games) => {
+        setMyGames(games);
+        const stored = localStorage.getItem(LS_GAME_ID);
+        const chosen = games.find((g) => g.game_id === stored) ?? games[0];
+        setGameId(chosen?.game_id ?? null);
+      })
+      .catch(() => setMyGames([]))
+      .finally(() => setGamesLoaded(true));
+  }, [ready, isDeveloper]);
+
+  const gameApprovalStatus = myGames.find((g) => g.game_id === gameId)?.approval_status ?? null;
+
+  const handleSelectGame = (id: string) => {
+    setGameId(id);
+    localStorage.setItem(LS_GAME_ID, id);
+    setShowUploader(false);
+  };
 
   const loadClips = useCallback(async () => {
-    if (!developerId || !gameId) return;
+    if (!isDeveloper || !gameId) return;
     setLoadingClips(true);
     setClipsError(null);
     try {
-      const data = await listClips(developerId, gameId);
+      const data = await listClips(gameId);
       setClips(data.items);
     } catch (err) {
       setClipsError(err instanceof Error ? err.message : "Failed to load clips.");
     } finally {
       setLoadingClips(false);
     }
-  }, [developerId, gameId]);
+  }, [isDeveloper, gameId]);
 
   useEffect(() => {
     void loadClips();
@@ -62,11 +75,10 @@ export default function DeveloperClipsPage() {
 
   const handleDelete = useCallback(
     async (clipId: string) => {
-      if (!developerId) return;
       if (!confirm("Remove this clip? The file will be soft-deleted.")) return;
       setDeletingId(clipId);
       try {
-        await deleteClip(developerId, clipId);
+        await deleteClip(clipId);
         setClips((prev) => prev.filter((c) => c.clip_id !== clipId));
       } catch (err) {
         alert(err instanceof Error ? err.message : "Failed to delete clip.");
@@ -74,19 +86,32 @@ export default function DeveloperClipsPage() {
         setDeletingId(null);
       }
     },
-    [developerId],
+    [],
   );
 
-  if (!developerId || !gameId) {
+  if (!ready || (isDeveloper && !gamesLoaded)) {
+    return (
+      <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--bg-primary)" }}>
+        <p style={{ color: "var(--text-muted)" }}>Loading…</p>
+      </main>
+    );
+  }
+
+  if (!user || !isDeveloper || !gameId) {
+    const [message, href, label] = !user
+      ? ["Log in with your developer account to manage clips.", "/login?next=/developer/clips", "Log in"]
+      : !isDeveloper
+        ? ["You need a developer account to access this page.", "/dev/create", "Become a Developer"]
+        : ["Create a game first, then come back to upload clips.", "/developer/games/create", "Create a Game"];
     return (
       <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "var(--bg-primary)", padding: "32px 16px" }}>
         <div style={{ maxWidth: "360px", textAlign: "center" }}>
           <div style={{ fontSize: "2rem", marginBottom: "16px" }}>🔒</div>
           <h2 style={{ margin: "0 0 8px", color: "var(--text-primary)" }}>Access Restricted</h2>
           <p style={{ color: "var(--text-muted)", fontSize: "0.875rem", marginBottom: "24px" }}>
-            You need a developer account to access this page.
+            {message}
           </p>
-          <Link href="/dev/create" className="btn btn-primary">Create Developer Profile</Link>
+          <Link href={href} className="btn btn-primary">{label}</Link>
         </div>
       </main>
     );
@@ -110,6 +135,20 @@ export default function DeveloperClipsPage() {
             Upload short MP4 clips (max 50 MB, max 2 min) to showcase your game on the platform.
           </p>
         </header>
+
+        {/* Game picker (developers can own several games) */}
+        {myGames.length > 1 && (
+          <div>
+            <label htmlFor="game-picker" style={{ display: "block", fontSize: "0.8125rem", color: "var(--text-muted)", marginBottom: "6px" }}>
+              Game
+            </label>
+            <select id="game-picker" value={gameId} onChange={(e) => handleSelectGame(e.target.value)}>
+              {myGames.map((g) => (
+                <option key={g.game_id} value={g.game_id}>{g.title}</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Approval notice */}
         {gameApprovalStatus && !isApproved && (
@@ -145,7 +184,7 @@ export default function DeveloperClipsPage() {
             </p>
           ) : showUploader ? (
             <>
-              <VideoUploader developerId={developerId} gameId={gameId} onSuccess={handleUploadSuccess} />
+              <VideoUploader gameId={gameId} onSuccess={handleUploadSuccess} />
               <button
                 onClick={() => setShowUploader(false)}
                 style={{ marginTop: "12px", fontSize: "0.8125rem", color: "var(--text-muted)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
