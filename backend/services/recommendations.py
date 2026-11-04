@@ -11,6 +11,11 @@ Three rankers, tried in order:
 3. ``recency``  Viewer follows nothing and has liked nothing. Plain
                 ``uploaded_at DESC``.
 
+The public feed (viewer follows nothing and has liked nothing) does not use
+these rankers. It sorts by recent watch volume, then ``uploaded_at`` (see
+``services/watch_time.py``). Pass ``explain=true`` with a ``viewer_id`` and
+this module still answers, including the recency fallback above.
+
 A liked clip outranks a followed game. That preference is applied in the
 sort, above Jev's 0–4 score, so likes stay the main signal without a new
 score level. Reason labels come from the data, never from the model: a clip

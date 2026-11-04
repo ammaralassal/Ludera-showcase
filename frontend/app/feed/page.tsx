@@ -14,10 +14,12 @@ import Link from "next/link";
 import {
   fetchFeedForViewer,
   type FeedClip,
+  type FeedRanker,
   type FeedTrace,
   type TraceGame,
   type TraceStudio,
 } from "../../lib/videosApi";
+import WatchedVideo from "../components/watched-video";
 import { followGame, followUser, unfollowGame, unfollowUser } from "../../lib/followsApi";
 import { fetchPostFeed, type Post } from "../../lib/postsApi";
 import { GENRES, parseGenre, type Genre } from "../../lib/genres";
@@ -177,6 +179,7 @@ function FeedPageContent() {
   const [videos, setVideos] = useState<FeedVideo[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
   const [personalized, setPersonalized] = useState(false);
+  const [ranker, setRanker] = useState<FeedRanker>("recency");
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [selectedGame, setSelectedGame] = useState<FeedVideo | null>(null);
@@ -235,6 +238,7 @@ function FeedPageContent() {
         setFlashIds(changed);
         setVideos(next);
         setPersonalized(res.personalized);
+        setRanker(res.ranker);
         if (res.trace || !drawerOpenRef.current || !viewer) {
           if (res.trace) setTrace(res.trace);
           setJevError(null);
@@ -409,7 +413,9 @@ function FeedPageContent() {
               <p className="text-sm text-[var(--text-muted)] mt-1">
                 {personalized
                   ? "Picked for you from the studios and games you follow"
-                  : "Newest clips from indie developers"}
+                  : ranker === "watch"
+                    ? "Trending by watch time this week"
+                    : "Newest clips from indie developers"}
               </p>
             </div>
             <button
@@ -434,7 +440,8 @@ function FeedPageContent() {
               <div key={itemKey(item)} data-flip-id={itemKey(item)}>
               {item.kind === "video" ? (
                 <div key={item.data.id} className="card overflow-hidden">
-                  <video
+                  <WatchedVideo
+                    clipId={item.data.id}
                     src={item.data.videoUrl}
                     controls
                     className="w-full rounded-lg aspect-video object-contain bg-black"
@@ -548,7 +555,8 @@ function FeedPageContent() {
                 <div key={itemKey(item)} data-flip-id={itemKey(item)}>
                 {item.kind === "video" ? (
                   <div key={item.data.id} className="card overflow-hidden !p-3">
-                    <video
+                    <WatchedVideo
+                      clipId={item.data.id}
                       src={item.data.videoUrl}
                       controls
                       className="w-full rounded-lg aspect-video object-contain bg-black"

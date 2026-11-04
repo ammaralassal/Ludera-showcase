@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { FriendPlayingUser } from "../../lib/followsApi";
+import { attachClipWatch } from "../../lib/clipWatch";
 import FriendsPlayingTag from "./friends-playing-tag";
 
 type ViewMode = "desktop" | "phone";
@@ -52,6 +53,12 @@ export default function VideoCard({
       videoRef.current.muted = isMuted;
     }
   }, [isMuted]);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    return attachClipWatch(el, video.id);
+  }, [video.id]);
 
   const handleCanPlay = () => {
     setIsLoading(false);
