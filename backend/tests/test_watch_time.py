@@ -1,7 +1,11 @@
 from datetime import datetime, timedelta, timezone
 
+from fastapi.testclient import TestClient
+
+from main import app
 from models.clip_watch import ClipWatchEvent
 from models.follows import UserFollowsGame
+from services.watch_time import hash_client
 
 
 def test_anonymous_watch_is_stored_and_aggregated(client, make_user, make_game, make_clip):
@@ -203,3 +207,102 @@ def test_followed_feed_is_not_reordered_by_watch_volume(
 
     assert [clip["title"] for clip in feed["items"]] == ["Followed clip", "Watched clip"]
     assert feed["ranker"] == "rules"
+
+
+def test_anonymous_watch_past_the_budget_is_trimmed_then_dropped(
+    client, make_user, make_game, make_clip
+):
+    dev = make_user("aurora", developer=True)
+    clip = make_clip(make_game(dev))  # 30 seconds, so the budget is 60 per hour
+
+    responses = [
+        client.post(f"/videos/{clip.clip_id}/watch", json={"watched_seconds": 25})
+        for _ in range(4)
+    ]
+    total = client.get(f"/videos/{clip.clip_id}/watch").json()
+
+    assert [r.status_code for r in responses] == [201, 201, 201, 204]
+    assert responses[2].json()["watched_seconds"] == 10
+    assert total["watched_seconds"] == 60
+    assert total["event_count"] == 3
+
+
+def test_watch_budget_is_per_clip_and_per_client(
+    client, make_user, make_game, make_clip, auth_headers
+):
+    dev = make_user("aurora", developer=True)
+    player = make_user("player")
+    game = make_game(dev)
+    clip = make_clip(game)
+    other_clip = make_clip(game, title="Other")
+    other_ip = TestClient(app, client=("203.0.113.9", 50000))
+    for _ in range(2):
+        client.post(f"/videos/{clip.clip_id}/watch", json={"watched_seconds": 30})
+
+    spent = client.post(f"/videos/{clip.clip_id}/watch", json={"watched_seconds": 5})
+    other_clip_ok = client.post(
+        f"/videos/{other_clip.clip_id}/watch", json={"watched_seconds": 5}
+    )
+    other_ip_ok = other_ip.post(f"/videos/{clip.clip_id}/watch", json={"watched_seconds": 5})
+    signed_in_ok = client.post(
+        f"/videos/{clip.clip_id}/watch",
+        json={"watched_seconds": 5},
+        headers=auth_headers(player),
+    )
+
+    assert spent.status_code == 204
+    assert other_clip_ok.status_code == 201
+    assert other_ip_ok.status_code == 201
+    assert signed_in_ok.status_code == 201
+
+
+def test_signed_in_watch_budget_follows_the_user(
+    client, make_user, make_game, make_clip, auth_headers
+):
+    dev = make_user("aurora", developer=True)
+    player = make_user("player")
+    clip = make_clip(make_game(dev))
+    other_ip = TestClient(app, client=("203.0.113.9", 50000))
+    for _ in range(2):
+        client.post(
+            f"/videos/{clip.clip_id}/watch",
+            json={"watched_seconds": 30},
+            headers=auth_headers(player),
+        )
+
+    from_new_ip = other_ip.post(
+        f"/videos/{clip.clip_id}/watch",
+        json={"watched_seconds": 5},
+        headers=auth_headers(player),
+    )
+
+    assert from_new_ip.status_code == 204
+
+
+def test_watch_budget_resets_after_the_window(
+    client, db, make_user, make_game, make_clip
+):
+    dev = make_user("aurora", developer=True)
+    clip = make_clip(make_game(dev))
+    db.add(
+        ClipWatchEvent(
+            clip_id=clip.clip_id,
+            client_hash=hash_client("testclient"),
+            watched_seconds=30,
+            created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=2),
+        )
+    )
+    db.add(
+        ClipWatchEvent(
+            clip_id=clip.clip_id,
+            client_hash=hash_client("testclient"),
+            watched_seconds=30,
+            created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=2),
+        )
+    )
+    db.commit()
+
+    response = client.post(f"/videos/{clip.clip_id}/watch", json={"watched_seconds": 5})
+
+    assert response.status_code == 201
+    assert response.json()["watched_seconds"] == 5

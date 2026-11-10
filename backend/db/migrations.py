@@ -151,6 +151,15 @@ def run_migrations(db: Session) -> None:
         table.create(bind=db.get_bind(), checkfirst=True)
     db.commit()
 
+    # Watch rate limit: anonymous viewers are counted by a hash of their IP.
+    if not _column_exists(db, "clip_watch_events", "client_hash"):
+        db.execute(text("ALTER TABLE clip_watch_events ADD COLUMN client_hash VARCHAR(64)"))
+        db.execute(text(
+            "CREATE INDEX IF NOT EXISTS ix_clip_watch_events_clip_client_created "
+            "ON clip_watch_events (clip_id, client_hash, created_at)"
+        ))
+        db.commit()
+
     # Password hashing (CAP-57): older rows stored the raw password.
     hash_plaintext_passwords(db)
 
