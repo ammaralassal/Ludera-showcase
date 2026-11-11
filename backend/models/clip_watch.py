@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import CheckConstraint, Column, Float, ForeignKey, Index, TIMESTAMP
+from sqlalchemy import CheckConstraint, Column, Float, ForeignKey, Index, String, TIMESTAMP
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 
@@ -12,7 +12,9 @@ class ClipWatchEvent(Base):
 
     Rows are append-only. Ranking sums ``watched_seconds`` over a recent
     window. The all-time sum is the per-clip aggregate. ``user_id`` is null
-    for an anonymous viewer.
+    for an anonymous viewer. ``client_hash`` is a keyed hash of the caller's
+    IP. The rate limit counts an anonymous viewer by it. The raw IP is never
+    stored.
     """
 
     __tablename__ = "clip_watch_events"
@@ -22,6 +24,12 @@ class ClipWatchEvent(Base):
             name="ck_clip_watch_events_positive",
         ),
         Index("ix_clip_watch_events_clip_created", "clip_id", "created_at"),
+        Index(
+            "ix_clip_watch_events_clip_client_created",
+            "clip_id",
+            "client_hash",
+            "created_at",
+        ),
     )
 
     event_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -36,5 +44,6 @@ class ClipWatchEvent(Base):
         nullable=True,
         index=True,
     )
+    client_hash = Column(String(64), nullable=True)
     watched_seconds = Column(Float, nullable=False)
     created_at = Column(TIMESTAMP, server_default=func.now(), nullable=False)
