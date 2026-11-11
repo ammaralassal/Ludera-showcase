@@ -64,9 +64,12 @@ This is also what fixes the old `loadFile('app/index.html')` bug.
 - Packaged app built with `NEXT_PUBLIC_API_URL` pointing at a stub API: homepage and `/feed` render the stub's games and clips, with no dev server running.
 - Closing the window and reopening via `open` reuses the same server port; `open -n` does not start a second instance.
 - An external `<a href>` and `window.open` open in the browser and leave the window on its route; an in-app link navigates inside the window.
-- Not verified here: the hosted demo backend itself, Windows and Linux builds (config only, need those OSes), the DMG on a second machine.
+- `LUDERA_ALLOW_LOCAL_API=1 pnpm run dist:win` on an Apple Silicon Mac produces `frontend/dist/Ludera-0.1.0-win-x64.exe` (NSIS, x64, unsigned). Wine is not needed. The bundled Next server from that build serves `/`, `/feed`, `/search`, `/game/<id>` (HTTP 200).
+- Not verified here: the hosted demo backend itself, running the Windows installer on Windows, Linux builds (config only), the DMG on a second machine.
 
 ## Gotchas
 
 - `ELECTRON_RUN_AS_NODE=1` (set by VS Code/Claude Code terminals) makes Electron act like plain Node; the app exits silently. Run `unset ELECTRON_RUN_AS_NODE` first.
 - pnpm 10 blocks Electron's postinstall; `pnpm.onlyBuiltDependencies` in package.json allows it.
+- electron-builder 26 needs Node >= 20.19 (it `require()`s an ES module). On 20.17 it fails with `ERR_REQUIRE_ESM` from `@noble/hashes`. Use Node 22 or 24.
+- `scripts/prepare-desktop.js` leaves out `sharp` and its `@img/*` native binaries. The app does not use `next/image`, and those binaries are for the build machine's OS, so a cross-built Windows installer would ship macOS files. It also skips pnpm links to optional packages that were never installed (e.g. `@img/sharp-wasm32`), which made the copy fail. If the app starts using `next/image`, put sharp back and build each installer on its own OS.
