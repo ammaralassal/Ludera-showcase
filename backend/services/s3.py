@@ -10,6 +10,7 @@ from typing import BinaryIO
 from uuid import UUID
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import ClientError
 
 logger = logging.getLogger(__name__)
@@ -51,8 +52,11 @@ def _get_client() -> "boto3.client":
             "Configure it before attempting video uploads."
         )
 
+    # SigV4 is what Cloudflare R2 accepts for presigned URLs; MinIO and AWS
+    # accept it too. On R2 set AWS_REGION=auto.
     config: dict = {
         "region_name": AWS_REGION,
+        "config": Config(signature_version="s3v4"),
     }
     if AWS_ENDPOINT_URL:
         config["endpoint_url"] = AWS_ENDPOINT_URL
