@@ -3,8 +3,8 @@
  *
  * Typed client for in-app notifications (backend/routers/notifications.py).
  *
- * Every call sends the signed-in user's Bearer token (lib/auth.ts). `userId`
- * picks the URL; the backend checks it matches the token's user (403 if not).
+ * Every call sends the signed-in user's JWT (`authHeaders()`); the backend
+ * takes the user from the token only, and answers 403 for another user's id.
  */
 
 import { authHeaders } from "./auth";
@@ -94,10 +94,7 @@ export async function getUnreadCount(userId: string): Promise<number> {
   return body.unread_count;
 }
 
-export async function markNotificationRead(
-  userId: string,
-  notificationId: string,
-): Promise<AppNotification> {
+export async function markNotificationRead(notificationId: string): Promise<AppNotification> {
   const res = await fetch(
     `${API_BASE}/notifications/${encodeURIComponent(notificationId)}/read`,
     { method: "POST", headers: authHeaders() },

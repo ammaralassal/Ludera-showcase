@@ -1,3 +1,4 @@
+import os
 from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
@@ -17,7 +18,7 @@ from db.migrations import run_migrations
 from core.security import require_jwt_secret
 
 # Import all models to register them with Base (order matters for FK resolution)
-from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, notification, clip_watch, clip_like, clip_analytics  # noqa: F401
+from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, clip_watch, clip_like, clip_analytics, notification  # noqa: F401
 
 # Routers
 from routers import videos as videos_router
@@ -71,9 +72,17 @@ app = FastAPI(
 )
 
 # CORS
+# Hosted frontends (e.g. the Cloudflare Pages URL) come from CORS_ORIGINS,
+# comma-separated. Loopback on any port is always allowed: that covers local
+# dev (localhost:3000) and the desktop app, whose bundled Next server runs on
+# http://127.0.0.1:<random port>.
+CORS_ORIGINS = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+LOOPBACK_ORIGIN_REGEX = r"^http://(localhost|127\.0\.0\.1)(:\d+)?$"
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
+    allow_origin_regex=LOOPBACK_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

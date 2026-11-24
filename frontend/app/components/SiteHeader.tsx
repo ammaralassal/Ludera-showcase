@@ -3,10 +3,10 @@
 import { useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import NotificationBell from "./notification-bell";
 
 import { clearSession } from "@/lib/auth";
 import { useSession } from "@/lib/useSession";
+import NotificationBell from "./notification-bell";
 
 const navLinkStyle = {
   color: "var(--text-muted)",

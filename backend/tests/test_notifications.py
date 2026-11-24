@@ -1,6 +1,9 @@
 """
 API tests for in-app notifications (routers/notifications.py): created on
 follow and on comment, never for your own actions, and private to their owner.
+
+Every request signs in with a real JWT from conftest's `auth_headers`; the
+user comes from the token only.
 """
 
 import uuid
@@ -8,34 +11,40 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from core.security import create_access_token
 from models.notification import Notification
 from models.post import Post
 
 
-def signed_in(user):
-    """Act as `user`: a real token in a Bearer header (see conftest.auth_headers)."""
-    return {"Authorization": f"Bearer {create_access_token(user.user_id, role='player')}"}
+@pytest.fixture
+def follow(client, auth_headers):
+    def _follow(follower, target):
+        return client.post(f"/follows/users/{target.user_id}", headers=auth_headers(follower))
+
+    return _follow
 
 
-def follow(client, follower, target):
-    return client.post(f"/follows/users/{target.user_id}", headers=signed_in(follower))
+@pytest.fixture
+def notifications_of(client, auth_headers):
+    def _notifications_of(user, **params):
+        response = client.get(
+            f"/users/{user.user_id}/notifications", headers=auth_headers(user), params=params
+        )
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    return _notifications_of
 
 
-def notifications_of(client, user, **params):
-    response = client.get(
-        f"/users/{user.user_id}/notifications", headers=signed_in(user), params=params
-    )
-    assert response.status_code == 200, response.text
-    return response.json()
+@pytest.fixture
+def unread_count(client, auth_headers):
+    def _unread_count(user):
+        response = client.get(
+            f"/users/{user.user_id}/notifications/unread-count", headers=auth_headers(user)
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["unread_count"]
 
-
-def unread_count(client, user):
-    response = client.get(
-        f"/users/{user.user_id}/notifications/unread-count", headers=signed_in(user)
-    )
-    assert response.status_code == 200, response.text
-    return response.json()["unread_count"]
+    return _unread_count
 
 
 @pytest.fixture
@@ -63,26 +72,34 @@ def studio_content(make_user, make_game, make_clip, make_post):
     }
 
 
-def comment_on(client, author, kind, target, body="Love the art style!"):
-    prefix, target_id = ("videos", target.clip_id) if kind == "clip" else ("posts", target.post_id)
-    response = client.post(
-        f"/{prefix}/{target_id}/comments", json={"body": body}, headers=signed_in(author)
-    )
-    assert response.status_code == 201, response.text
-    return response.json()
+@pytest.fixture
+def comment_on(client, auth_headers):
+    def _comment_on(author, kind, target, body="Love the art style!"):
+        prefix, target_id = (
+            ("videos", target.clip_id) if kind == "clip" else ("posts", target.post_id)
+        )
+        response = client.post(
+            f"/{prefix}/{target_id}/comments", json={"body": body}, headers=auth_headers(author)
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _comment_on
 
 
 # ---------------------------------------------------------------------------
 # Created on follow
 # ---------------------------------------------------------------------------
 
-def test_follow_creates_one_notification_for_the_followed_user(client, make_user):
+def test_follow_creates_one_notification_for_the_followed_user(
+    client, make_user, follow, notifications_of
+):
     alice = make_user("alice")
     bob = make_user("bob")
 
-    assert follow(client, alice, bob).status_code == 200
+    assert follow(alice, bob).status_code == 200
 
-    data = notifications_of(client, bob)
+    data = notifications_of(bob)
     assert data["total"] == 1
     assert data["unread_count"] == 1
     [item] = data["items"]
@@ -95,19 +112,21 @@ def test_follow_creates_one_notification_for_the_followed_user(client, make_user
     assert item["created_at"]
 
     # The follower is not notified.
-    assert notifications_of(client, alice)["total"] == 0
+    assert notifications_of(alice)["total"] == 0
 
 
-def test_following_again_does_not_duplicate_the_notification(client, make_user):
+def test_following_again_does_not_duplicate_the_notification(
+    client, make_user, auth_headers, follow, notifications_of
+):
     alice = make_user("alice")
     bob = make_user("bob")
 
-    follow(client, alice, bob)
-    follow(client, alice, bob)  # already following: no-op
-    client.delete(f"/follows/users/{bob.user_id}", headers=signed_in(alice))
-    follow(client, alice, bob)  # unfollow + follow again
+    follow(alice, bob)
+    follow(alice, bob)  # already following: no-op
+    client.delete(f"/follows/users/{bob.user_id}", headers=auth_headers(alice))
+    follow(alice, bob)  # unfollow + follow again
 
-    assert notifications_of(client, bob)["total"] == 1
+    assert notifications_of(bob)["total"] == 1
 
 
 # ---------------------------------------------------------------------------
@@ -115,14 +134,16 @@ def test_following_again_does_not_duplicate_the_notification(client, make_user):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("kind", ["clip", "post"])
-def test_comment_creates_one_notification_for_the_owner(client, make_user, studio_content, kind):
+def test_comment_creates_one_notification_for_the_owner(
+    client, make_user, studio_content, kind, notifications_of, comment_on
+):
     alice = make_user("alice")
     studio = studio_content["studio"]
     target = studio_content[kind]
 
-    comment_on(client, alice, kind, target, body="Love the art style!")
+    comment_on(alice, kind, target, body="Love the art style!")
 
-    data = notifications_of(client, studio)
+    data = notifications_of(studio)
     assert data["total"] == 1
     [item] = data["items"]
     assert item["type"] == "comment"
@@ -136,27 +157,31 @@ def test_comment_creates_one_notification_for_the_owner(client, make_user, studi
         assert item["link"] == f"/post/{target.post_id}"
 
     # The commenter is not notified.
-    assert notifications_of(client, alice)["total"] == 0
+    assert notifications_of(alice)["total"] == 0
 
 
-def test_long_comment_preview_is_shortened(client, make_user, studio_content):
+def test_long_comment_preview_is_shortened(
+    client, make_user, studio_content, notifications_of, comment_on
+):
     alice = make_user("alice")
-    comment_on(client, alice, "post", studio_content["post"], body="x" * 500)
+    comment_on(alice, "post", studio_content["post"], body="x" * 500)
 
-    [item] = notifications_of(client, studio_content["studio"])["items"]
+    [item] = notifications_of(studio_content["studio"])["items"]
     assert len(item["comment_preview"]) <= 80
     assert item["comment_preview"].endswith("…")
 
 
-def test_deleting_a_comment_removes_its_notification(client, make_user, studio_content):
+def test_deleting_a_comment_removes_its_notification(
+    client, make_user, studio_content, auth_headers, notifications_of, comment_on
+):
     alice = make_user("alice")
     studio = studio_content["studio"]
-    comment = comment_on(client, alice, "post", studio_content["post"])
+    comment = comment_on(alice, "post", studio_content["post"])
 
-    response = client.delete(f"/comments/{comment['comment_id']}", headers=signed_in(alice))
+    response = client.delete(f"/comments/{comment['comment_id']}", headers=auth_headers(alice))
 
     assert response.status_code == 204
-    assert notifications_of(client, studio)["total"] == 0
+    assert notifications_of(studio)["total"] == 0
 
 
 # ---------------------------------------------------------------------------
@@ -164,19 +189,21 @@ def test_deleting_a_comment_removes_its_notification(client, make_user, studio_c
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("kind", ["clip", "post"])
-def test_no_notification_for_commenting_on_your_own_content(client, studio_content, db, kind):
+def test_no_notification_for_commenting_on_your_own_content(
+    client, studio_content, db, kind, notifications_of, comment_on
+):
     studio = studio_content["studio"]
 
-    comment_on(client, studio, kind, studio_content[kind])
+    comment_on(studio, kind, studio_content[kind])
 
-    assert notifications_of(client, studio)["total"] == 0
+    assert notifications_of(studio)["total"] == 0
     assert db.query(Notification).count() == 0
 
 
-def test_no_notification_for_trying_to_follow_yourself(client, make_user, db):
+def test_no_notification_for_trying_to_follow_yourself(client, make_user, db, follow):
     alice = make_user("alice")
 
-    assert follow(client, alice, alice).status_code == 400
+    assert follow(alice, alice).status_code == 400
 
     assert db.query(Notification).count() == 0
 
@@ -185,14 +212,16 @@ def test_no_notification_for_trying_to_follow_yourself(client, make_user, db):
 # List, unread count, mark as read
 # ---------------------------------------------------------------------------
 
-def test_list_is_newest_first(client, make_user, studio_content, db):
+def test_list_is_newest_first(
+    client, make_user, studio_content, db, follow, notifications_of, comment_on
+):
     alice = make_user("alice")
     bob = make_user("bob")
     studio = studio_content["studio"]
 
-    follow(client, alice, studio)
-    comment_on(client, bob, "post", studio_content["post"])
-    follow(client, bob, studio)
+    follow(alice, studio)
+    comment_on(bob, "post", studio_content["post"])
+    follow(bob, studio)
 
     # Spread the rows a minute apart, in the order they were created, so the
     # test does not depend on clock resolution.
@@ -203,7 +232,7 @@ def test_list_is_newest_first(client, make_user, studio_content, db):
         row.created_at = start + timedelta(minutes=order[(row.type, row.actor_id)])
     db.commit()
 
-    items = notifications_of(client, studio)["items"]
+    items = notifications_of(studio)["items"]
     assert [(i["type"], i["actor"]["username"]) for i in items] == [
         ("follow", "bob"),
         ("comment", "bob"),
@@ -211,41 +240,43 @@ def test_list_is_newest_first(client, make_user, studio_content, db):
     ]
 
 
-def test_mark_one_as_read(client, make_user):
+def test_mark_one_as_read(client, make_user, auth_headers, follow, notifications_of, unread_count):
     alice = make_user("alice")
     bob = make_user("bob")
     carol = make_user("carol")
-    follow(client, alice, bob)
-    follow(client, carol, bob)
-    first = notifications_of(client, bob)["items"][0]
+    follow(alice, bob)
+    follow(carol, bob)
+    first = notifications_of(bob)["items"][0]
 
     response = client.post(
-        f"/notifications/{first['notification_id']}/read", headers=signed_in(bob)
+        f"/notifications/{first['notification_id']}/read", headers=auth_headers(bob)
     )
 
     assert response.status_code == 200
     assert response.json()["is_read"] is True
-    assert unread_count(client, bob) == 1
-    [still_unread] = notifications_of(client, bob, unread_only=True)["items"]
+    assert unread_count(bob) == 1
+    [still_unread] = notifications_of(bob, unread_only=True)["items"]
     assert still_unread["notification_id"] != first["notification_id"]
 
 
-def test_mark_all_as_read_sets_unread_count_to_zero(client, make_user, studio_content):
+def test_mark_all_as_read_sets_unread_count_to_zero(
+    client, make_user, studio_content, auth_headers, follow, notifications_of, unread_count, comment_on
+):
     alice = make_user("alice")
     studio = studio_content["studio"]
-    follow(client, alice, studio)
-    comment_on(client, alice, "clip", studio_content["clip"])
-    comment_on(client, alice, "post", studio_content["post"])
-    assert unread_count(client, studio) == 3
+    follow(alice, studio)
+    comment_on(alice, "clip", studio_content["clip"])
+    comment_on(alice, "post", studio_content["post"])
+    assert unread_count(studio) == 3
 
     response = client.post(
-        f"/users/{studio.user_id}/notifications/read-all", headers=signed_in(studio)
+        f"/users/{studio.user_id}/notifications/read-all", headers=auth_headers(studio)
     )
 
     assert response.status_code == 200
     assert response.json() == {"unread_count": 0}
-    assert unread_count(client, studio) == 0
-    data = notifications_of(client, studio)
+    assert unread_count(studio) == 0
+    data = notifications_of(studio)
     assert data["total"] == 3  # still listed, just read
     assert all(i["is_read"] for i in data["items"])
 
@@ -262,64 +293,88 @@ def test_mark_all_as_read_sets_unread_count_to_zero(client, make_user, studio_co
         ("post", "/users/{owner}/notifications/read-all"),
     ],
 )
-def test_cannot_access_another_users_notifications(client, make_user, method, path):
+def test_cannot_access_another_users_notifications(
+    client, make_user, method, path, auth_headers, follow, unread_count
+):
     alice = make_user("alice")
     bob = make_user("bob")
-    follow(client, alice, bob)  # bob has one unread notification
+    follow(alice, bob)  # bob has one unread notification
 
-    response = getattr(client, method)(path.format(owner=bob.user_id), headers=signed_in(alice))
+    response = getattr(client, method)(path.format(owner=bob.user_id), headers=auth_headers(alice))
 
     assert response.status_code == 403
-    assert unread_count(client, bob) == 1
+    assert unread_count(bob) == 1
 
 
-def test_cannot_mark_another_users_notification_as_read(client, make_user):
+def test_cannot_mark_another_users_notification_as_read(
+    client, make_user, auth_headers, follow, notifications_of, unread_count
+):
     alice = make_user("alice")
     bob = make_user("bob")
-    follow(client, alice, bob)
-    [item] = notifications_of(client, bob)["items"]
+    follow(alice, bob)
+    [item] = notifications_of(bob)["items"]
 
     response = client.post(
-        f"/notifications/{item['notification_id']}/read", headers=signed_in(alice)
+        f"/notifications/{item['notification_id']}/read", headers=auth_headers(alice)
     )
 
     assert response.status_code == 403
-    assert unread_count(client, bob) == 1
+    assert unread_count(bob) == 1
 
 
-def test_signed_in_user_only_sees_their_own_notifications(client, make_user):
+def test_signed_in_user_only_sees_their_own_notifications(
+    client, make_user, follow, notifications_of
+):
     alice = make_user("alice")
     bob = make_user("bob")
     carol = make_user("carol")
-    follow(client, alice, bob)
-    follow(client, alice, carol)
+    follow(alice, bob)
+    follow(alice, carol)
 
-    items = notifications_of(client, bob)["items"]
+    items = notifications_of(bob)["items"]
 
     assert len(items) == 1
     assert items[0]["link"] == "/user/alice"
 
 
 @pytest.mark.parametrize(
+    "method, path",
+    [
+        ("get", "/users/{owner}/notifications"),
+        ("get", "/users/{owner}/notifications/unread-count"),
+        ("post", "/users/{owner}/notifications/read-all"),
+        ("post", "/notifications/{notification}/read"),
+    ],
+)
+@pytest.mark.parametrize(
     "headers",
     [
         {},
-        {"Authorization": "Bearer not-a-token"},
-        # The old pre-JWT header is no longer trusted.
-        {"X-User-Id": str(uuid.uuid4())},
+        {"Authorization": "Bearer not-a-jwt"},
+        # The old identity header no longer signs anyone in.
+        "x-user-id",
     ],
 )
-def test_notifications_require_sign_in(client, make_user, headers):
+def test_notifications_require_a_token(
+    client, make_user, follow, notifications_of, method, path, headers
+):
+    alice = make_user("alice")
     bob = make_user("bob")
+    follow(alice, bob)
+    [item] = notifications_of(bob)["items"]
+    if headers == "x-user-id":
+        headers = {"X-User-Id": str(bob.user_id)}
 
-    response = client.get(f"/users/{bob.user_id}/notifications", headers=headers)
+    response = getattr(client, method)(
+        path.format(owner=bob.user_id, notification=item["notification_id"]), headers=headers
+    )
 
     assert response.status_code == 401
 
 
-def test_marking_a_missing_notification_returns_404(client, make_user):
+def test_marking_a_missing_notification_returns_404(client, make_user, auth_headers):
     bob = make_user("bob")
 
-    response = client.post(f"/notifications/{uuid.uuid4()}/read", headers=signed_in(bob))
+    response = client.post(f"/notifications/{uuid.uuid4()}/read", headers=auth_headers(bob))
 
     assert response.status_code == 404

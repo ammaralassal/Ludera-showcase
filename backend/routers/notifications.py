@@ -8,7 +8,8 @@ GET  /users/{user_id}/notifications/unread-count  Number for the header bell.
 POST /users/{user_id}/notifications/read-all      Mark all of them as read.
 POST /notifications/{notification_id}/read        Mark one as read.
 
-Every endpoint needs the signed-in user (Bearer token). Asking for another user's
+Every endpoint needs the signed-in user (`Authorization: Bearer <token>`, 401
+otherwise), taken from the JWT only. Asking for another user's
 notifications, or marking one that isn't yours, is a 403.
 """
 

@@ -106,7 +106,7 @@ export default function NotificationsPage() {
 
   function handleOpen(n: AppNotification) {
     if (!userId) return;
-    void openNotification(userId, n, (href) => router.push(href));
+    void openNotification(n, (href) => router.push(href));
   }
 
   async function handleMarkAll() {
@@ -159,7 +159,7 @@ export default function NotificationsPage() {
 
       {userId === null && (
         <div className="card flex flex-col items-center gap-3 text-center text-sm text-[var(--text-muted)]">
-          Log in to see your notifications.
+          <p className="m-0">Log in to see your notifications.</p>
           <Link href="/login?next=/notifications" className="btn btn-primary btn-sm">
             Log in
           </Link>

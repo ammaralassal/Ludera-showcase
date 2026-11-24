@@ -56,7 +56,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
   const handleOpen = useCallback(
     (n: AppNotification) => {
       setOpen(false);
-      void openNotification(userId, n, (href) => router.push(href));
+      void openNotification(n, (href) => router.push(href));
     },
     [userId, router],
   );

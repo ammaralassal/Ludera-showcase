@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearSession, saveSession } from "./auth";
-
+import { saveSession } from "./auth";
 import {
   describeNotification,
   getUnreadCount,
@@ -13,18 +12,21 @@ import {
   type AppNotification,
 } from "./notificationsApi";
 
+const TOKEN = "header.payload.signature";
+const BEARER = { Authorization: `Bearer ${TOKEN}` };
+
 beforeEach(() => {
   saveSession({
-    access_token: "token-bob",
+    access_token: TOKEN,
     token_type: "bearer",
     expires_in: 3600,
-    user: { user_id: "u-bob", username: "bob", email: "bob@example.com", role: "player", roles: ["player"] },
+    user: { user_id: "u-bob", username: "bob", email: "b@test.dev", role: "player", roles: ["player"] },
   });
 });
 
 afterEach(() => {
-  clearSession();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 function fakeResponse(status: number, body: unknown) {
@@ -55,35 +57,47 @@ describe("notificationsApi", () => {
     expect(url).toBe(
       "http://localhost:8000/users/u-bob/notifications?limit=5&offset=0&unread_only=true",
     );
-    expect(init.headers).toEqual({ Authorization: "Bearer token-bob" });
+    // The user comes from the token; no X-User-Id header.
+    expect(init.headers).toEqual(BEARER);
     expect(result.items).toEqual([notification]);
   });
 
   it("getUnreadCount returns the number for the bell", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(fakeResponse(200, { unread_count: 4 })));
+    const fakeFetch = vi.fn().mockResolvedValue(fakeResponse(200, { unread_count: 4 }));
+    vi.stubGlobal("fetch", fakeFetch);
 
     expect(await getUnreadCount("u-bob")).toBe(4);
+    expect(fakeFetch.mock.calls[0][1].headers).toEqual(BEARER);
   });
 
-  it("markNotificationRead and markAllNotificationsRead POST as the user", async () => {
+  it("markNotificationRead and markAllNotificationsRead POST with the Bearer token", async () => {
     const fakeFetch = vi
       .fn()
       .mockResolvedValueOnce(fakeResponse(200, { ...notification, is_read: true }))
       .mockResolvedValueOnce(fakeResponse(200, { unread_count: 0 }));
     vi.stubGlobal("fetch", fakeFetch);
 
-    await markNotificationRead("u-bob", "n-1");
+    await markNotificationRead("n-1");
     await markAllNotificationsRead("u-bob");
 
     expect(fakeFetch).toHaveBeenNthCalledWith(1, "http://localhost:8000/notifications/n-1/read", {
       method: "POST",
-      headers: { Authorization: "Bearer token-bob" },
+      headers: BEARER,
     });
     expect(fakeFetch).toHaveBeenNthCalledWith(
       2,
       "http://localhost:8000/users/u-bob/notifications/read-all",
-      { method: "POST", headers: { Authorization: "Bearer token-bob" } },
+      { method: "POST", headers: BEARER },
     );
+  });
+
+  it("sends no Authorization header when signed out", async () => {
+    localStorage.clear();
+    const fakeFetch = vi.fn().mockResolvedValue(fakeResponse(401, { detail: "Not authenticated." }));
+    vi.stubGlobal("fetch", fakeFetch);
+
+    await expect(getUnreadCount("u-bob")).rejects.toBeInstanceOf(NotSignedInError);
+    expect(fakeFetch.mock.calls[0][1].headers).toEqual({});
   });
 
   it("throws the backend's message on 403 and NotSignedInError on 401", async () => {

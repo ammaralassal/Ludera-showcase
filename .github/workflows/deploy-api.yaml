@@ -1,0 +1,124 @@
+name: Deploy API
+
+# Ships backend/ to Azure Container Apps whenever it changes on main.
+# One-time setup (Azure identity + GitHub secrets) is in docs/deployment.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-api.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two deploys at once; a newer push waits for the current one.
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: ludera-rg
+  CONTAINER_APP: ludera-api
+  ACR_NAME: caa27c1d0f9eacr
+
+jobs:
+  test:
+    name: Backend (pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: capstone
+          POSTGRES_PASSWORD: capstone
+          POSTGRES_DB: capstone_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://capstone:capstone@localhost:5432/capstone_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - run: uv run pytest
+
+  deploy:
+    name: Deploy to Azure
+    needs: test
+    # A manual run from another branch must not replace production.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # passwordless Azure sign-in (OIDC)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign in to the container registry
+        run: az acr login --name "$ACR_NAME"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.ACR_NAME }}.azurecr.io/ludera-api:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Roll out the new image
+        run: |
+          az extension add --name containerapp --upgrade --only-show-errors
+          az containerapp update \
+            -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" \
+            --image "$ACR_NAME.azurecr.io/ludera-api:$GITHUB_SHA" \
+            --only-show-errors -o none
+
+      - name: Check the new revision is healthy
+        run: |
+          app() { az containerapp show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --query "$1" -o tsv; }
+          REV=$(app properties.latestRevisionName)
+          URL="https://$(app properties.configuration.ingress.fqdn)"
+          echo "Revision $REV at $URL"
+
+          # Wait for Azure to finish provisioning the revision.
+          for i in $(seq 1 30); do
+            STATE=$(az containerapp revision show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" \
+              --revision "$REV" --query properties.provisioningState -o tsv)
+            echo "provisioning: $STATE"
+            [ "$STATE" = "Provisioned" ] && break
+            [ "$STATE" = "Failed" ] && exit 1
+            sleep 10
+          done
+
+          # The app scales to zero, so the first request can take a while.
+          for i in $(seq 1 18); do
+            BODY=$(curl -s --max-time 30 "$URL/health/db" || true)
+            echo "health: $BODY"
+            echo "$BODY" | grep -q '"db_status":"connected"' && exit 0
+            sleep 10
+          done
+          echo "::error::$URL/health/db never reported connected"
+          az containerapp logs show -n "$CONTAINER_APP" -g "$RESOURCE_GROUP" --tail 50 || true
+          exit 1

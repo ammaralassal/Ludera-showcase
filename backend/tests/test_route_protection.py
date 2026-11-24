@@ -1,5 +1,6 @@
 """CAP-57: protected routes use the user from the token, never a client-sent id."""
 
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -218,6 +219,10 @@ def test_owner_sees_own_pending_game_but_others_get_404(client, make_user, make_
         ("get", "/me/profile"),
         ("post", "/follows/games/{game}"),
         ("post", "/posts"),
+        ("get", "/users/{user}/notifications"),
+        ("get", "/users/{user}/notifications/unread-count"),
+        ("post", "/users/{user}/notifications/read-all"),
+        ("post", "/notifications/{notification}/read"),
     ],
 )
 def test_old_identity_headers_do_not_sign_anyone_in(
@@ -230,7 +235,9 @@ def test_old_identity_headers_do_not_sign_anyone_in(
 
     res = client.request(
         method,
-        path.format(clip=clip.clip_id, game=game.game_id),
+        path.format(
+            clip=clip.clip_id, game=game.game_id, user=victim.user_id, notification=uuid.uuid4()
+        ),
         headers=headers,
         params={"current_user_id": str(victim.user_id)},
         json={"body": "spoofed"} if method == "post" else None,
