@@ -123,5 +123,8 @@ describe("notificationsApi", () => {
     expect(
       describeNotification({ ...notification, type: "follow", target_kind: "profile" }),
     ).toBe("Alice started following you");
+    expect(
+      describeNotification({ ...notification, type: "post", target_kind: "post" }),
+    ).toBe("Alice published a new post");
   });
 });
