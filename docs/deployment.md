@@ -189,7 +189,7 @@ az role assignment create --assignee-object-id "$PRINCIPAL_ID" \
 az identity federated-credential create -n github-production \
   --identity-name ludera-github-deploy -g ludera-rg \
   --issuer https://token.actions.githubusercontent.com \
-  --subject repo:BSD-Capstone-Project-2026/Ludera:environment:production \
+  --subject 'repo:BSD-Capstone-Project-2026@235156146/Ludera@1132988169:environment:production' \
   --audiences api://AzureADTokenExchange
 
 REPO=BSD-Capstone-Project-2026/Ludera
@@ -199,8 +199,11 @@ gh secret set AZURE_TENANT_ID       --repo $REPO --env production --body "$TENAN
 gh secret set AZURE_SUBSCRIPTION_ID --repo $REPO --env production --body "$SUB"
 ```
 
-The `subject` must match the repo's current name exactly. If the repo is
-renamed again, update the federated credential.
+The `subject` must match what GitHub sends exactly. This org uses the
+immutable form (`owner@id/repo@id`), so renaming the repo doesn't break it. If
+sign-in fails with `AADSTS700213`, the error message prints the subject GitHub
+presented; update the credential to that string with
+`az identity federated-credential update` (same flags).
 
 To deploy by hand without CI:
 
