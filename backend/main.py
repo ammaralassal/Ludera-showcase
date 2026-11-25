@@ -30,6 +30,7 @@ from routers import likes as likes_router
 from routers import analytics as analytics_router
 
 from seed import seed_admin_user, seed_demo_viewer, seed_homepage_data, upgrade_legacy_seed_passwords
+from seed_demo_content import seed_demo_content
 
 def seed_roles(db: Session):
     """Seed default roles if they don't exist."""
@@ -58,6 +59,7 @@ async def lifespan(app: FastAPI):
         seed_admin_user(db)
         seed_homepage_data(db)
         seed_demo_viewer(db)
+        seed_demo_content(db)
     finally:
         db.close()
     yield
