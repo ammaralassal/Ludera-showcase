@@ -221,6 +221,7 @@ def get_game(
         status=game.status,
         approval_status=game.approval_status,
         rejection_reason=game.rejection_reason,
+        funding_goal_cents=game.funding_goal_cents,
         created_at=game.created_at,
         developer_username=user.username,
         studio_name=profile.studio_name if profile else None,
