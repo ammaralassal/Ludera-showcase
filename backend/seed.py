@@ -59,29 +59,47 @@ _USERS = [
 _PROFILES = [
     {
         "studio_name": "Aurora Studio",
-        "bio": "Crafting atmospheric adventure games with hand-painted visuals.",
-        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=Aurora",
+        "bio": "A two-person studio making quiet, hand-painted adventures. We like puzzles you solve by looking closely, not by guessing.",
+        "avatar_url": "https://api.dicebear.com/9.x/icons/svg?seed=aurora_studio&icon=moonStars&backgroundColor=1e3a8a",
         "banner_url": "https://api.dicebear.com/7.x/shapes/svg?seed=Aurora",
     },
     {
         "studio_name": "Pixel Forge",
-        "bio": "Retro-inspired platformers and action RPGs with tight controls.",
-        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=Pixel",
+        "bio": "Three friends making fast action games with a retro look. Our one rule: every input should feel instant.",
+        "avatar_url": "https://api.dicebear.com/9.x/icons/svg?seed=pixel_forge&icon=controller&backgroundColor=ea580c",
         "banner_url": "https://api.dicebear.com/7.x/shapes/svg?seed=Pixel",
     },
     {
         "studio_name": "Neon Games",
-        "bio": "Cyberpunk puzzlers and strategy titles with neon aesthetics.",
-        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=Neon",
+        "bio": "Puzzle and adventure games about systems you can take apart, from hacking a rogue AI to learning a language of magic glyphs.",
+        "avatar_url": "https://api.dicebear.com/9.x/icons/svg?seed=neon_games&icon=puzzle&backgroundColor=a21caf",
         "banner_url": "https://api.dicebear.com/7.x/shapes/svg?seed=Neon",
     },
     {
         "studio_name": "Ember Works",
-        "bio": "Story-driven horror and simulation experiences.",
-        "avatar_url": "https://api.dicebear.com/7.x/initials/svg?seed=Ember",
+        "bio": "Story-driven games with a strong sense of place, from the eerie halls of a dead space station to a sunny glass greenhouse.",
+        "avatar_url": "https://api.dicebear.com/9.x/icons/svg?seed=ember_works&icon=sun&backgroundColor=7f1d1d",
         "banner_url": "https://api.dicebear.com/7.x/shapes/svg?seed=Ember",
     },
 ]
+
+# Bios the seed shipped before CAP-70. seed_demo_content.py replaces a studio's
+# bio only while it still matches one of these, so edits made in the app stay.
+LEGACY_STUDIO_BIOS = {
+    "aurora_studio": "Crafting atmospheric adventure games with hand-painted visuals.",
+    "pixel_forge": "Retro-inspired platformers and action RPGs with tight controls.",
+    "neon_games": "Cyberpunk puzzlers and strategy titles with neon aesthetics.",
+    "ember_works": "Story-driven horror and simulation experiences.",
+}
+
+# Avatars the seed shipped before CAP-70 (initials only). Replaced the same way
+# as the bios above: only while a studio still has its old one.
+LEGACY_STUDIO_AVATARS = {
+    "aurora_studio": "https://api.dicebear.com/7.x/initials/svg?seed=Aurora",
+    "pixel_forge": "https://api.dicebear.com/7.x/initials/svg?seed=Pixel",
+    "neon_games": "https://api.dicebear.com/7.x/initials/svg?seed=Neon",
+    "ember_works": "https://api.dicebear.com/7.x/initials/svg?seed=Ember",
+}
 
 _GAMES = [
     # dev 0 – aurora_studio
