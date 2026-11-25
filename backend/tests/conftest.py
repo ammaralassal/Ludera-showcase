@@ -24,6 +24,17 @@ if "test" not in os.environ["DATABASE_URL"]:
 # A fixed signing key for test tokens (never the real one from .env).
 os.environ["JWT_SECRET_KEY"] = "test-only-jwt-secret-key-not-for-real-use"
 
+# Storage settings for tests: a made-up bucket and keys. Signing a playback URL is
+# a local calculation, so no request ever leaves the machine. This must also
+# happen BEFORE the app is imported, because services/s3.py reads these at import.
+os.environ["S3_BUCKET_NAME"] = "test-clips"
+os.environ["S3_CLIPS_PREFIX"] = "clips"
+os.environ["S3_PRESIGNED_URL_EXPIRY"] = "3600"
+os.environ["AWS_ACCESS_KEY_ID"] = "test-access-key"
+os.environ["AWS_SECRET_ACCESS_KEY"] = "test-secret-key"
+os.environ["AWS_REGION"] = "us-east-1"
+os.environ["AWS_ENDPOINT_URL"] = "https://storage.test.invalid"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text

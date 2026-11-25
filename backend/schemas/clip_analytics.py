@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from schemas.donation import RecentDonation
+
 ClickThroughSource = Literal["feed", "homepage", "modal", "other"]
 
 
@@ -43,6 +45,10 @@ class AnalyticsTotals(BaseModel):
     click_through_rate: float | None = Field(
         description="click_throughs / views. Null when there are no views."
     )
+    # Donations (CAP-53). Completed donations only.
+    raised_cents: int = 0
+    donations: int = 0
+    donors: int = 0
 
 
 class GameAnalytics(BaseModel):
@@ -54,6 +60,10 @@ class GameAnalytics(BaseModel):
     likes: int
     watch_seconds: float
     click_throughs: int
+    funding_goal_cents: int | None = None
+    raised_cents: int = 0
+    donations: int = 0
+    donors: int = 0
 
 
 class ClipAnalytics(BaseModel):
@@ -76,3 +86,4 @@ class StudioAnalytics(BaseModel):
     totals: AnalyticsTotals
     games: list[GameAnalytics]
     clips: list[ClipAnalytics]
+    recent_donations: list[RecentDonation] = []

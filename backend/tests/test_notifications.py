@@ -1,6 +1,7 @@
 """
 API tests for in-app notifications (routers/notifications.py): created on
-follow and on comment, never for your own actions, and private to their owner.
+follow, on comment and on a new post from a followed developer, never for your
+own actions, and private to their owner.
 
 Every request signs in with a real JWT from conftest's `auth_headers`; the
 user comes from the token only.
@@ -378,3 +379,108 @@ def test_marking_a_missing_notification_returns_404(client, make_user, auth_head
     response = client.post(f"/notifications/{uuid.uuid4()}/read", headers=auth_headers(bob))
 
     assert response.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Created on new post (Following feed)
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def publish(client, auth_headers):
+    def _publish(developer, body="Devlog #2 is up"):
+        response = client.post("/posts", json={"body": body}, headers=auth_headers(developer))
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    return _publish
+
+
+def test_new_post_notifies_each_follower(
+    client, make_user, follow, publish, notifications_of
+):
+    studio = make_user("studio", developer=True)
+    alice = make_user("alice")
+    bob = make_user("bob")
+    carol = make_user("carol")  # does not follow the studio
+    follow(alice, studio)
+    follow(bob, studio)
+
+    post = publish(studio)
+
+    for follower in (alice, bob):
+        data = notifications_of(follower)
+        assert data["total"] == 1
+        assert data["unread_count"] == 1
+        [item] = data["items"]
+        assert item["type"] == "post"
+        assert item["target_kind"] == "post"
+        assert item["link"] == f"/post/{post['post_id']}"
+        assert item["actor"]["user_id"] == str(studio.user_id)
+        assert item["actor"]["username"] == "studio"
+        assert item["is_read"] is False
+
+    assert notifications_of(carol)["total"] == 0
+
+
+def test_new_post_does_not_notify_the_author(
+    client, make_user, follow, publish, notifications_of
+):
+    studio = make_user("studio", developer=True)
+    alice = make_user("alice")
+    follow(alice, studio)
+    alice_follow_notices = notifications_of(studio)["total"]
+
+    publish(studio)
+
+    # The studio only has the "alice followed you" notice, nothing for its post.
+    assert notifications_of(studio)["total"] == alice_follow_notices == 1
+    assert [i["type"] for i in notifications_of(studio)["items"]] == ["follow"]
+
+
+def test_new_post_without_followers_creates_no_notifications(db, make_user, publish):
+    studio = make_user("studio", developer=True)
+
+    publish(studio)
+
+    assert db.query(Notification).count() == 0
+
+
+def test_each_new_post_gets_its_own_notification(
+    client, make_user, follow, publish, notifications_of
+):
+    studio = make_user("studio", developer=True)
+    alice = make_user("alice")
+    follow(alice, studio)
+
+    first = publish(studio, body="First")
+    second = publish(studio, body="Second")
+
+    links = {item["link"] for item in notifications_of(alice)["items"]}
+    assert links == {f"/post/{first['post_id']}", f"/post/{second['post_id']}"}
+
+
+def test_unfollowed_developer_posts_do_not_notify(
+    client, make_user, auth_headers, follow, publish, notifications_of
+):
+    studio = make_user("studio", developer=True)
+    alice = make_user("alice")
+    follow(alice, studio)
+    client.delete(f"/follows/users/{studio.user_id}", headers=auth_headers(alice))
+
+    publish(studio)
+
+    assert notifications_of(alice)["total"] == 0
+
+
+def test_deleting_a_post_removes_its_notifications(
+    client, make_user, auth_headers, follow, publish, notifications_of
+):
+    studio = make_user("studio", developer=True)
+    alice = make_user("alice")
+    follow(alice, studio)
+    post = publish(studio)
+
+    response = client.delete(f"/posts/{post['post_id']}", headers=auth_headers(studio))
+
+    assert response.status_code == 204
+    assert notifications_of(alice)["total"] == 0

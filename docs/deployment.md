@@ -35,8 +35,8 @@ Set these in the host's dashboard, never in git.
 | `AWS_ENDPOINT_URL` | `https://<account-id>.r2.cloudflarestorage.com` |
 | `AWS_REGION` | `auto` |
 | `S3_BUCKET_NAME` | The R2 bucket name |
-| `S3_PRESIGNED_URL_EXPIRY` | `604800` (7 days, the maximum) until CAP-64 lands |
-| `CORS_ORIGINS` | Hosted frontend origin(s), comma-separated, no trailing slash, e.g. `https://ludera.pages.dev` |
+| `S3_PRESIGNED_URL_EXPIRY` | Optional. Seconds a playback link stays valid. Default `3600`. The API signs a fresh link on every response |
+| `CORS_ORIGINS` | Hosted frontend origin(s), comma-separated, no trailing slash, e.g. `https://ludera.<subdomain>.workers.dev` |
 | `JEV_API_KEY` | Optional. Blank uses the rules ranker |
 
 `PORT` is injected by the host; don't set it. `localhost` and `127.0.0.1` on any
@@ -189,7 +189,7 @@ az role assignment create --assignee-object-id "$PRINCIPAL_ID" \
 az identity federated-credential create -n github-production \
   --identity-name ludera-github-deploy -g ludera-rg \
   --issuer https://token.actions.githubusercontent.com \
-  --subject repo:BSD-Capstone-Project-2026/Ludera:environment:production \
+  --subject 'repo:BSD-Capstone-Project-2026@235156146/Ludera@1132988169:environment:production' \
   --audiences api://AzureADTokenExchange
 
 REPO=BSD-Capstone-Project-2026/Ludera
@@ -199,8 +199,11 @@ gh secret set AZURE_TENANT_ID       --repo $REPO --env production --body "$TENAN
 gh secret set AZURE_SUBSCRIPTION_ID --repo $REPO --env production --body "$SUB"
 ```
 
-The `subject` must match the repo's current name exactly. If the repo is
-renamed again, update the federated credential.
+The `subject` must match what GitHub sends exactly. This org uses the
+immutable form (`owner@id/repo@id`), so renaming the repo doesn't break it. If
+sign-in fails with `AADSTS700213`, the error message prints the subject GitHub
+presented; update the credential to that string with
+`az identity federated-credential update` (same flags).
 
 To deploy by hand without CI:
 
@@ -211,6 +214,43 @@ az containerapp update -n ludera-api -g ludera-rg --image caa27c1d0f9eacr.azurec
 ```
 
 Roll back by pointing the app at an older tag, or from **Revisions** in the portal.
+
+## Deploying the web frontend (Cloudflare Workers)
+
+The Next.js frontend runs on Cloudflare Workers through the OpenNext adapter
+(`frontend/open-next.config.ts`, `frontend/wrangler.jsonc`, worker name
+`ludera`). Wrangler needs Node 22.12 or newer.
+
+**First deploy (CLI), from `frontend/`:**
+
+```bash
+pnpm exec wrangler login   # one time, opens the browser
+NEXT_PUBLIC_API_URL=https://<api-domain> pnpm run deploy:cf
+```
+
+The site lands at `https://ludera.<subdomain>.workers.dev`.
+
+**Alternative: Git integration.** In the Cloudflare dashboard, open the
+Worker → **Settings** → **Build** and connect the GitHub repo:
+
+- Root directory: `frontend`
+- Build command: `pnpm opennextjs-cloudflare build`
+- Deploy command: `pnpm opennextjs-cloudflare deploy`
+- Build variable: `NEXT_PUBLIC_API_URL=https://<api-domain>` (set it in the
+  dashboard, never in git)
+
+**CORS:** add `https://ludera.<subdomain>.workers.dev` to the API's
+`CORS_ORIGINS`, or sign-in and the feed fail in the browser.
+
+**Redeploy:** rerun `pnpm run deploy:cf`, or push to the connected branch if
+Git integration is on. `NEXT_PUBLIC_API_URL` is baked in at build time, so
+changing it needs a rebuild.
+
+**Local check:** `NEXT_PUBLIC_API_URL=http://localhost:8000 pnpm run preview:cf`
+builds the Worker and serves it locally in `workerd`.
+
+**Smoke test:** homepage loads, feed loads, a game page opens, sign-up works,
+login works, a clip plays.
 
 ## Point the clients at it
 
@@ -243,9 +283,10 @@ Roll back by pointing the app at an older tag, or from **Revisions** in the port
 
 ## Known limits
 
-- Playback links are presigned R2 URLs, and SigV4 caps them at 7 days. A feed
-  response older than that shows broken videos until it is refetched. CAP-64
-  (durable clip links) removes this.
+- Playback links are presigned R2 URLs, signed from `s3_key` on every
+  response, and valid for `S3_PRESIGNED_URL_EXPIRY` seconds (default 1 hour).
+  A page left open longer than that shows broken videos until it refetches. The
+  stored `video_clips.playback_url` column is legacy and is never served.
 - Uploads are read into memory (up to 50 MB each). This is fine on 512 MB for
   a demo, but don't run many uploads at once on the free plans.
 - The container filesystem is temporary. Everything lasting lives in Neon or R2.

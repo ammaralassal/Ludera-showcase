@@ -160,7 +160,7 @@ export default function NotificationsPage() {
       {userId === null && (
         <div className="card flex flex-col items-center gap-3 text-center text-sm text-[var(--text-muted)]">
           <p className="m-0">Log in to see your notifications.</p>
-          <Link href="/login" className="btn btn-primary btn-sm">
+          <Link href="/login?next=/notifications" className="btn btn-primary btn-sm">
             Log in
           </Link>
         </div>

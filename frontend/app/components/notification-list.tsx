@@ -53,7 +53,7 @@ function TypeIcon({ type }: { type: AppNotification["type"] }) {
       aria-hidden="true"
       className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full"
       style={{
-        background: type === "follow" ? "var(--accent-primary)" : "var(--accent-secondary)",
+        background: type === "comment" ? "var(--accent-secondary)" : "var(--accent-primary)",
         color: "#111",
         border: "2px solid var(--bg-secondary)",
       }}
@@ -61,6 +61,8 @@ function TypeIcon({ type }: { type: AppNotification["type"] }) {
       <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
         {type === "follow" ? (
           <path d="M12 5v14M5 12h14" />
+        ) : type === "post" ? (
+          <path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5" />
         ) : (
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         )}

@@ -1,5 +1,5 @@
 """
-In-app notifications for follows and comments.
+In-app notifications for follows, comments and new posts from followed developers.
 
 Endpoints
 ---------
@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from db.deps import get_current_user, get_db
 from models.comment import Comment
 from models.developer_profile import DeveloperProfile
-from models.notification import NOTIFICATION_TYPE_FOLLOW, Notification
+from models.notification import NOTIFICATION_TYPE_FOLLOW, NOTIFICATION_TYPE_POST, Notification
 from models.user import User
 from models.user_profile import UserProfile
 from schemas.notification import (
@@ -105,6 +105,8 @@ def _to_responses(db: Session, notifications: list[Notification]) -> list[Notifi
         comment = comments.get(n.comment_id)
         if n.type == NOTIFICATION_TYPE_FOLLOW:
             target_kind = "profile"
+        elif n.type == NOTIFICATION_TYPE_POST:
+            target_kind = "post"
         elif comment is not None and comment.clip_id is not None:
             target_kind = "clip"
         else:

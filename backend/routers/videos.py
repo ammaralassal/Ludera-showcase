@@ -122,29 +122,18 @@ def _get_owned_clip(
 # Helper: build response DTO from ORM row
 # ---------------------------------------------------------------------------
 
-def _clip_response(clip: VideoClip, fresh_url: bool = False) -> VideoClipResponse:
+def _clip_response(clip: VideoClip) -> VideoClipResponse:
     """Construct a ``VideoClipResponse`` from a ``VideoClip`` ORM object.
 
-    Parameters
-    ----------
-    fresh_url:
-        When *True*, generate a fresh presigned URL instead of returning
-        the stored one.  Useful for single-clip GET requests where the
-        stored URL may be stale.
+    The playback URL is signed from ``clip.s3_key`` on every call, so a clip
+    keeps playing no matter how long ago it was uploaded.
     """
-    playback_url = clip.playback_url
-    if fresh_url:
-        try:
-            playback_url = s3_service.generate_playback_url(clip.clip_id)
-        except Exception as exc:
-            logger.warning("Could not refresh playback URL for clip %s: %s", clip.clip_id, exc)
-
     return VideoClipResponse(
         clip_id=clip.clip_id,
         game_id=clip.game_id,
         developer_id=clip.developer_id,
         title=clip.title,
-        playback_url=playback_url,
+        playback_url=s3_service.clip_playback_url(clip),
         file_size_bytes=clip.file_size_bytes,
         duration_seconds=clip.duration_seconds,
         status=clip.status,
@@ -486,7 +475,7 @@ async def upload_clip(
         developer_id=developer_id,
         title=title.strip(),
         s3_key="pending",            # filled in after S3 upload
-        playback_url="pending",      # filled in after S3 upload
+        playback_url="",             # legacy column, never served (see s3.clip_playback_url)
         file_size_bytes=file_size,
         duration_seconds=duration,
         status=CLIP_STATUS_UPLOADING,
@@ -504,7 +493,6 @@ async def upload_clip(
             clip_id=clip_id,
             content_length=file_size,
         )
-        playback_url = s3_service.generate_playback_url(clip_id)
     except Exception as exc:
         db.rollback()
         logger.error("S3 upload failed for clip %s: %s", clip_id, exc)
@@ -517,7 +505,6 @@ async def upload_clip(
     # 5. Finalise the DB record.
     # ------------------------------------------------------------------
     clip.s3_key = s3_key
-    clip.playback_url = playback_url
     clip.status = CLIP_STATUS_PENDING_APPROVAL
     db.commit()
     db.refresh(clip)
@@ -594,7 +581,7 @@ def get_clip(
 ) -> VideoClipResponse:
     """Fetch a single clip by ID (developer must be the owner)."""
     clip = _get_owned_clip(db, clip_id, developer_id, exclude_deleted=True)
-    return _attach_like_counts(db, [_clip_response(clip, fresh_url=True)])[0]
+    return _attach_like_counts(db, [_clip_response(clip)])[0]
 
 
 # ---------------------------------------------------------------------------
