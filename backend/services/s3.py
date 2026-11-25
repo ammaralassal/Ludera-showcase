@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import BinaryIO
+from typing import BinaryIO, Protocol
 from uuid import UUID
 
 import boto3
@@ -89,15 +89,41 @@ def upload_clip(file_obj: BinaryIO, clip_id: UUID, content_length: int) -> str:
     return key
 
 
-def generate_playback_url(clip_id: UUID) -> str:
-    key = clip_s3_key(clip_id)
+def presign_key(s3_key: str) -> str:
+    """Sign a fresh GET URL for an object key. Signing is local: no network call."""
     client = _get_client()
     url: str = client.generate_presigned_url(
         "get_object",
-        Params={"Bucket": S3_BUCKET_NAME, "Key": key},
+        Params={"Bucket": S3_BUCKET_NAME, "Key": s3_key},
         ExpiresIn=PRESIGNED_URL_EXPIRY,
     )
     return url
+
+
+def generate_playback_url(clip_id: UUID) -> str:
+    return presign_key(clip_s3_key(clip_id))
+
+
+class _HasStorageLocation(Protocol):
+    s3_key: str
+    playback_url: str
+
+
+def clip_playback_url(clip: _HasStorageLocation) -> str:
+    """The URL a player should load for this clip, signed now from ``s3_key``.
+
+    ``video_clips.playback_url`` is a legacy column. Older rows hold a signed
+    link that expired after 7 days, so it is never served for a clip that lives
+    in the bucket. The one exception is a key outside the clips prefix, such as
+    the ``seed/`` placeholders, whose stored value is a permanent public URL.
+    """
+    if not clip.s3_key.startswith(f"{S3_CLIPS_PREFIX}/"):
+        return clip.playback_url
+    try:
+        return presign_key(clip.s3_key)
+    except Exception:
+        logger.exception("Could not sign a playback URL for key %s", clip.s3_key)
+        return ""
 
 
 def delete_clip(clip_id: UUID) -> None:

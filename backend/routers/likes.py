@@ -19,6 +19,7 @@ from models.game import Game
 from models.user import User
 from models.video_clip import CLIP_STATUS_ACTIVE, VideoClip
 from schemas.clip_like import ClipLikeState, LikedClipItem, LikedClipListResponse
+from services.s3 import clip_playback_url
 from services.clip_likes import counts_for_clips, liked_ids_for_user
 
 router = APIRouter(tags=["likes"])
@@ -120,7 +121,7 @@ def list_my_likes(
             clip_id=clip.clip_id,
             game_id=clip.game_id,
             title=clip.title,
-            playback_url=clip.playback_url,
+            playback_url=clip_playback_url(clip),
             game_title=game_title,
             developer_username=developer_username,
             like_count=counts.get(clip.clip_id, 0),
