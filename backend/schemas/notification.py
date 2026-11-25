@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 # Keep in sync with frontend/lib/notificationsApi.ts
-NotificationType = Literal["follow", "comment"]
+NotificationType = Literal["follow", "comment", "post"]
 NotificationTargetKind = Literal["profile", "clip", "post"]
 
 

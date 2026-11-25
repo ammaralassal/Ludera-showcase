@@ -21,7 +21,9 @@ from db.base import Base
 from db.deps import get_db
 from models.comment import Comment
 from models.developer_profile import DeveloperProfile
+from models.follows import UserFollowsUser
 from models.game import Game
+from models.notification import Notification
 from models.post import Post
 from models.role import Role
 from models.user import User
@@ -49,6 +51,9 @@ def ctx():
         Game.__table__,
         VideoClip.__table__,
         Comment.__table__,
+        # Creating a post notifies the author's followers.
+        UserFollowsUser.__table__,
+        Notification.__table__,
     ]
     Base.metadata.create_all(engine, tables=tables)
     Session = sessionmaker(bind=engine)

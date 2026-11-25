@@ -24,6 +24,7 @@ from db.deps import get_db, require_role
 from models.game import Game
 from models.video_clip import VideoClip, CLIP_STATUS_ACTIVE, CLIP_STATUS_REJECTED
 from models.user import User
+from services.s3 import clip_playback_url
 from models.developer_profile import DeveloperProfile
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -206,7 +207,7 @@ def list_pending_clips(
             game_id=clip.game_id,
             developer_id=clip.developer_id,
             title=clip.title,
-            playback_url=clip.playback_url,
+            playback_url=clip_playback_url(clip),
             file_size_bytes=clip.file_size_bytes,
             duration_seconds=clip.duration_seconds,
             status=clip.status,

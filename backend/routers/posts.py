@@ -5,7 +5,7 @@ Endpoints
 ---------
 GET    /posts/feed        Public, newest first. Optional ?developer_id= filter.
 GET    /posts/{post_id}   Public single post (notification links).
-POST   /posts             Create a post (Developer role).
+POST   /posts             Create a post (Developer role). Notifies every follower.
 DELETE /posts/{post_id}   Delete one of your own posts.
 
 comments_count comes from the comments table (routers/comments.py). Posts
@@ -24,6 +24,7 @@ from models.user import User
 from routers.games import require_developer
 from schemas.post import PostAuthor, PostCreate, PostListResponse, PostResponse
 from services.comments import count_for_posts
+from services.notifications import notify_new_post
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
@@ -111,6 +112,9 @@ def create_post(
 ):
     post = Post(developer_id=developer_id, **payload.model_dump())
     db.add(post)
+    # Flush for post_id, then commit the post and its notifications together.
+    db.flush()
+    notify_new_post(db, post)
     db.commit()
     db.refresh(post)
     return _to_responses(db, [post])[0]

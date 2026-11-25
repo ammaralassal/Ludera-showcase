@@ -18,7 +18,7 @@ from db.migrations import run_migrations
 from core.security import require_jwt_secret
 
 # Import all models to register them with Base (order matters for FK resolution)
-from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, clip_watch, clip_like, clip_analytics, notification  # noqa: F401
+from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, clip_watch, clip_like, clip_analytics, notification, donation  # noqa: F401
 
 # Routers
 from routers import videos as videos_router
@@ -28,8 +28,11 @@ from routers import admin as admin_router
 from routers import watch as watch_router
 from routers import likes as likes_router
 from routers import analytics as analytics_router
+from routers import following_feed as following_feed_router
+from routers import donations as donations_router
 
 from seed import seed_admin_user, seed_demo_viewer, seed_homepage_data, upgrade_legacy_seed_passwords
+from seed_demo_content import seed_demo_content
 
 def seed_roles(db: Session):
     """Seed default roles if they don't exist."""
@@ -58,6 +61,7 @@ async def lifespan(app: FastAPI):
         seed_admin_user(db)
         seed_homepage_data(db)
         seed_demo_viewer(db)
+        seed_demo_content(db)
     finally:
         db.close()
     yield
@@ -125,4 +129,6 @@ app.include_router(posts.router)
 app.include_router(comments.router)
 app.include_router(library.router)
 app.include_router(notifications.router)
+app.include_router(following_feed_router.router)
 app.include_router(admin_router.router)
+app.include_router(donations_router.router)

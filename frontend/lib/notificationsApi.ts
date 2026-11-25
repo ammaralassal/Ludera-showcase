@@ -13,7 +13,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 // ─── Types (mirror backend/schemas/notification.py) ──────────────────────────
 
-export type NotificationType = "follow" | "comment";
+export type NotificationType = "follow" | "comment" | "post";
 export type NotificationTargetKind = "profile" | "clip" | "post";
 
 export interface NotificationActor {
@@ -61,6 +61,7 @@ async function check(res: Response, fallback: string): Promise<void> {
 /** One line of text for a notification, e.g. "Alice commented on your clip". */
 export function describeNotification(n: AppNotification): string {
   if (n.type === "follow") return `${n.actor.display_name} started following you`;
+  if (n.type === "post") return `${n.actor.display_name} published a new post`;
   const what = n.target_kind === "clip" ? "clip" : "post";
   return `${n.actor.display_name} commented on your ${what}`;
 }
