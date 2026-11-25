@@ -53,11 +53,24 @@ This is also what fixes the old `loadFile('app/index.html')` bug.
 
 `.github/workflows/release-desktop.yaml` builds the installers on GitHub's macOS and Windows runners and publishes them as a GitHub release. The hosted API URL is set in that file (`NEXT_PUBLIC_API_URL`).
 
+**Usual way:** Actions tab → **Release desktop app** → **Run workflow** (branch `main`). Leave the version blank to bump the patch number of the latest release (`v1.0.0` → `v1.0.1`; the first release is `v1.0.0`), or type one such as `1.1.0`. The workflow creates the tag on the commit it built. It refuses versions that already exist and runs from other branches.
+
+From a terminal, the same thing:
+
+```bash
+gh workflow run release-desktop.yaml --ref main                    # next patch version
+gh workflow run release-desktop.yaml --ref main -f version=1.1.0   # a specific version
+```
+
+Or push a tag yourself:
+
 ```bash
 git switch main && git pull
 git tag v1.0.0
 git push origin v1.0.0
 ```
+
+Release when frontend or Electron changes should reach classmates. Backend changes reach installed apps through the API deploy and don't need a new installer. Each release uses a fair amount of the org's Actions minutes (macOS and Windows runners on a private repo).
 
 The tag sets the app version (`v1.0.0` becomes `1.0.0`). The release contains:
 
@@ -69,7 +82,7 @@ The tag sets the app version (`v1.0.0` becomes `1.0.0`). The release contains:
 
 The release notes include the unsigned-app steps (`xattr` on macOS, SmartScreen on Windows). Only the API URL is baked in; games and clips are loaded at runtime, so backend changes don't need a new installer. Rebuild only for frontend or Electron changes, or if the API URL changes.
 
-To redo a release, delete it and its tag (`gh release delete v1.0.0 --cleanup-tag`) and push the tag again.
+To redo a release, delete it and its tag (`gh release delete v1.0.0 --cleanup-tag`) and run the workflow again with that version.
 
 ## Window, server, and link lifecycle
 
