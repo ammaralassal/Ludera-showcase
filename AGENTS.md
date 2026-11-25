@@ -30,7 +30,7 @@ Check the stack with `docker compose ps`, <http://localhost:8000/health/db>, and
 
 `backend/db/database.py` builds the SQLAlchemy engine and session from `DATABASE_URL`. `backend/db/base.py` holds the declarative base. `backend/db/deps.py` exposes `get_db`. Users, games, and clips use UUID primary keys. Schemas in `backend/schemas/` are Pydantic v2.
 
-Routers included from `main.py` are `videos`, `profiles`, `user_profiles`, `users`, `games`, `homepage`, `follows`, `posts`, `comments`, and `admin`.
+Routers included from `main.py` are `videos`, `profiles`, `user_profiles`, `users`, `games`, `homepage`, `follows`, `posts`, `comments`, `admin`, and `donations`.
 
 The frontend uses the Next.js App Router and the `@/*` path alias. Styling is Tailwind CSS v4 through `@tailwindcss/postcss`, plus the custom properties in `frontend/app/globals.css` (`--bg-primary`, `--accent-primary`, and the `.btn`, `.btn-primary`, `.btn-secondary`, and `.card` classes).
 

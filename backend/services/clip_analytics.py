@@ -10,6 +10,8 @@ Definitions
 - Click-through: a viewer followed a clip to ``/game/[gameId]``. One row in
   ``clip_click_throughs`` per click.
 - Click-through rate: click-throughs / views, null when a clip has no views.
+- Donations (CAP-53): completed rows in ``donations`` per game, plus the
+  studio's latest donations.
 
 The studio report is two queries: one for the developer's games, one for the
 clips with every metric. Each metric is pre-aggregated per clip in its own
@@ -40,6 +42,8 @@ from schemas.clip_analytics import (
     GameAnalytics,
     StudioAnalytics,
 )
+from schemas.donation import RecentDonation
+from services import donations as donation_stats
 
 # Clips that never finished uploading or were removed are not part of the report.
 HIDDEN_STATUSES = (CLIP_STATUS_UPLOADING, CLIP_STATUS_DELETED)
@@ -147,6 +151,8 @@ def studio_analytics(db: Session, developer_id: UUID) -> StudioAnalytics:
         for clip, game_title, n_views, n_likes, n_watch, n_clicks in rows
     ]
 
+    funding = donation_stats.totals_by_game(db, developer_id)
+    no_funding = donation_stats.GameTotals()
     games_by_id: dict[UUID, GameAnalytics] = {
         game.game_id: GameAnalytics(
             game_id=game.game_id,
@@ -157,6 +163,10 @@ def studio_analytics(db: Session, developer_id: UUID) -> StudioAnalytics:
             likes=0,
             watch_seconds=0.0,
             click_throughs=0,
+            funding_goal_cents=game.funding_goal_cents,
+            raised_cents=funding.get(game.game_id, no_funding).raised_cents,
+            donations=funding.get(game.game_id, no_funding).donations,
+            donors=funding.get(game.game_id, no_funding).donors,
         )
         for game in (
             db.query(Game)
@@ -185,5 +195,26 @@ def studio_analytics(db: Session, developer_id: UUID) -> StudioAnalytics:
         watch_seconds=round(sum(c.watch_seconds for c in clips), 1),
         click_throughs=total_clicks,
         click_through_rate=_rate(total_clicks, total_views),
+        raised_cents=sum(t.raised_cents for t in funding.values()),
+        donations=sum(t.donations for t in funding.values()),
+        donors=donation_stats.studio_donor_count(db, developer_id),
     )
-    return StudioAnalytics(totals=totals, games=list(games_by_id.values()), clips=clips)
+    recent = [
+        RecentDonation(
+            donation_id=donation.donation_id,
+            game_id=donation.game_id,
+            game_title=game_title,
+            donor_username=donor_username,
+            amount_cents=donation.amount_cents,
+            completed_at=donation.completed_at,
+        )
+        for donation, game_title, donor_username in donation_stats.recent_donations(
+            db, developer_id
+        )
+    ]
+    return StudioAnalytics(
+        totals=totals,
+        games=list(games_by_id.values()),
+        clips=clips,
+        recent_donations=recent,
+    )
