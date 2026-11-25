@@ -36,7 +36,7 @@ Set these in the host's dashboard, never in git.
 | `AWS_REGION` | `auto` |
 | `S3_BUCKET_NAME` | The R2 bucket name |
 | `S3_PRESIGNED_URL_EXPIRY` | Optional. Seconds a playback link stays valid. Default `3600`. The API signs a fresh link on every response |
-| `CORS_ORIGINS` | Hosted frontend origin(s), comma-separated, no trailing slash, e.g. `https://ludera.pages.dev` |
+| `CORS_ORIGINS` | Hosted frontend origin(s), comma-separated, no trailing slash, e.g. `https://ludera.<subdomain>.workers.dev` |
 | `JEV_API_KEY` | Optional. Blank uses the rules ranker |
 
 `PORT` is injected by the host; don't set it. `localhost` and `127.0.0.1` on any
@@ -214,6 +214,43 @@ az containerapp update -n ludera-api -g ludera-rg --image caa27c1d0f9eacr.azurec
 ```
 
 Roll back by pointing the app at an older tag, or from **Revisions** in the portal.
+
+## Deploying the web frontend (Cloudflare Workers)
+
+The Next.js frontend runs on Cloudflare Workers through the OpenNext adapter
+(`frontend/open-next.config.ts`, `frontend/wrangler.jsonc`, worker name
+`ludera`). Wrangler needs Node 22.12 or newer.
+
+**First deploy (CLI), from `frontend/`:**
+
+```bash
+pnpm exec wrangler login   # one time, opens the browser
+NEXT_PUBLIC_API_URL=https://<api-domain> pnpm run deploy:cf
+```
+
+The site lands at `https://ludera.<subdomain>.workers.dev`.
+
+**Alternative: Git integration.** In the Cloudflare dashboard, open the
+Worker → **Settings** → **Build** and connect the GitHub repo:
+
+- Root directory: `frontend`
+- Build command: `pnpm opennextjs-cloudflare build`
+- Deploy command: `pnpm opennextjs-cloudflare deploy`
+- Build variable: `NEXT_PUBLIC_API_URL=https://<api-domain>` (set it in the
+  dashboard, never in git)
+
+**CORS:** add `https://ludera.<subdomain>.workers.dev` to the API's
+`CORS_ORIGINS`, or sign-in and the feed fail in the browser.
+
+**Redeploy:** rerun `pnpm run deploy:cf`, or push to the connected branch if
+Git integration is on. `NEXT_PUBLIC_API_URL` is baked in at build time, so
+changing it needs a rebuild.
+
+**Local check:** `NEXT_PUBLIC_API_URL=http://localhost:8000 pnpm run preview:cf`
+builds the Worker and serves it locally in `workerd`.
+
+**Smoke test:** homepage loads, feed loads, a game page opens, sign-up works,
+login works, a clip plays.
 
 ## Point the clients at it
 

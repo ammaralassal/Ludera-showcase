@@ -46,6 +46,9 @@ logs/
 
 # Node (for frontend)
 node_modules/
+frontend/.open-next/
+frontend/.wrangler/
+frontend/.dev.vars
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
