@@ -28,6 +28,7 @@ from routers import admin as admin_router
 from routers import watch as watch_router
 from routers import likes as likes_router
 from routers import analytics as analytics_router
+from routers import following_feed as following_feed_router
 from routers import donations as donations_router
 
 from seed import seed_admin_user, seed_demo_viewer, seed_homepage_data, upgrade_legacy_seed_passwords
@@ -128,5 +129,6 @@ app.include_router(posts.router)
 app.include_router(comments.router)
 app.include_router(library.router)
 app.include_router(notifications.router)
+app.include_router(following_feed_router.router)
 app.include_router(admin_router.router)
 app.include_router(donations_router.router)

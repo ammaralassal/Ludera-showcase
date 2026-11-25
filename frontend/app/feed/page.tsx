@@ -4,6 +4,10 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 
 import ClipGameLink from "../components/clip-game-link";
+import FeedTabs, { parseFeedTab, type FeedTab } from "../components/feed-tabs";
+import FollowingFeedStatus, {
+  type FollowingFeedState,
+} from "../components/following-feed-status";
 import ClipLikeButton from "../components/clip-like-button";
 import PostCard from "../components/post-card";
 import CommentSection from "../components/comment-section";
@@ -23,6 +27,11 @@ import {
 import WatchedVideo from "../components/watched-video";
 import { followGame, followUser, unfollowGame, unfollowUser } from "../../lib/followsApi";
 import { fetchPostFeed, type Post } from "../../lib/postsApi";
+import {
+  fetchFollowingFeed,
+  FollowingFeedSignedOutError,
+  type FollowingFeedItem,
+} from "../../lib/followingFeedApi";
 import { GENRES, parseGenre, type Genre } from "../../lib/genres";
 import { getSessionUser } from "../../lib/auth";
 
@@ -56,6 +65,9 @@ type ViewMode = "desktop" | "phone";
 
 /** One post after every N clips, so posts never push ranked clips off page 1 */
 const CLIPS_PER_POST = 2;
+
+/** How many items the Following tab loads (the API maximum) */
+const FOLLOWING_LIMIT = 50;
 
 /** localStorage key remembering whether the Jev drawer is open */
 const JEV_DRAWER_KEY = "jev-drawer-open";
@@ -99,6 +111,13 @@ function interleave(videos: FeedVideo[], posts: Post[]): FeedItem[] {
     }
   });
   return [...items, ...queue.map((post) => ({ kind: "post" as const, data: post }))];
+}
+
+/** The Following feed is already newest first, so items keep the API order. */
+function followingToFeedItem(item: FollowingFeedItem): FeedItem {
+  return item.kind === "clip"
+    ? { kind: "video", data: clipToFeedVideo(item.clip) }
+    : { kind: "post", data: item.post };
 }
 
 function itemKey(item: FeedItem): string {
@@ -177,6 +196,7 @@ function FeedPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const genre = parseGenre(searchParams.get("genre"));
+  const tab = parseFeedTab(searchParams.get("tab"));
 
   const [videos, setVideos] = useState<FeedVideo[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -185,6 +205,11 @@ function FeedPageContent() {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [selectedGame, setSelectedGame] = useState<FeedVideo | null>(null);
+
+  // Following tab
+  const [followingItems, setFollowingItems] = useState<FeedItem[]>([]);
+  const [followingState, setFollowingState] = useState<FollowingFeedState>("loading");
+  const followingSeq = useRef(0);
 
   // Jev demo drawer
   const [viewerId, setViewerId] = useState<string | null>(null);
@@ -206,7 +231,8 @@ function FeedPageContent() {
     () => interleave(videos, genre ? [] : posts),
     [videos, posts, genre]
   );
-  useFlip(listRef, feedItems.map(itemKey).join());
+  const shownItems = tab === "following" ? followingItems : feedItems;
+  useFlip(listRef, shownItems.map(itemKey).join());
 
   // ── Data ────────────────────────────────────────────────────────────────────
 
@@ -278,6 +304,44 @@ function FeedPageContent() {
       setLoading(false)
     );
   }, [loadVideos]);
+
+  // Following tab: newest clips and posts from followed developers. Only the
+  // latest request wins; a reload keeps the current list on screen.
+  const loadFollowing = useCallback(async () => {
+    const seq = ++followingSeq.current;
+    setFollowingState((state) => (state === "ready" ? state : "loading"));
+    try {
+      const res = await fetchFollowingFeed(FOLLOWING_LIMIT);
+      if (seq !== followingSeq.current) return;
+      setFollowingItems(res.items.map(followingToFeedItem));
+      setFollowingState(
+        res.following_count === 0 ? "no-follows" : res.items.length === 0 ? "no-content" : "ready"
+      );
+    } catch (error) {
+      if (seq !== followingSeq.current) return;
+      setFollowingState(error instanceof FollowingFeedSignedOutError ? "signed-out" : "error");
+    }
+  }, []);
+
+  // Load when the Following tab opens, and again when the window comes back
+  // (e.g. after following someone in another tab)
+  useEffect(() => {
+    if (tab !== "following") return;
+    loadFollowing();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadFollowing();
+    };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [tab, loadFollowing]);
+
+  const selectTab = (next: FeedTab) => {
+    router.replace(next === "following" ? "/feed?tab=following" : "/feed", { scroll: false });
+  };
 
   // Reload when the genre in the URL changes (chip click, back/forward)
   useEffect(() => {
@@ -359,7 +423,8 @@ function FeedPageContent() {
       game.followed ? unfollowGame(game.game_id) : followGame(game.game_id)
     );
 
-  const jevUi = (
+  const jevOpen = drawerOpen && tab === "for-you";
+  const jevUi = tab === "for-you" && (
     <>
       {!drawerOpen && <JevButton trace={trace} busy={busy} onClick={() => setDrawer(true)} />}
       <JevDrawer
@@ -379,7 +444,7 @@ function FeedPageContent() {
 
   // ── Loading / empty states ──────────────────────────────────────────────────
 
-  if (loading) {
+  if (loading && tab === "for-you") {
     return (
       <div className="h-screen bg-[var(--bg-primary)] flex items-center justify-center">
         <p className="text-[var(--text-muted)]">Loading feed...</p>
@@ -387,7 +452,7 @@ function FeedPageContent() {
     );
   }
 
-  if (feedItems.length === 0 && !genre) {
+  if (feedItems.length === 0 && !genre && tab === "for-you") {
     return (
       <div className="h-screen bg-[var(--bg-primary)] flex flex-col items-center justify-center gap-6">
         <p className="text-[var(--text-muted)] text-lg">No clips yet</p>
@@ -406,14 +471,16 @@ function FeedPageContent() {
   // ── Desktop view: regular scrollable column (same layout as game page) ──────
   if (viewMode === "desktop") {
     return (
-      <div className={`min-h-screen jev-shift ${drawerOpen ? "jev-open" : ""}`}>
+      <div className={`min-h-screen jev-shift ${jevOpen ? "jev-open" : ""}`}>
         <div className="max-w-3xl mx-auto px-6 py-12 space-y-8">
           {/* Header */}
           <div className="flex items-start justify-between gap-4">
             <div>
               <h1>Feed</h1>
               <p className="text-sm text-[var(--text-muted)] mt-1">
-                {personalized
+                {tab === "following"
+                  ? "Newest clips and posts from developers you follow"
+                  : personalized
                   ? "Picked for you from the studios and games you follow"
                   : ranker === "watch"
                     ? "Trending by watch time this week"
@@ -433,12 +500,20 @@ function FeedPageContent() {
             </button>
           </div>
 
-          <GenreFilter active={genre} onSelect={selectGenre} />
-          {genre && feedItems.length === 0 && <NoGenreClips genre={genre} />}
+          <FeedTabs active={tab} onSelect={selectTab} />
+
+          {tab === "for-you" ? (
+            <>
+              <GenreFilter active={genre} onSelect={selectGenre} />
+              {genre && feedItems.length === 0 && <NoGenreClips genre={genre} />}
+            </>
+          ) : (
+            <FollowingFeedStatus state={followingState} onRetry={loadFollowing} />
+          )}
 
           {/* Feed items */}
           <div className="space-y-4" ref={listRef}>
-            {feedItems.map((item) => (
+            {shownItems.map((item) => (
               <div key={itemKey(item)} data-flip-id={itemKey(item)}>
               {item.kind === "video" ? (
                 <div key={item.data.id} className="card overflow-hidden">
@@ -523,7 +598,7 @@ function FeedPageContent() {
   // ── Phone view: scrollable column inside phone mockup ───────────────────────
   return (
     <div
-      className={`h-screen bg-[var(--bg-primary)] flex items-center justify-center jev-shift ${drawerOpen ? "jev-open" : ""}`}
+      className={`h-screen bg-[var(--bg-primary)] flex items-center justify-center jev-shift ${jevOpen ? "jev-open" : ""}`}
     >
       {/* Fixed controls */}
       <Link
@@ -558,12 +633,19 @@ function FeedPageContent() {
 
           {/* Scrollable content */}
           <div className="h-full w-full overflow-y-auto pt-14 pb-6">
-            <div className="px-3 pb-3">
-              <GenreFilter active={genre} onSelect={selectGenre} compact />
-              {genre && feedItems.length === 0 && <NoGenreClips genre={genre} />}
+            <div className="px-3 pb-3 space-y-3">
+              <FeedTabs active={tab} onSelect={selectTab} compact />
+              {tab === "for-you" ? (
+                <>
+                  <GenreFilter active={genre} onSelect={selectGenre} compact />
+                  {genre && feedItems.length === 0 && <NoGenreClips genre={genre} />}
+                </>
+              ) : (
+                <FollowingFeedStatus state={followingState} onRetry={loadFollowing} />
+              )}
             </div>
             <div className="px-3 space-y-3" ref={listRef}>
-              {feedItems.map((item) => (
+              {shownItems.map((item) => (
                 <div key={itemKey(item)} data-flip-id={itemKey(item)}>
                 {item.kind === "video" ? (
                   <div key={item.data.id} className="card overflow-hidden !p-3">

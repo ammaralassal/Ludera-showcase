@@ -161,6 +161,16 @@ def run_migrations(db: Session) -> None:
         ))
         db.commit()
 
+    # Following feed: new-post notifications. They keep post_id so deleting
+    # the post deletes them, and the type check gains 'post'.
+    if not _column_exists(db, "notifications", "post_id"):
+        db.execute(text(
+            "ALTER TABLE notifications ADD COLUMN post_id UUID "
+            "REFERENCES posts(post_id) ON DELETE CASCADE"
+        ))
+        db.commit()
+    _allow_post_notifications(db)
+
     # Donations (CAP-53): additive. A nullable goal column on games and a new
     # donations table. Neither touches existing rows.
     if not _column_exists(db, "games", "funding_goal_cents"):
@@ -171,6 +181,22 @@ def run_migrations(db: Session) -> None:
 
     # Password hashing (CAP-57): older rows stored the raw password.
     hash_plaintext_passwords(db)
+
+
+def _allow_post_notifications(db: Session) -> None:
+    """Widen ck_notifications_type to include 'post'. A second run finds it and stops."""
+    definition = db.execute(text(
+        "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+        "WHERE conname = 'ck_notifications_type'"
+    )).scalar()
+    if definition is not None and "'post'" in definition:
+        return
+    db.execute(text("ALTER TABLE notifications DROP CONSTRAINT IF EXISTS ck_notifications_type"))
+    db.execute(text(
+        "ALTER TABLE notifications ADD CONSTRAINT ck_notifications_type "
+        "CHECK (type IN ('follow', 'comment', 'post'))"
+    ))
+    db.commit()
 
 
 def hash_plaintext_passwords(db: Session) -> int:
