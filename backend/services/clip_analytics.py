@@ -40,6 +40,7 @@ from schemas.clip_analytics import (
     GameAnalytics,
     StudioAnalytics,
 )
+from services.s3 import clip_playback_url
 
 # Clips that never finished uploading or were removed are not part of the report.
 HIDDEN_STATUSES = (CLIP_STATUS_UPLOADING, CLIP_STATUS_DELETED)
@@ -135,7 +136,7 @@ def studio_analytics(db: Session, developer_id: UUID) -> StudioAnalytics:
             game_title=game_title,
             title=clip.title,
             status=clip.status,
-            playback_url=clip.playback_url,
+            playback_url=clip_playback_url(clip),
             duration_seconds=clip.duration_seconds,
             uploaded_at=clip.uploaded_at,
             views=int(n_views),
