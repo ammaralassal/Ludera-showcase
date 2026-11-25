@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from core.security import hash_password, is_password_hash
 from seed import SEED_DEMO_URLS, SEED_GAME_GENRES
 from models.clip_analytics import ClipClickThrough, ClipView
+from models.donation import Donation
 from models.users_game_list import UsersGameList
 
 
@@ -169,6 +170,14 @@ def run_migrations(db: Session) -> None:
         ))
         db.commit()
     _allow_post_notifications(db)
+
+    # Donations (CAP-53): additive. A nullable goal column on games and a new
+    # donations table. Neither touches existing rows.
+    if not _column_exists(db, "games", "funding_goal_cents"):
+        db.execute(text("ALTER TABLE games ADD COLUMN funding_goal_cents INTEGER"))
+        db.commit()
+    Donation.__table__.create(bind=db.get_bind(), checkfirst=True)
+    db.commit()
 
     # Password hashing (CAP-57): older rows stored the raw password.
     hash_plaintext_passwords(db)

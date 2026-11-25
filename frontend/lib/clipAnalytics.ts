@@ -27,6 +27,10 @@ export interface AnalyticsTotals {
   watch_seconds: number;
   click_throughs: number;
   click_through_rate: number | null;
+  /** Donations (CAP-53): completed donations only. */
+  raised_cents: number;
+  donations: number;
+  donors: number;
 }
 
 export interface GameAnalytics {
@@ -38,6 +42,19 @@ export interface GameAnalytics {
   likes: number;
   watch_seconds: number;
   click_throughs: number;
+  funding_goal_cents: number | null;
+  raised_cents: number;
+  donations: number;
+  donors: number;
+}
+
+export interface RecentDonation {
+  donation_id: string;
+  game_id: string;
+  game_title: string;
+  donor_username: string | null;
+  amount_cents: number;
+  completed_at: string | null;
 }
 
 export interface ClipAnalytics {
@@ -60,6 +77,7 @@ export interface StudioAnalytics {
   totals: AnalyticsTotals;
   games: GameAnalytics[];
   clips: ClipAnalytics[];
+  recent_donations: RecentDonation[];
 }
 
 export class NotSignedInError extends Error {}

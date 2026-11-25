@@ -179,6 +179,9 @@ def test_report_counts_every_metric_per_clip(
         "watch_seconds": 14.5,
         "click_throughs": 2,
         "click_through_rate": 0.5,
+        "raised_cents": 0,
+        "donations": 0,
+        "donors": 0,
     }
     assert body["games"][0]["title"] == "Skyward"
     assert body["games"][0]["clips"] == 2
@@ -228,9 +231,13 @@ def test_new_studio_gets_an_empty_report(client, make_user, auth_headers):
             "watch_seconds": 0,
             "click_throughs": 0,
             "click_through_rate": None,
+            "raised_cents": 0,
+            "donations": 0,
+            "donors": 0,
         },
         "games": [],
         "clips": [],
+        "recent_donations": [],
     }
 
 

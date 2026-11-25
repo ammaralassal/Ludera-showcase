@@ -30,6 +30,7 @@ import {
 import FollowButton from "../../components/follow-button";
 import FollowGameButton from "../../components/follow-game-button";
 import SaveGameButton from "../../components/save-game-button";
+import FundingCard from "../../components/funding-card";
 import FriendsPlayingTag from "../../components/friends-playing-tag";
 import CommentSection, { CommentThread } from "../../components/comment-section";
 import WatchedVideo from "../../components/watched-video";
@@ -1121,6 +1122,16 @@ export default function GameDetailPage() {
   };
   const [lightbox, setLightbox] = useState<LightboxState>(null);
 
+  // Stripe Checkout sends the player back with ?donation=...&session_id=...
+  const donationReturn = searchParams.get("donation");
+  const donationSessionId = searchParams.get("session_id");
+  const clearDonationParams = useCallback(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("donation");
+    url.searchParams.delete("session_id");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, []);
+
   const closeLightbox = useCallback(() => setLightbox(null), []);
 
   // Clip detail view; keeps the card's comment count in sync with the thread.
@@ -1772,6 +1783,15 @@ export default function GameDetailPage() {
                 ))}
               </div>
             </div>
+
+            <FundingCard
+              gameId={gameId}
+              isOwner={isOwner}
+              currentUserId={currentUserId}
+              returnStatus={donationReturn}
+              returnSessionId={donationSessionId}
+              onReturnHandled={clearDonationParams}
+            />
 
             {demo.kind !== "none" && (
               <div

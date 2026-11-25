@@ -20,6 +20,7 @@ from schemas.homepage import (
     GameWithDeveloper,
     HomepageResponse,
 )
+from services.s3 import clip_playback_url
 from services.watch_time import with_recent_watch_order
 
 router = APIRouter(tags=["homepage"])
@@ -59,7 +60,7 @@ def get_homepage(db: Session = Depends(get_db)) -> HomepageResponse:
             game_id=clip.game_id,
             developer_id=clip.developer_id,
             title=clip.title,
-            playback_url=clip.playback_url,
+            playback_url=clip_playback_url(clip),
             file_size_bytes=clip.file_size_bytes,
             duration_seconds=clip.duration_seconds,
             status=clip.status,

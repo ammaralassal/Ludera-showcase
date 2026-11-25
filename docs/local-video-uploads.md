@@ -84,7 +84,7 @@ curl -X POST http://localhost:8000/videos/upload \
 	-F "file=@./clip.mp4"
 ```
 
-A successful upload returns 201. `status` is `pending_approval`. `playback_url` is a presigned URL. It expires after `S3_PRESIGNED_URL_EXPIRY` seconds (default 3600).
+A successful upload returns 201. `status` is `pending_approval`. `playback_url` is a presigned URL, signed from the clip's `s3_key`. Every response that returns a clip signs a new one. Each link expires after `S3_PRESIGNED_URL_EXPIRY` seconds (default 3600), so a clip keeps playing however long ago it was uploaded.
 
 List that developer's clips. The body is an `items` array plus `total`.
 

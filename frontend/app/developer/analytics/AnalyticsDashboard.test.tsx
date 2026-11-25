@@ -35,15 +35,22 @@ const report: StudioAnalytics = {
     watch_seconds: 3840,
     click_throughs: 920,
     click_through_rate: 0.05,
+    raised_cents: 7_500,
+    donations: 3,
+    donors: 2,
   },
   games: [
-    { game_id: "g-1", title: "Skyward", approval_status: "approved", clips: 3, views: 18_400, likes: 312, watch_seconds: 3840, click_throughs: 920 },
-    { game_id: "g-2", title: "Quiet Game", approval_status: "approved", clips: 0, views: 0, likes: 0, watch_seconds: 0, click_throughs: 0 },
+    { game_id: "g-1", title: "Skyward", approval_status: "approved", clips: 3, views: 18_400, likes: 312, watch_seconds: 3840, click_throughs: 920, funding_goal_cents: 30_000, raised_cents: 7_500, donations: 3, donors: 2 },
+    { game_id: "g-2", title: "Quiet Game", approval_status: "approved", clips: 0, views: 0, likes: 0, watch_seconds: 0, click_throughs: 0, funding_goal_cents: null, raised_cents: 0, donations: 0, donors: 0 },
   ],
   clips: [
     clip({ clip_id: "a", title: "Mid", views: 400, likes: 12, click_throughs: 40, click_through_rate: 0.1 }),
     clip({ clip_id: "b", title: "Top", views: 18_000, likes: 300, watch_seconds: 3840, click_throughs: 880, click_through_rate: 0.0489 }),
     clip({ clip_id: "c", title: "Silent", status: "pending_approval" }),
+  ],
+  recent_donations: [
+    { donation_id: "d-1", game_id: "g-1", game_title: "Skyward", donor_username: "alice", amount_cents: 5_000, completed_at: "2026-11-20T10:00:00" },
+    { donation_id: "d-2", game_id: "g-1", game_title: "Skyward", donor_username: null, amount_cents: 1_250, completed_at: "2026-11-19T10:00:00" },
   ],
 };
 
@@ -117,9 +124,10 @@ describe("AnalyticsDashboard", () => {
 
   it("shows an empty state for a studio with no clips", () => {
     const empty: StudioAnalytics = {
-      totals: { games: 1, clips: 0, views: 0, likes: 0, watch_seconds: 0, click_throughs: 0, click_through_rate: null },
+      totals: { games: 1, clips: 0, views: 0, likes: 0, watch_seconds: 0, click_throughs: 0, click_through_rate: null, raised_cents: 0, donations: 0, donors: 0 },
       games: [report.games[1]],
       clips: [],
+      recent_donations: [],
     };
     render(<AnalyticsDashboard state={{ status: "ready", data: empty }} />);
 
@@ -129,5 +137,25 @@ describe("AnalyticsDashboard", () => {
     );
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByRole("region", { name: "Studio totals" }).textContent).toContain("No views yet");
+    expect(screen.getByRole("region", { name: "Donations" }).textContent).toContain("No funding goals yet");
+  });
+
+  it("shows donations: totals, progress per funded game and the latest donations", () => {
+    render(<AnalyticsDashboard state={{ status: "ready", data: report }} />);
+
+    const donations = screen.getByRole("region", { name: "Donations" });
+    expect(donations.textContent).toContain("$75");
+    expect(donations.textContent).toContain("2");
+
+    const funded = within(donations).getByRole("list", { name: "Funding by game" });
+    expect(within(funded).getByText("Skyward")).toBeTruthy();
+    expect(within(funded).queryByText("Quiet Game")).toBeNull();
+    expect(within(funded).getByRole("progressbar").getAttribute("aria-valuenow")).toBe("25");
+
+    const latest = within(donations).getByRole("list", { name: "Latest donations" });
+    expect(latest.textContent).toContain("alice");
+    expect(latest.textContent).toContain("$50");
+    expect(latest.textContent).toContain("$12.50");
+    expect(latest.textContent).toContain("A former player");
   });
 });

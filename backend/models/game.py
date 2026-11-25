@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Text, TIMESTAMP, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, TIMESTAMP, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 
@@ -21,4 +21,6 @@ class Game(Base):
     approval_status = Column(String(20), nullable=False, server_default="pending_approval")
     rejection_reason = Column(Text, nullable=True)
     cover_image_url = Column(Text, nullable=True)
+    # Crowdfunding target in cents (CAP-53). Null means no goal is set.
+    funding_goal_cents = Column(Integer, nullable=True)
     created_at = Column(TIMESTAMP, server_default=func.now())

@@ -53,6 +53,7 @@ class GameResponse(BaseModel):
     status: str
     approval_status: str
     rejection_reason: str | None = None
+    funding_goal_cents: int | None = None
     created_at: datetime
     # Populated only by GET /games/{id} (joined from User + DeveloperProfile);
     # other endpoints leave these None.
