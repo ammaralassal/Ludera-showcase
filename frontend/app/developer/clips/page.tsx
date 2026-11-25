@@ -194,7 +194,7 @@ export default function DeveloperClipsPage() {
             </>
           ) : (
             <p style={{ margin: 0, fontSize: "0.875rem", color: "var(--text-muted)" }}>
-              Click "New clip" to open the upload interface.
+              Click &ldquo;New clip&rdquo; to open the upload interface.
             </p>
           )}
         </section>

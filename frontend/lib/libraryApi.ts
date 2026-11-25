@@ -1,6 +1,6 @@
 /** Saved games (Watch Later) for the signed-in player. */
 
-import { authHeaders } from "./auth";
+import { authHeaders, handleUnauthorized } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -17,6 +17,7 @@ export class NotSignedInError extends Error {}
 
 async function fail(res: Response, fallback: string): Promise<never> {
   if (res.status === 401) {
+    handleUnauthorized();
     throw new NotSignedInError("Sign in to save this game.");
   }
   const body = await res.json().catch(() => null);

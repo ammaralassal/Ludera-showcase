@@ -5,7 +5,7 @@
  * (backend/routers/comments.py).
  */
 
-import { authHeaders } from "./auth";
+import { authHeaders, handleUnauthorized } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -87,7 +87,10 @@ export async function createComment(
     body: JSON.stringify({ body }),
   });
   if (res.ok) return res.json() as Promise<Comment>;
-  if (res.status === 401) throw new NotSignedInError("Sign in to comment.");
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new NotSignedInError("Sign in to comment.");
+  }
   throw new Error(await errorMessage(res, "Failed to post comment"));
 }
 
@@ -97,6 +100,9 @@ export async function deleteComment(commentId: string): Promise<void> {
     headers: authHeaders(),
   });
   if (res.ok) return;
-  if (res.status === 401) throw new NotSignedInError("Sign in to delete comments.");
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new NotSignedInError("Sign in to delete comments.");
+  }
   throw new Error(await errorMessage(res, "Failed to delete comment"));
 }

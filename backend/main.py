@@ -18,7 +18,7 @@ from db.migrations import run_migrations
 from core.security import require_jwt_secret
 
 # Import all models to register them with Base (order matters for FK resolution)
-from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, clip_watch, clip_like, clip_analytics, notification, donation  # noqa: F401
+from models import user, game, role, follows, user_roles, users_game_list, video_clip, developer_profile, user_profile, post, comment, clip_watch, clip_like, clip_analytics, notification, donation, password_reset_token  # noqa: F401
 
 # Routers
 from routers import videos as videos_router
@@ -30,6 +30,7 @@ from routers import likes as likes_router
 from routers import analytics as analytics_router
 from routers import following_feed as following_feed_router
 from routers import donations as donations_router
+from routers import account as account_router
 
 from seed import seed_admin_user, seed_demo_viewer, seed_homepage_data, upgrade_legacy_seed_passwords
 from seed_demo_content import seed_demo_content
@@ -119,6 +120,7 @@ def db_health(db: Session = Depends(get_db)):
 
 # Include routers
 app.include_router(auth_router.router)
+app.include_router(account_router.router)
 app.include_router(profiles.router)
 app.include_router(user_profiles.router)
 app.include_router(users.router)

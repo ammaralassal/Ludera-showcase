@@ -10,7 +10,7 @@
  * playback or navigation, and use keepalive so they survive a page change.
  */
 
-import { authHeaders } from "./auth";
+import { authHeaders, handleUnauthorized } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -185,7 +185,10 @@ export async function fetchStudioAnalytics(): Promise<StudioAnalytics> {
     throw new Error("Can't reach the Ludera server. Check your connection and try again.");
   }
   if (res.ok) return res.json() as Promise<StudioAnalytics>;
-  if (res.status === 401) throw new NotSignedInError("Sign in to see your analytics.");
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new NotSignedInError("Sign in to see your analytics.");
+  }
   if (res.status === 403) {
     throw new NotDeveloperError("You need a developer account to see analytics.");
   }
