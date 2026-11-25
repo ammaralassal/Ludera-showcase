@@ -102,6 +102,35 @@ describe("FundingCard", () => {
     expect(startDonation).toHaveBeenCalledWith("game-1", 2_500);
   });
 
+  it("shows a pending button and locks the amount while Checkout opens", async () => {
+    vi.mocked(startDonation).mockReturnValue(new Promise(() => {}));
+    render(<FundingCard gameId="game-1" isOwner={false} currentUserId="u-1" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Donate $10" }));
+
+    const pending = await screen.findByRole("button", { name: "Opening checkout…" });
+    expect((pending as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Donation amount in dollars") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "$25" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("lets the player dismiss the return notice", async () => {
+    const onReturnHandled = vi.fn();
+    render(
+      <FundingCard
+        gameId="game-1"
+        isOwner={false}
+        currentUserId="u-1"
+        returnStatus="cancelled"
+        onReturnHandled={onReturnHandled}
+      />,
+    );
+
+    expect((await screen.findByRole("status")).textContent).toMatch(/You were not charged/);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("rejects an amount under the minimum without calling the API", async () => {
     render(<FundingCard gameId="game-1" isOwner={false} currentUserId="u-1" />);
 
