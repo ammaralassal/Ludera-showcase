@@ -1,16 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { login } from "@/lib/auth";
 import { type FieldErrors, type LoginForm, hasErrors, validateLogin } from "@/lib/authValidation";
+import { safeNextPath } from "@/lib/safeRedirect";
 
 /** Only follow ?next= when it points inside this app. */
 function nextPath(): string {
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  return safeNextPath(next, window.location.origin);
 }
 
 export default function LoginPage() {
@@ -20,6 +21,12 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<LoginForm>>({});
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [expired, setExpired] = useState(false);
+
+  // Read in an effect (not useSearchParams) so the page needs no Suspense boundary.
+  useEffect(() => {
+    setExpired(new URLSearchParams(window.location.search).get("expired") === "1");
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -45,6 +52,12 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <h1 className="mb-2">Log in</h1>
         <p className="text-[var(--text-muted)] mb-8">Welcome back to Ludera.</p>
+
+        {expired && !error && (
+          <div role="status" className="p-4 rounded-lg bg-yellow-500/10 text-yellow-300 text-sm mb-6">
+            Your session expired. Please log in again.
+          </div>
+        )}
 
         {error && (
           <div role="alert" className="p-4 rounded-lg bg-red-500/10 text-red-400 text-sm mb-6">
@@ -82,6 +95,11 @@ export default function LoginPage() {
             {fieldErrors.password && (
               <p className="text-xs text-red-400 mt-1">{fieldErrors.password}</p>
             )}
+            <p className="text-right text-sm mt-2">
+              <Link href="/forgot-password" className="text-[var(--accent-primary)]">
+                Forgot password?
+              </Link>
+            </p>
           </div>
 
           <button type="submit" disabled={isSubmitting} className="btn btn-primary w-full">

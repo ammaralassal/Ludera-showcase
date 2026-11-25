@@ -5,7 +5,7 @@
  * (backend/routers/likes.py).
  */
 
-import { authHeaders } from "./auth";
+import { authHeaders, handleUnauthorized } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -45,7 +45,10 @@ async function send(clipId: string, method: "PUT" | "DELETE"): Promise<ClipLikeS
     headers: authHeaders(),
   });
   if (res.ok) return res.json() as Promise<ClipLikeState>;
-  if (res.status === 401) throw new NotSignedInError("Sign in to like this clip.");
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new NotSignedInError("Sign in to like this clip.");
+  }
   const fallback = method === "PUT" ? "Couldn't like that clip" : "Couldn't unlike that clip";
   throw new Error(await errorMessage(res, fallback));
 }
@@ -64,6 +67,9 @@ export async function listLikedClips(): Promise<LikedClipList> {
     cache: "no-store",
   });
   if (res.ok) return res.json() as Promise<LikedClipList>;
-  if (res.status === 401) throw new NotSignedInError("Sign in to see your likes.");
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new NotSignedInError("Sign in to see your likes.");
+  }
   throw new Error(await errorMessage(res, "Couldn't load liked clips"));
 }

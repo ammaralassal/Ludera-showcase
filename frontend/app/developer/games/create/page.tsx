@@ -94,7 +94,7 @@ export default function CreateGamePage() {
             <strong style={{ color: "var(--text-primary)" }}>{submittedGame.title}</strong> has been submitted and is awaiting platform approval.
           </p>
           <p className="text-[var(--text-muted)] text-sm mb-8">
-            You'll be able to upload gameplay clips once an admin approves your game. Check your developer profile to track the approval status.
+            You&apos;ll be able to upload gameplay clips once an admin approves your game. Check your developer profile to track the approval status.
           </p>
 
           <div
@@ -147,7 +147,7 @@ export default function CreateGamePage() {
       <div className="w-full max-w-lg">
         <h1 className="mb-2">Create Your Game</h1>
         <p className="text-[var(--text-muted)] mb-2">
-          Submit your game for platform approval. Once approved, you'll be able to upload gameplay clips.
+          Submit your game for platform approval. Once approved, you&apos;ll be able to upload gameplay clips.
         </p>
 
         {error && (

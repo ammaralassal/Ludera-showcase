@@ -90,6 +90,11 @@ export default function SiteHeader() {
             Edit Profile
           </Link>
         )}
+        {user && (
+          <Link href="/settings/account" style={navLinkStyle}>
+            Account
+          </Link>
+        )}
 
         {/* Developer dropdown */}
         <div

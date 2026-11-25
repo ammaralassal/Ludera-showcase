@@ -1,4 +1,4 @@
-import { authHeaders } from "./auth";
+import { authHeaders, handleUnauthorized } from "./auth";
 import type { ProfileThemeId } from "./profileThemes";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -58,7 +58,10 @@ export async function getMyProfile(): Promise<PublicProfile> {
     headers: authHeaders(),
     cache: "no-store",
   });
-  if (res.status === 401) throw new NotAuthenticatedError();
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new NotAuthenticatedError();
+  }
   if (!res.ok) throw new Error(`Failed to load your profile (${res.status})`);
   return res.json() as Promise<PublicProfile>;
 }
@@ -73,7 +76,10 @@ export async function updateMyProfile(
   });
 
   if (res.ok) return res.json() as Promise<PublicProfile>;
-  if (res.status === 401) throw new NotAuthenticatedError();
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new NotAuthenticatedError();
+  }
 
   const body = await res.json().catch(() => null);
 

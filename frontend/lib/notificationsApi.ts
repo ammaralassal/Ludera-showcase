@@ -7,7 +7,7 @@
  * takes the user from the token only, and answers 403 for another user's id.
  */
 
-import { authHeaders } from "./auth";
+import { authHeaders, handleUnauthorized } from "./auth";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -53,7 +53,10 @@ function userUrl(userId: string, path = ""): string {
 
 async function check(res: Response, fallback: string): Promise<void> {
   if (res.ok) return;
-  if (res.status === 401) throw new NotSignedInError("Sign in to see notifications.");
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new NotSignedInError("Sign in to see notifications.");
+  }
   const body = await res.json().catch(() => null);
   throw new Error(typeof body?.detail === "string" ? body.detail : `${fallback} (${res.status})`);
 }
