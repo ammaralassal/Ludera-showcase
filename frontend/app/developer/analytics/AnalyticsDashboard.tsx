@@ -11,6 +11,7 @@ import {
   type GameAnalytics,
   type StudioAnalytics,
 } from "@/lib/clipAnalytics";
+import { formatMoney, fundingPercent } from "@/lib/donationsApi";
 
 export type DashboardState =
   | { status: "loading" }
@@ -417,6 +418,99 @@ function GamesList({ games }: { games: GameAnalytics[] }) {
   );
 }
 
+function Donations({ data }: { data: StudioAnalytics }) {
+  const t = data.totals;
+  const funded = data.games.filter((g) => g.funding_goal_cents !== null || g.raised_cents > 0);
+  return (
+    <section aria-labelledby="donations-heading" className="card !p-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-4 pb-2">
+        <h2 id="donations-heading" className="!text-base">
+          Donations
+        </h2>
+        <p className="text-xs" style={{ color: SUBTLE }}>
+          Stripe test mode. Completed donations only.
+        </p>
+      </div>
+      <dl className="grid grid-cols-3 border-t border-[var(--bg-elevated)]">
+        <Stat label="Raised" value={formatMoney(t.raised_cents)} />
+        <Stat label="Donations" value={formatCount(t.donations)} />
+        <Stat label="Backers" value={formatCount(t.donors)} />
+      </dl>
+
+      {funded.length === 0 ? (
+        <p className="border-t border-[var(--bg-elevated)] px-5 py-4 text-sm" style={{ color: SUBTLE }}>
+          No funding goals yet. Set one from a game&apos;s page so players can back it.
+        </p>
+      ) : (
+        <ul aria-label="Funding by game">
+          {funded.map((game) => {
+            const pct = fundingPercent(game.raised_cents, game.funding_goal_cents);
+            return (
+              <li key={game.game_id} className="border-t border-[var(--bg-elevated)] px-5 py-3 text-sm">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <Link href={`/game/${game.game_id}`} className={`truncate rounded font-medium ${focusRing}`}>
+                    {game.title}
+                  </Link>
+                  <span className="tabular-nums" style={{ color: SUBTLE }}>
+                    <span className="text-[var(--text-primary)]">{formatMoney(game.raised_cents)}</span>
+                    {game.funding_goal_cents !== null && <> of {formatMoney(game.funding_goal_cents)}</>}
+                    {" · "}
+                    {game.donors} {game.donors === 1 ? "backer" : "backers"}
+                  </span>
+                </div>
+                {game.funding_goal_cents !== null && (
+                  <div
+                    role="progressbar"
+                    aria-label={`${game.title} funding`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={pct}
+                    className="mt-2 h-1.5 w-full rounded-full bg-[var(--bg-elevated)]"
+                  >
+                    <div
+                      className="h-1.5 rounded-full bg-[var(--accent-primary)]"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {data.recent_donations.length > 0 && (
+        <div className="border-t border-[var(--bg-elevated)] px-5 py-3">
+          <h3 className="!mb-2 !text-xs font-medium" style={{ color: SUBTLE }}>
+            Latest donations
+          </h3>
+          <ul aria-label="Latest donations" className="flex flex-col gap-1.5 text-sm">
+            {data.recent_donations.map((d) => (
+              <li key={d.donation_id} className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="min-w-0 truncate">
+                  <span className="text-[var(--text-primary)]">{d.donor_username ?? "A former player"}</span>
+                  <span style={{ color: SUBTLE }}> backed {d.game_title}</span>
+                </span>
+                <span className="tabular-nums text-[var(--text-primary)]">
+                  {formatMoney(d.amount_cents)}
+                  {d.completed_at && (
+                    <span className="ml-2 text-xs" style={{ color: SUBTLE }}>
+                      {new Date(d.completed_at).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function EmptyClips({ hasGames }: { hasGames: boolean }) {
   return (
     <div className="card flex flex-col items-center gap-3 py-12 text-center">
@@ -479,9 +573,9 @@ function Shell({ children, actions }: { children: ReactNode; actions?: ReactNode
               <span aria-hidden="true">›</span>
               <span>Analytics</span>
             </p>
-            <h1 className="!mb-1">Clip analytics</h1>
+            <h1 className="!mb-1">Studio analytics</h1>
             <p className="text-sm" style={{ color: SUBTLE }}>
-              How players find your games through your clips. All-time numbers.
+              How players find your games through your clips, and how they back them. All-time numbers.
             </p>
           </div>
           {actions}
@@ -569,6 +663,7 @@ export default function AnalyticsDashboard({ state, onRetry }: Props) {
         )}
       </section>
       <GamesList games={data.games} />
+      <Donations data={data} />
     </Shell>
   );
 }
